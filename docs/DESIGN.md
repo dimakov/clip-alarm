@@ -1,0 +1,172 @@
+# Clip Alarm: design
+
+An Android alarm clock that wakes you with a YouTube video of your choice. The
+sound starts quietly and rises gradually. If you have YouTube Premium, the
+video plays without ads.
+
+Written 2026-12-12. Section 9 records what is built.
+
+## 1. What it does
+
+- **Alarms.** Several alarms, each with a time, repeat days (or once), a
+  label, and its own video and volume settings. Snooze, stop, and a limit on
+  how long an alarm rings.
+- **A YouTube video as the alarm sound.** You can choose it three ways: share
+  it from the YouTube app (Share → Clip Alarm), paste a link, or browse
+  YouTube inside the app and tap *Use this video*. A start time (skipping an
+  intro, say) comes from the link's `t=` or can be typed in.
+- **Gradual volume.** Each alarm has a start level, a top level and a ramp
+  time (from 15 seconds to 10 minutes). The rise is even in loudness, not in
+  raw amplitude: each second multiplies the volume by the same factor, which
+  the ear hears as a steady climb.
+- **No ads with Premium.** Two ways to play the video, chosen per alarm
+  (section 4).
+- **It always makes a sound.** If the video cannot play (no network, video
+  removed, embedding disabled, the phone just rebooted and is still locked),
+  a backup alarm tone plays with the same ramp.
+
+## 2. Platform and constraints
+
+- Android 10 (API 29) and later; built and tested for Android 14–16 (the
+  Galaxy S23 runs Android 16). Java with framework APIs only, no libraries,
+  like the Haifa Temp app. Sideloaded, signed with the local debug key.
+- The version is set only in `version.properties`; every handed-out APK gets
+  the next index (`releases/clip-alarm-NNN-vX.Y.apk`) and a CHANGELOG entry.
+
+## 3. How an alarm rings
+
+```
+AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foreground)
+   (exact, shown in status bar)    reschedules       │  wake lock, vibration,
+                                   repeats           │  volume, backup tone,
+                                                     │  ring limit
+                                                     ▼
+                                 full-screen notification ──► RingActivity
+                                                               (over the lock
+                                                               screen; plays
+                                                               the video)
+```
+
+- `setAlarmClock` is the one AlarmManager call that is exact and fires in
+  Doze. The app holds `USE_EXACT_ALARM` (Android 13+), which alarm clocks get
+  without asking, and `SCHEDULE_EXACT_ALARM` on Android 12.
+- `RingService` is a foreground service of type `mediaPlayback`. Its
+  notification carries a full-screen intent: with the screen off it opens
+  `RingActivity` over the lock screen and turns the screen on; while you are
+  using the phone it shows as a heads-up with Snooze and Stop.
+- **The backup tone is the safety net.** The service starts it if the alarm
+  screen has not reported "video playing" within a few seconds (the heads-up
+  case), or if the video fails. When the video starts, the tone stops. The tone
+  uses the alarm audio stream, so it rings even with media muted.
+- **After a reboot.** Alarms are stored in device-protected storage and the
+  receivers are direct-boot aware, so an alarm still rings after an overnight
+  update reboot, before the first unlock. The video player (WebView) cannot run
+  before the first unlock, so that ring uses the backup tone.
+- **Ring limit.** After a set time (default 10 minutes) the alarm stops by
+  itself and leaves a "missed" notification.
+- Times are kept as hour and minute in the phone's time zone, and the next
+  ring is recomputed after a time change, a time zone change, a reboot, and an
+  app update. Daylight-saving gaps move the ring to the first valid minute.
+
+## 4. Playing the video, and Premium
+
+### 4.1 In-app player (default)
+
+`RingActivity` shows the video with YouTube's official IFrame Player API in a
+WebView. This works on the lock screen, and the app has fine control over the
+volume.
+
+- The page is loaded with an `https://app.clipalarm/` base address, so the
+  player receives a Referer identifying the app (YouTube refuses embeds with no
+  Referer, error 153).
+- Volume: at ring start the phone's media volume is set to the alarm's top
+  level, and the player's own volume (`setVolume`, 0–100) ramps from the start
+  level up to 100 %. The phone's media volume goes back to what it was when the
+  alarm stops.
+- When the video ends, it starts again from the chosen start time.
+- The player follows YouTube's rules for embeds: it is fully visible when it
+  autoplays, and ads and player controls are left alone. If you leave the
+  alarm screen without stopping the alarm, the video stops and the backup tone
+  plays until you stop it from the notification.
+
+**Premium in the in-app player.** YouTube skips ads in embedded players when
+the player can see a signed-in Premium session (YouTube cookies). The app has
+its own sign-in: *Settings → YouTube account → Sign in* opens YouTube in an
+in-app browser that shares its cookies with the alarm player. The settings
+screen shows whether the app is signed in, and *Sign out* deletes the cookies.
+
+**Caveat.** Google's policy is to refuse Google sign-in inside in-app
+browsers ("This browser or app may not be secure"). Whether it refuses on a
+given phone is up to Google. The app does not disguise itself as a browser to
+get around this. If Google refuses, use the YouTube app player below.
+
+### 4.2 YouTube app player (Premium for sure)
+
+Per alarm, *Play in: YouTube app*. The video plays in the official YouTube
+app, which is already signed in to your account, so Premium applies and there
+are no ads.
+
+- Android lets the YouTube app show only after the phone is unlocked. So:
+  - **Phone unlocked** when the alarm rings: the YouTube app opens straight
+    away.
+  - **Phone locked**: the alarm screen plays the video in the in-app player
+    meanwhile, with a *Continue in YouTube* button. As soon as you unlock
+    (fingerprint or face, while the alarm screen is showing), the video moves
+    to the YouTube app at the same position.
+- Volume: the app cannot reach the YouTube app's own player volume, so it
+  ramps the phone's media volume one step at a time instead (about 15 steps on
+  most phones; coarser than in-app, still gradual).
+- Snooze and Stop stay available in the notification. Stopping takes the audio
+  focus, which makes YouTube pause, then puts the media volume back.
+- If no audio is playing 30 seconds after the handoff (no network in the
+  YouTube app, say), the backup tone starts.
+
+## 5. Choosing the video
+
+- **Share** from the YouTube app (or any app sharing a YouTube link) to Clip
+  Alarm: a small chooser offers *New alarm* or one of the existing alarms.
+- **Paste a link**: `youtube.com/watch?v=`, `youtu.be/`, `/shorts/`,
+  `/live/`, `/embed/`, `m.` and `music.youtube.com`, with `t=90`, `t=1m30s`
+  or `start=`.
+- **Browse YouTube**: an in-app browser on `m.youtube.com`; when the page is a
+  video, *Use this video* takes it.
+- The title and channel come from YouTube's public oEmbed endpoint (no API
+  key). *Test* plays the alarm now, with its ramp, from the editing screen.
+
+## 6. Screens
+
+- **Alarms**: a list (time, days, video title, on/off switch), the time until
+  the next alarm, and warnings for any permission the alarms need and lack.
+- **Edit alarm**: time, days, label, video, start time, *Play in*, ramp
+  time, start and top volume, snooze length, vibration, *Test*, *Delete*.
+- **Alarm screen**: time, label, the video, big *Stop* and *Snooze*.
+- **Settings**: YouTube account (status, sign in, sign out), ring limit,
+  backup tone, permission checks (notifications, full-screen alarms, exact
+  alarms, battery optimisation), version.
+
+## 7. Permissions
+
+| Permission | Why |
+|---|---|
+| `INTERNET` | the video, the title lookup |
+| `USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` (≤ API 32) | ring on time |
+| `USE_FULL_SCREEN_INTENT` | the alarm screen over the lock screen |
+| `POST_NOTIFICATIONS` | the ringing and snooze notifications (asked at first start) |
+| `FOREGROUND_SERVICE`, `…_MEDIA_PLAYBACK` | keep ringing in the background |
+| `WAKE_LOCK`, `VIBRATE`, `RECEIVE_BOOT_COMPLETED` | wake up, vibrate, survive reboots |
+
+On Android 14+ the full-screen permission can be off for sideloaded apps; the
+app checks `canUseFullScreenIntent()` and links to the setting.
+
+## 8. Not done, on purpose
+
+- No disguising the in-app browser as Chrome to get past Google's sign-in
+  block, and no copying cookies out of other apps.
+- No downloading or caching of YouTube videos (YouTube's terms forbid it), so
+  the video needs a network connection at ring time.
+- No playlists yet (one video per alarm).
+
+## 9. Status
+
+Built in steps, one commit each. See `CHANGELOG.md` for what each change
+did and how it was checked.

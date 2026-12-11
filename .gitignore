@@ -1,0 +1,7 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+# Published APKs are kept locally in releases/ and listed in CHANGELOG.md, not committed.
+releases/*.apk
