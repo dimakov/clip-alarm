@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Bells -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M33,40 A10,10 0 0,1 47,28 L33,40 Z M75,40 A10,10 0 0,0 61,28 L75,40 Z" />
+    <!-- Legs -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M40,76 L35,82 M68,76 L73,82" />
+    <!-- Face -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5"
+        android:pathData="M54,33 A22,22 0 1,1 53.99,33 Z" />
+    <!-- Play -->
+    <path android:fillColor="#FFFFFF" android:pathData="M48,44 L66,55 L48,66 Z" />
+</vector>

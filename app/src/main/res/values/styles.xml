@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="launcher_background">#E76F51</color>
+    <color name="accent">#D9534F</color>
+    <!-- Dark status-bar icons on the light theme; values-night turns this off. -->
+    <bool name="light_status_bar">true</bool>
+
+    <!-- Framework theme only: follows the system light/dark setting, no support library. -->
+    <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowLightStatusBar">@bool/light_status_bar</item>
+    </style>
+</resources>

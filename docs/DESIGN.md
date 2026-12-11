@@ -66,7 +66,8 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
   itself and leaves a "missed" notification.
 - Times are kept as hour and minute in the phone's time zone, and the next
   ring is recomputed after a time change, a time zone change, a reboot, and an
-  app update. Daylight-saving gaps move the ring to the first valid minute.
+  app update. A time that falls in a daylight-saving gap rings later by the
+  length of the gap (02:30 on a 02:00→03:00 night rings at 03:30).
 
 ## 4. Playing the video, and Premium
 

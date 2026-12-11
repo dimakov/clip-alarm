@@ -12,3 +12,7 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 - Design: [docs/DESIGN.md](docs/DESIGN.md). Project skeleton with the version
   in `version.properties` and a `publishRelease` task that numbers APKs.
+- Core logic, with JVM unit tests (25): reading YouTube links and start times
+  (`VideoLink`), the alarm and its JSON form (`Alarm`), the next ring with
+  repeat days, snooze and daylight saving (`Schedule`), and the volume ramp,
+  even in loudness (`VolumeRamp`).

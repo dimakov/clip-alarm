@@ -1,0 +1,76 @@
+package app.clipalarm;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.time.DayOfWeek;
+import java.util.Arrays;
+import java.util.List;
+import org.junit.Test;
+
+public class AlarmTest {
+    @Test
+    public void roundTripsThroughJson() throws Exception {
+        Alarm a = new Alarm();
+        a.id = 3;
+        a.hour = 6;
+        a.minute = 45;
+        a.days = Alarm.bit(DayOfWeek.SUNDAY) | Alarm.bit(DayOfWeek.THURSDAY);
+        a.enabled = false;
+        a.label = "Work \"early\"";
+        a.videoId = "dQw4w9WgXcQ";
+        a.videoTitle = "שיר בוקר";
+        a.startSeconds = 42;
+        a.player = Alarm.PLAY_YOUTUBE_APP;
+        a.rampSeconds = 300;
+        a.startVolume = 3;
+        a.maxVolume = 90;
+        a.snoozeMinutes = 0;
+        a.vibrate = false;
+        a.snoozedUntil = 1_800_000_000_000L;
+
+        List<Alarm> back = Alarm.listFromJson(Alarm.listToJson(Arrays.asList(a)));
+        assertEquals(1, back.size());
+        Alarm b = back.get(0);
+        assertEquals(a.toJson().toString(), b.toJson().toString());
+        assertTrue(b.hasDay(DayOfWeek.SUNDAY));
+        assertFalse(b.hasDay(DayOfWeek.MONDAY));
+    }
+
+    @Test
+    public void damagedStoreLoadsSafely() {
+        assertEquals(0, Alarm.listFromJson("not json").size());
+        assertEquals(0, Alarm.listFromJson(null).size());
+        List<Alarm> list = Alarm.listFromJson(
+                "[{\"id\":1,\"hour\":99,\"minute\":-5,\"videoId\":\"<script>\",\"player\":7,"
+                        + "\"startVolume\":80,\"maxVolume\":20,\"days\":1023}, 5]");
+        assertEquals(1, list.size());
+        Alarm a = list.get(0);
+        assertEquals(23, a.hour);
+        assertEquals(0, a.minute);
+        assertEquals("", a.videoId);
+        assertEquals(Alarm.PLAY_IN_APP, a.player);
+        assertEquals(20, a.maxVolume);
+        assertEquals(20, a.startVolume);
+        assertEquals(0x7f, a.days);
+    }
+
+    @Test
+    public void missingFieldsTakeDefaults() {
+        Alarm a = Alarm.listFromJson("[{\"id\":2}]").get(0);
+        assertEquals(7, a.hour);
+        assertEquals(60, a.rampSeconds);
+        assertTrue(a.enabled);
+        assertTrue(a.vibrate);
+    }
+
+    @Test
+    public void copyIsIndependent() {
+        Alarm a = new Alarm();
+        a.label = "x";
+        Alarm b = a.copy();
+        b.label = "y";
+        assertEquals("x", a.label);
+    }
+}

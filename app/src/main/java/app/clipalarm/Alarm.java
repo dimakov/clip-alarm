@@ -1,0 +1,155 @@
+package app.clipalarm;
+
+import java.time.DayOfWeek;
+import java.util.ArrayList;
+import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** One alarm and everything about how it rings. Plain data with a JSON form. */
+public final class Alarm {
+    /** Play the video in the alarm screen (works on the lock screen). */
+    public static final int PLAY_IN_APP = 0;
+    /** Hand the video to the YouTube app once the phone is unlocked (its sign-in, so Premium). */
+    public static final int PLAY_YOUTUBE_APP = 1;
+
+    public static final int[] RAMP_CHOICES = {15, 30, 60, 120, 180, 300, 600};
+    public static final int[] SNOOZE_CHOICES = {0, 3, 5, 9, 10, 15, 20, 30};
+
+    public int id;
+    public int hour = 7;
+    public int minute = 0;
+    /** Repeat days: bit (DayOfWeek.getValue() - 1), so Monday is bit 0. 0 rings once. */
+    public int days;
+    public boolean enabled = true;
+    public String label = "";
+    public String videoId = "";
+    public String videoTitle = "";
+    public int startSeconds;
+    public int player = PLAY_IN_APP;
+    public int rampSeconds = 60;
+    /** Loudness at the start and at the top of the ramp, in percent of the phone's media range. */
+    public int startVolume = 5;
+    public int maxVolume = 70;
+    /** 0 turns snooze off. */
+    public int snoozeMinutes = 9;
+    public boolean vibrate = true;
+    /** When a snoozed ring comes back, epoch milliseconds; 0 when not snoozed. */
+    public long snoozedUntil;
+
+    public boolean repeats() {
+        return days != 0;
+    }
+
+    public boolean hasDay(DayOfWeek day) {
+        return (days & bit(day)) != 0;
+    }
+
+    public static int bit(DayOfWeek day) {
+        return 1 << (day.getValue() - 1);
+    }
+
+    public boolean hasVideo() {
+        return VideoLink.isValidId(videoId);
+    }
+
+    public Alarm copy() {
+        try {
+            return fromJson(toJson());
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Puts every value back in its range, so a damaged store cannot break ringing. */
+    public void clamp() {
+        hour = clamp(hour, 0, 23);
+        minute = clamp(minute, 0, 59);
+        days &= 0x7f;
+        if (label == null) label = "";
+        if (videoTitle == null) videoTitle = "";
+        if (!VideoLink.isValidId(videoId)) videoId = "";
+        startSeconds = clamp(startSeconds, 0, 24 * 3600);
+        if (player != PLAY_YOUTUBE_APP) player = PLAY_IN_APP;
+        rampSeconds = clamp(rampSeconds, 0, 3600);
+        maxVolume = clamp(maxVolume, 1, 100);
+        startVolume = clamp(startVolume, 1, maxVolume);
+        snoozeMinutes = clamp(snoozeMinutes, 0, 120);
+        if (snoozedUntil < 0) snoozedUntil = 0;
+    }
+
+    private static int clamp(int v, int lo, int hi) {
+        return Math.max(lo, Math.min(hi, v));
+    }
+
+    public JSONObject toJson() throws JSONException {
+        JSONObject o = new JSONObject();
+        o.put("id", id);
+        o.put("hour", hour);
+        o.put("minute", minute);
+        o.put("days", days);
+        o.put("enabled", enabled);
+        o.put("label", label);
+        o.put("videoId", videoId);
+        o.put("videoTitle", videoTitle);
+        o.put("startSeconds", startSeconds);
+        o.put("player", player);
+        o.put("rampSeconds", rampSeconds);
+        o.put("startVolume", startVolume);
+        o.put("maxVolume", maxVolume);
+        o.put("snoozeMinutes", snoozeMinutes);
+        o.put("vibrate", vibrate);
+        o.put("snoozedUntil", snoozedUntil);
+        return o;
+    }
+
+    /** Missing fields take their defaults, so older stores keep loading. */
+    public static Alarm fromJson(JSONObject o) {
+        Alarm a = new Alarm();
+        a.id = o.optInt("id", 0);
+        a.hour = o.optInt("hour", a.hour);
+        a.minute = o.optInt("minute", a.minute);
+        a.days = o.optInt("days", a.days);
+        a.enabled = o.optBoolean("enabled", a.enabled);
+        a.label = o.optString("label", a.label);
+        a.videoId = o.optString("videoId", a.videoId);
+        a.videoTitle = o.optString("videoTitle", a.videoTitle);
+        a.startSeconds = o.optInt("startSeconds", a.startSeconds);
+        a.player = o.optInt("player", a.player);
+        a.rampSeconds = o.optInt("rampSeconds", a.rampSeconds);
+        a.startVolume = o.optInt("startVolume", a.startVolume);
+        a.maxVolume = o.optInt("maxVolume", a.maxVolume);
+        a.snoozeMinutes = o.optInt("snoozeMinutes", a.snoozeMinutes);
+        a.vibrate = o.optBoolean("vibrate", a.vibrate);
+        a.snoozedUntil = o.optLong("snoozedUntil", a.snoozedUntil);
+        a.clamp();
+        return a;
+    }
+
+    public static String listToJson(List<Alarm> alarms) {
+        JSONArray array = new JSONArray();
+        try {
+            for (Alarm a : alarms) array.put(a.toJson());
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+        return array.toString();
+    }
+
+    /** The alarms in {@code json}; an unreadable store gives an empty list rather than a crash. */
+    public static List<Alarm> listFromJson(String json) {
+        List<Alarm> alarms = new ArrayList<>();
+        if (json == null || json.isEmpty()) return alarms;
+        try {
+            JSONArray array = new JSONArray(json);
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject o = array.optJSONObject(i);
+                if (o != null) alarms.add(fromJson(o));
+            }
+        } catch (JSONException e) {
+            return new ArrayList<>();
+        }
+        return alarms;
+    }
+}
