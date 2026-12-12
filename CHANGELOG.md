@@ -10,6 +10,16 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+## 2 — v0.2 (2026-12-12)
+
+`releases/clip-alarm-002-v0.2.apk`, SHA-256
+`c73a8168d653c6313fb88cb9d8ff5c220f31fcca1a693a010466a8cadd8e1317`.
+Minified with R8, signed with the local debug key. Checked on the Android 16
+emulator: installs over the debug build, Settings shows "Clip Alarm ·
+Version 0.2 (2)", thumbnails load, and *Test* plays the video in the
+rounded frame with the player's events reaching the app; *Test* with
+*YouTube app* hands off to YouTube and *Stop* in the notification ends it.
+
 - New look from a Google Stitch design: the design system and the four
   mockups (alarms, edit alarm, ringing, settings) are kept in
   [docs/stitch/](docs/stitch/) as Stitch exported them.
