@@ -21,6 +21,15 @@
     <string name="warn_full_screen">Full-screen alarms are not allowed, so the alarm screen cannot open over the lock screen.</string>
     <string name="warn_exact_alarms">Exact alarms are not allowed, so alarms may ring late.</string>
 
+    <!-- Notifications -->
+    <string name="channel_ringing">Ringing alarm</string>
+    <string name="channel_snoozed">Snoozed alarm</string>
+    <string name="channel_missed">Missed alarm</string>
+    <string name="missed_title">Missed alarm %1$s</string>
+    <string name="missed_text">The phone was off or could not ring at that time.</string>
+    <string name="limit_title">Alarm %1$s stopped by itself</string>
+    <string name="limit_text">Nobody stopped it, so it ended after %1$d min.</string>
+
     <!-- Edit alarm -->
     <string name="title_new_alarm">New alarm</string>
     <string name="title_edit_alarm">Edit alarm</string>

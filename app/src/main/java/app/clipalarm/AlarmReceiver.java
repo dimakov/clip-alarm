@@ -4,10 +4,9 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.util.Log;
-import java.time.ZonedDateTime;
 
 /**
- * Receives an alarm's ring time from AlarmManager and books the next ring.
+ * Receives an alarm's booked ring from AlarmManager and hands it to {@link Ringer}.
  * Direct-boot aware, so it works before the first unlock after a reboot.
  */
 public class AlarmReceiver extends BroadcastReceiver {
@@ -18,23 +17,12 @@ public class AlarmReceiver extends BroadcastReceiver {
         long time = intent.getLongExtra(Scheduler.EXTRA_TIME, 0);
         Alarm alarm = AlarmStore.get(context, id);
         if (alarm == null) return;
-        if (!alarm.enabled && alarm.snoozedUntil == 0) {
-            // Switched off after this ring was booked.
-            Log.i(Scheduler.TAG, "alarm " + id + " is off, not ringing");
+        // Only the ring that is booked now: a delivery for an older booking (already handled
+        // after a reboot or clock change, or replaced by an edit) is dropped, so nothing rings twice.
+        if (time == 0 || time != AlarmStore.booked(context, id)) {
+            Log.i(Scheduler.TAG, "alarm " + id + ": stale delivery for " + time + ", ignored");
             return;
         }
-        Log.i(Scheduler.TAG, "alarm " + id + " rings");
-
-        alarm.snoozedUntil = 0;
-        if (!alarm.repeats()) alarm.enabled = false;
-        AlarmStore.save(context, alarm);
-
-        // Book the next ring from after this one, so a ring delivered a moment early cannot
-        // book the same minute again.
-        ZonedDateTime now = ZonedDateTime.now();
-        ZonedDateTime after = time > 0 && Scheduler.atMillis(time).isAfter(now) ? Scheduler.atMillis(time) : now;
-        Scheduler.schedule(context, alarm, after.plusSeconds(1));
-
-        // Ringing comes in the next step; for now the ring is only logged.
+        Ringer.onDue(context, alarm, time);
     }
 }

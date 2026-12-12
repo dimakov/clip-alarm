@@ -18,6 +18,7 @@ final class AlarmStore {
     private static final String PREFS = "alarms";
     private static final String KEY_LIST = "list";
     private static final String KEY_NEXT_ID = "nextId";
+    private static final String KEY_BOOKED = "booked.";
     static final String KEY_RING_LIMIT = "ringLimitMinutes";
     static final String KEY_BACKUP_TONE = "backupTone";
 
@@ -69,12 +70,24 @@ final class AlarmStore {
         return alarm.id;
     }
 
+    /** The ring booked in AlarmManager for alarm {@code id}, epoch ms, or 0 when none. */
+    static long booked(Context context, int id) {
+        return prefs(context).getLong(KEY_BOOKED + id, 0);
+    }
+
+    static void setBooked(Context context, int id, long at) {
+        SharedPreferences.Editor edit = prefs(context).edit();
+        if (at > 0) edit.putLong(KEY_BOOKED + id, at);
+        else edit.remove(KEY_BOOKED + id);
+        edit.commit();
+    }
+
     static synchronized void delete(Context context, int id) {
         List<Alarm> updated = new ArrayList<>();
         for (Alarm a : all(context)) {
             if (a.id != id) updated.add(a);
         }
-        prefs(context).edit().putString(KEY_LIST, Alarm.listToJson(updated)).commit();
+        prefs(context).edit().putString(KEY_LIST, Alarm.listToJson(updated)).remove(KEY_BOOKED + id).commit();
     }
 
     static int ringLimitMinutes(Context context) {

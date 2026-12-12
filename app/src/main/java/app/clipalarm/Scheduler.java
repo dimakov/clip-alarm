@@ -19,9 +19,32 @@ final class Scheduler {
 
     private Scheduler() {}
 
-    static void scheduleAll(Context context) {
+    /** The app opened: AlarmManager still holds the bookings. */
+    static final int REASON_APP_OPENED = 0;
+    /** Reboot or app update: bookings may be gone, and rings may have passed meanwhile. */
+    static final int REASON_BOOT = 1;
+    /** The clock, time zone or exact-alarm permission changed. */
+    static final int REASON_CHANGE = 2;
+
+    /**
+     * Books every alarm again. A booking whose time has passed without ringing (the phone was
+     * off, or the clock jumped) is handed to {@link Ringer#onDue}, which rings it if it is
+     * recent and otherwise leaves a "missed" notice. When the app opens, a booking that has only
+     * just passed is left alone: AlarmManager is about to deliver it, and rebooking would
+     * cancel it.
+     */
+    static void scheduleAll(Context context, int reason) {
         ZonedDateTime now = ZonedDateTime.now();
-        for (Alarm a : AlarmStore.all(context)) schedule(context, a, now);
+        long nowMillis = now.toInstant().toEpochMilli();
+        for (Alarm a : AlarmStore.all(context)) {
+            long booked = AlarmStore.booked(context, a.id);
+            if (booked > 0 && booked <= nowMillis) {
+                if (reason == REASON_APP_OPENED && nowMillis - booked < Schedule.DELIVERY_GRACE_MILLIS) continue;
+                Ringer.onDue(context, a, booked);
+            } else {
+                schedule(context, a, now);
+            }
+        }
     }
 
     /** Schedules {@code alarm}'s next ring after {@code after}, or cancels it when there is none. */
@@ -30,9 +53,11 @@ final class Scheduler {
         AlarmManager am = context.getSystemService(AlarmManager.class);
         if (next == null) {
             am.cancel(firePending(context, alarm.id, 0));
+            AlarmStore.setBooked(context, alarm.id, 0);
             return;
         }
         long at = next.toInstant().toEpochMilli();
+        AlarmStore.setBooked(context, alarm.id, at);
         PendingIntent fire = firePending(context, alarm.id, at);
         try {
             // The one exact call that also fires in Doze and shows the alarm icon.
@@ -47,6 +72,7 @@ final class Scheduler {
 
     static void cancel(Context context, int id) {
         context.getSystemService(AlarmManager.class).cancel(firePending(context, id, 0));
+        AlarmStore.setBooked(context, id, 0);
     }
 
     static boolean canScheduleExact(Context context) {

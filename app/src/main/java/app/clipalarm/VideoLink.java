@@ -136,7 +136,7 @@ public final class VideoLink {
         if (value == null) return -1;
         String v = value.trim();
         if (v.isEmpty()) return 0;
-        if (v.matches("\\d{1,2}(:\\d{1,2}){1,2}")) {
+        if (v.matches("\\d{1,4}(:\\d{1,2}){1,2}")) {
             String[] parts = v.split(":");
             int total = 0;
             for (String p : parts) total = total * 60 + Integer.parseInt(p);

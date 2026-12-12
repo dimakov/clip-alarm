@@ -25,4 +25,15 @@ Changes not yet in a published APK are listed under *Unreleased*.
   storage and booked with `setAlarmClock`; bookings are renewed after a
   reboot (before the first unlock too), an app update, and clock, time-zone
   or permission changes.
+- Code review, round 1 (10 findings, all fixed). Each alarm remembers its
+  booked ring time: a ring that passed during a reboot or a clock jump rings
+  when found if it is at most 30 minutes late, otherwise leaves a "missed"
+  notification (and a one-time alarm switches off instead of ringing a day
+  late). Opening the app right at ring time no longer replaces the ring about
+  to be delivered, and a stale or duplicate delivery is ignored. The
+  full-screen permission is declared, so its warning can be fixed. The editor
+  keeps the video, days and snooze state through a rotation, "Remove video"
+  stays removed, a typed link to the same video takes its new `t=`, start
+  times like `120:00` are accepted, and the list follows alarms that change
+  while it is open. Times inside a daylight-saving gap read as set.
 

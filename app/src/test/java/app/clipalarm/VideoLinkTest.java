@@ -62,6 +62,7 @@ public class VideoLinkTest {
         assertEquals(90, VideoLink.parseTypedTime("90"));
         assertEquals(90, VideoLink.parseTypedTime("1:30"));
         assertEquals(3723, VideoLink.parseTypedTime("1:02:03"));
+        assertEquals(7200, VideoLink.parseTypedTime("120:00"));
         assertEquals(90, VideoLink.parseTypedTime("1m30s"));
         assertEquals(-1, VideoLink.parseTypedTime("soon"));
         assertEquals("1:30", VideoLink.formatTime(90));

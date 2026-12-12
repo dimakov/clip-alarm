@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -35,6 +36,11 @@ public class MainActivity extends Activity {
         }
     };
 
+    // A field: SharedPreferences holds its listeners weakly. An alarm that rings while the list
+    // is open switches itself off (one-time) or moves its snooze; the rows follow.
+    private final SharedPreferences.OnSharedPreferenceChangeListener storeChanged =
+            (prefs, key) -> handler.post(this::refresh);
+
     private LinearLayout list;
     private LinearLayout warnings;
     private TextView next;
@@ -60,8 +66,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Cheap, and repairs bookings lost to "clear data" or a force stop.
-        Scheduler.scheduleAll(this);
+        // Cheap, and repairs bookings lost to a force stop.
+        Scheduler.scheduleAll(this, Scheduler.REASON_APP_OPENED);
+        AlarmStore.prefs(this).registerOnSharedPreferenceChangeListener(storeChanged);
         refresh();
         handler.post(tick);
     }
@@ -70,6 +77,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         handler.removeCallbacks(tick);
+        AlarmStore.prefs(this).unregisterOnSharedPreferenceChangeListener(storeChanged);
     }
 
     @Override
@@ -118,8 +126,8 @@ public class MainActivity extends Activity {
             current.enabled = checked;
             current.snoozedUntil = 0;
             AlarmStore.save(this, current);
+            Notifications.cancelSnoozed(this, current.id);
             Scheduler.schedule(this, current, ZonedDateTime.now());
-            refresh();
         });
         row.setOnClickListener(v -> startActivity(
                 new Intent(this, EditActivity.class).putExtra(EditActivity.EXTRA_ID, alarm.id)));

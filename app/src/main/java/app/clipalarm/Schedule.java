@@ -7,7 +7,20 @@ import java.time.ZonedDateTime;
 
 /** When an alarm rings next. Pure java.time, so it is unit tested on the JVM. */
 public final class Schedule {
+    /** A ring found this late (after a reboot, say) still rings; later than this it is "missed". */
+    public static final long CATCH_UP_MILLIS = 30 * 60_000L;
+    /**
+     * A booking this little past is left to AlarmManager, which is about to deliver it, rather
+     * than rebooked (which would cancel it) when the app opens.
+     */
+    public static final long DELIVERY_GRACE_MILLIS = 2 * 60_000L;
+
     private Schedule() {}
+
+    /** Whether a ring booked for {@code booked} still rings at {@code now} (both epoch ms). */
+    public static boolean ringsLate(long booked, long now) {
+        return now - booked <= CATCH_UP_MILLIS;
+    }
 
     /**
      * The next ring strictly after {@code now}, or null when the alarm will not ring

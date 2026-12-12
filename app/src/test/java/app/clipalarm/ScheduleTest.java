@@ -74,6 +74,14 @@ public class ScheduleTest {
     }
 
     @Test
+    public void lateRingsRingWithinCatchUp() {
+        long booked = 1_000_000_000L;
+        org.junit.Assert.assertTrue(Schedule.ringsLate(booked, booked));
+        org.junit.Assert.assertTrue(Schedule.ringsLate(booked, booked + Schedule.CATCH_UP_MILLIS));
+        org.junit.Assert.assertFalse(Schedule.ringsLate(booked, booked + Schedule.CATCH_UP_MILLIS + 1));
+    }
+
+    @Test
     public void daylightSavingGapRingsLater() {
         // Israel springs forward on Friday 2027-03-26 at 02:00 → 03:00.
         Alarm a = alarm(2, 30);

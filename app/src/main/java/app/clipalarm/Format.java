@@ -10,16 +10,24 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 
 /** Times, days and durations as the screens show them, in the phone's language and format. */
 final class Format {
     private Format() {}
 
+    /**
+     * A time of day in the phone's 12/24-hour format. Formatted on a UTC date, so a time that
+     * does not exist today (a daylight-saving gap) still reads as set.
+     */
     static String time(Context context, int hour, int minute) {
-        Calendar c = Calendar.getInstance();
-        c.set(Calendar.HOUR_OF_DAY, hour);
-        c.set(Calendar.MINUTE, minute);
-        return DateFormat.getTimeFormat(context).format(c.getTime());
+        TimeZone utc = TimeZone.getTimeZone("UTC");
+        Calendar c = Calendar.getInstance(utc);
+        c.clear();
+        c.set(2000, Calendar.JANUARY, 1, hour, minute);
+        java.text.DateFormat format = DateFormat.getTimeFormat(context);
+        format.setTimeZone(utc);
+        return format.format(c.getTime());
     }
 
     static String time(Context context, ZonedDateTime at) {

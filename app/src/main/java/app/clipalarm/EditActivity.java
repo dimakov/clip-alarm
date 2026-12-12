@@ -79,7 +79,11 @@ public class EditActivity extends Activity {
         buildVolume();
 
         findViewById(R.id.paste_link).setOnClickListener(v -> pasteLink());
-        findViewById(R.id.clear_video).setOnClickListener(v -> setVideo("", 0, ""));
+        findViewById(R.id.clear_video).setOnClickListener(v -> {
+            // Empty the link field too, or restoring its text after a rotation picks the video again.
+            link.setText("");
+            setVideo("", 0, "");
+        });
         findViewById(R.id.save).setOnClickListener(v -> save());
         findViewById(R.id.cancel).setOnClickListener(v -> finish());
         View delete = findViewById(R.id.delete);
@@ -95,8 +99,12 @@ public class EditActivity extends Activity {
             @Override
             public void afterTextChanged(Editable s) {
                 VideoLink found = VideoLink.parse(s.toString());
-                if (found != null && !found.id.equals(alarm.videoId)) {
+                if (found == null) return;
+                if (!found.id.equals(alarm.videoId)) {
                     setVideo(found.id, found.startSeconds, "");
+                } else if (found.startSeconds != alarm.startSeconds) {
+                    // Same video, another t=: take the new start time, keep the title.
+                    setVideo(found.id, found.startSeconds, alarm.videoTitle);
                 }
             }
         });
@@ -124,8 +132,9 @@ public class EditActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        Alarm draft = readForm();
-        if (draft != null) out.putString(STATE_ALARM, Alarm.listToJson(java.util.Collections.singletonList(draft)));
+        // Always saved, even with an unreadable start time (the field keeps its own text), so a
+        // rotation never loses the video or the days.
+        out.putString(STATE_ALARM, Alarm.listToJson(java.util.Collections.singletonList(readForm())));
     }
 
     private void buildDayButtons() {
@@ -236,7 +245,10 @@ public class EditActivity extends Activity {
         setVideo(found.id, found.startSeconds, "");
     }
 
-    /** The alarm as the form shows it, or null (with a message) when a field cannot be read. */
+    /**
+     * The alarm as the form shows it. An unreadable start time keeps the previous one; {@link
+     * #save} checks it first.
+     */
     private Alarm readForm() {
         Alarm a = alarm.copy();
         a.hour = time.getHour();
@@ -255,21 +267,27 @@ public class EditActivity extends Activity {
         a.maxVolume = topVolume.getProgress();
         a.vibrate = vibrate.isChecked();
         int startAt = VideoLink.parseTypedTime(start.getText().toString());
-        if (startAt < 0) return null;
-        a.startSeconds = startAt;
+        if (startAt >= 0) a.startSeconds = startAt;
         a.clamp();
         return a;
     }
 
     private void save() {
-        Alarm a = readForm();
-        if (a == null) {
+        if (VideoLink.parseTypedTime(start.getText().toString()) < 0) {
             start.setError(getString(R.string.bad_start_time));
+            start.requestFocus();
             return;
         }
-        boolean timeChanged = a.hour != alarm.hour || a.minute != alarm.minute || a.days != alarm.days;
+        Alarm a = readForm();
+        // Compare with what is stored, not with the draft (which a rotation replaces).
+        Alarm stored = a.id == 0 ? null : AlarmStore.get(this, a.id);
+        boolean timeChanged = stored == null
+                || a.hour != stored.hour || a.minute != stored.minute || a.days != stored.days;
         a.enabled = true;
-        if (timeChanged) a.snoozedUntil = 0;
+        if (timeChanged) {
+            a.snoozedUntil = 0;
+            Notifications.cancelSnoozed(this, a.id);
+        }
         AlarmStore.save(this, a);
         ZonedDateTime now = ZonedDateTime.now();
         Scheduler.schedule(this, a, now);
@@ -287,6 +305,7 @@ public class EditActivity extends Activity {
                 .setPositiveButton(R.string.delete, (d, w) -> {
                     Scheduler.cancel(this, alarm.id);
                     AlarmStore.delete(this, alarm.id);
+                    Notifications.cancelSnoozed(this, alarm.id);
                     finish();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
