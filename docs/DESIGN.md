@@ -119,8 +119,15 @@ are no ads.
   most phones; coarser than in-app, still gradual).
 - Snooze and Stop stay available in the notification. Stopping takes the audio
   focus, which makes YouTube pause, then puts the media volume back.
-- If no audio is playing 30 seconds after the handoff (no network in the
-  YouTube app, say), the backup tone starts.
+- If no media is playing 40 seconds after the handoff (no network in the
+  YouTube app, say), or for 20 seconds at any later check, the backup tone
+  starts; it stops when media plays again.
+- Without the YouTube app installed, the video plays in Clip Alarm and the
+  alarm screen says so.
+- The YouTube app does not loop the video: when it ends, YouTube's autoplay
+  moves on to another video, or, with autoplay off, playback stops and the
+  backup tone starts at the next check. Choose a video longer than the time
+  you usually take to stop the alarm.
 
 ## 5. Choosing the video
 

@@ -83,4 +83,12 @@ Changes not yet in a published APK are listed under *Unreleased*.
   YouTube app the video plays in Clip Alarm, and the alarm screen says so.
   Settings: the ring limit stopped a test ring after exactly 1 minute, and
   the video starts again from its start time when it ends.
+- The alarm screen keeps its margins on Android 15+, which draws apps edge to
+  edge (Stop and Snooze touched the screen edges). Checked on an Android 16
+  emulator (WebView 153, YouTube 21.39): the in-app player plays; *Play in:
+  YouTube app* opened the video in the YouTube app at the link's `t=30`, the
+  media volume rose step by step, and *Stop* in the notification paused
+  YouTube (its media session showed PAUSED) and put the volume back. A
+  19-second video ended in YouTube and the backup tone started at the
+  check; the design now notes that the YouTube app does not loop.
 

@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- fitsSystemWindows replaces a view's padding with the system-bar insets, so it sits on an
+     outer frame and the content keeps its own 16dp (Android 15+ draws edge to edge). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true"
+    android:fitsSystemWindows="true">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
     android:gravity="center_horizontal"
     android:orientation="vertical"
     android:padding="16dp">
@@ -90,3 +96,4 @@
             android:textSize="20sp" />
     </LinearLayout>
 </LinearLayout>
+</FrameLayout>
