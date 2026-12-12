@@ -160,14 +160,38 @@ are no ads.
 
 ## 6. Screens
 
-- **Alarms**: a list (time, days, video title, on/off switch), the time until
-  the next alarm, and warnings for any permission the alarms need and lack.
-- **Edit alarm**: time, days, label, video, start time, *Play in*, ramp
-  time, start and top volume, snooze length, vibration, *Test*, *Delete*.
-- **Alarm screen**: time, label, the video, big *Stop* and *Snooze*.
-- **Settings**: YouTube account (status, sign in, sign out), ring limit,
-  backup tone, permission checks (notifications, full-screen alarms, exact
-  alarms, battery optimisation), version.
+The look comes from a Google Stitch design: its design system and four
+mockups are in [stitch/](stitch/). The app uses the design's colors (light
+and dark, following the phone's setting), its type scale with Android's own
+serif and sans fonts, rounded cards and pill buttons. Every screen has its
+own header in place of an action bar.
+
+- **Alarms**: a card per alarm (time in large tabular figures, days and
+  label, switch, the video's thumbnail and title; an alarm that is off has
+  an outline and muted text), the time until the next alarm, a red card for
+  each setting the alarms need and lack, and a full-width *Add alarm*.
+- **Edit alarm**: cards for the time (hour and minute boxes with arrows; a
+  tap on a box opens Android's time picker) with days and label; the video
+  with *Browse YouTube* and *Paste link*, and its start time; *Play in*
+  (this app or the YouTube app); fade-in, start and top volume; snooze
+  length and vibration. *Cancel*, *Test* and *Save* along the bottom,
+  *Delete* under the last card.
+- **Alarm screen**: always dark: a large clock, label and video title, the
+  video in a rounded 16:9 frame (never under 200dp), a status line, and big
+  *Stop* and *Snooze* buttons.
+- **Settings**: YouTube account (signed in or not, sign in, switch, sign
+  out), ring limit (a list to choose from), backup tone (Android's sound
+  picker), a green or red row for each phone setting alarms need
+  (notifications, full-screen alarms, exact alarms, battery optimisation)
+  with *Open* or *Fix*, and the version.
+
+Where the app differs from the mockups, on purpose: the alarm screen's
+clock is twice the mockup's size; the editor's time boxes have arrows and
+open the system time picker (the mockup shows only the numbers); the app
+says "video", not "clip"; touch targets are at least 48dp; there is no
+light/dark toggle in the app, it follows the phone; the account card shows
+no name or email, which the app cannot see; a green check's button reads
+*Open*, not *Fix*.
 
 ## 7. Permissions
 
