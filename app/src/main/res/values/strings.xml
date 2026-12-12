@@ -30,6 +30,24 @@
     <string name="limit_title">Alarm %1$s stopped by itself</string>
     <string name="limit_text">Nobody stopped it, so it ended after %1$d min.</string>
 
+    <!-- Ringing -->
+    <string name="ringing_title">Alarm</string>
+    <string name="stop">Stop</string>
+    <string name="snoozed_title">Snoozed until %1$s</string>
+    <string name="cancel_snooze">Cancel snooze</string>
+    <string name="continue_in_youtube">Continue in YouTube</string>
+    <string name="status_loading">Loading the video…</string>
+    <string name="status_buffering">The video is loading. The backup tone plays if it does not start.</string>
+    <string name="status_no_video">No video chosen: playing the backup tone.</string>
+    <string name="status_locked_since_boot">The phone has not been unlocked since it restarted, so the video cannot play: playing the backup tone.</string>
+    <string name="status_player_error">%1$s Playing the backup tone.</string>
+    <string name="error_offline">No connection to YouTube.</string>
+    <string name="error_bad_id">This is not a valid video.</string>
+    <string name="error_removed">The video was removed or made private.</string>
+    <string name="error_no_embed">The video\'s owner does not allow playing it in other apps. Choose another, or play it in the YouTube app.</string>
+    <string name="error_code">The video cannot play (error %1$d).</string>
+    <string name="test">Test</string>
+
     <!-- Edit alarm -->
     <string name="title_new_alarm">New alarm</string>
     <string name="title_edit_alarm">Edit alarm</string>

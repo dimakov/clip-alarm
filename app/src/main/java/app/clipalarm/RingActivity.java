@@ -1,0 +1,278 @@
+package app.clipalarm;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.graphics.Bitmap;
+import android.media.AudioManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.window.OnBackInvokedDispatcher;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.DateFormat;
+import java.util.Date;
+
+/**
+ * The alarm screen, over the lock screen: the time, the label, the video playing in YouTube's
+ * IFrame player, and Stop and Snooze. The ramp is applied to the player's own volume; the
+ * service plays the backup tone whenever the video is not playing.
+ */
+public class RingActivity extends Activity implements RingService.Listener {
+    /** The page's address: YouTube sees it as the embedding site (Referer and origin). */
+    static final String ORIGIN = "https://app.clipalarm";
+    private static final long TICK_MILLIS = 250;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable tick = this::tick;
+    private RingService service;
+    private WebView web;
+    private TextView clock;
+    private TextView status;
+    private int lastVolume = -1;
+    private Alarm shownAlarm;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setShowWhenLocked(true);
+        setTurnScreenOn(true);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
+
+        service = RingService.current();
+        if (service == null || service.alarm() == null) {
+            // Already stopped (from the notification, or by the ring limit).
+            finish();
+            return;
+        }
+        setContentView(R.layout.activity_ring);
+        Alarm alarm = service.alarm();
+        shownAlarm = alarm;
+        clock = findViewById(R.id.ring_clock);
+        status = findViewById(R.id.ring_status);
+        TextView label = findViewById(R.id.ring_label);
+        label.setText(alarm.label.isEmpty() ? getString(R.string.ringing_title) : alarm.label);
+        TextView title = findViewById(R.id.ring_video_title);
+        title.setText(alarm.videoTitle);
+        title.setVisibility(alarm.videoTitle.isEmpty() ? View.GONE : View.VISIBLE);
+
+        View snooze = findViewById(R.id.ring_snooze);
+        snooze.setVisibility(alarm.snoozeMinutes > 0 ? View.VISIBLE : View.GONE);
+        snooze.setOnClickListener(v -> {
+            RingService s = RingService.current();
+            if (s != null) s.snooze();
+            finish();
+        });
+        findViewById(R.id.ring_stop).setOnClickListener(v -> {
+            RingService s = RingService.current();
+            if (s != null) s.stop();
+            finish();
+        });
+
+        if (service.canPlayVideo()) {
+            startPlayer(alarm);
+        } else {
+            status.setText(alarm.hasVideo() ? R.string.status_locked_since_boot : R.string.status_no_video);
+        }
+        service.setListener(this);
+
+        // Back does not dismiss an alarm: Stop or Snooze does.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, () -> {});
+        }
+    }
+
+    // Android 12 and older only: Android 13+ uses the callback registered in onCreate.
+    @SuppressLint("GestureBackNavigation")
+    @Override
+    public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && keyCode == android.view.KeyEvent.KEYCODE_BACK) {
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void startPlayer(Alarm alarm) {
+        FrameLayout box = findViewById(R.id.ring_player);
+        web = new WebView(this);
+        box.addView(web, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        WebSettings settings = web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        // Signed-in YouTube cookies (Settings → YouTube account) reach the embedded player
+        // only as third-party cookies; that is how Premium removes the ads here.
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                // Stay on the alarm: links in the player (title, logo) do not navigate away.
+                return true;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public Bitmap getDefaultVideoPoster() {
+                // Without this, WebView draws a grey play button before the video starts.
+                return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+            }
+        });
+        // The bridge only receives player events; it exposes nothing.
+        web.addJavascriptInterface(new PlayerBridge(), "ClipAlarm");
+        lastVolume = service.playerVolume();
+        String page = readAsset("player.html")
+                .replace("{{VIDEO_ID}}", alarm.videoId) // checked: [A-Za-z0-9_-]{11}
+                .replace("{{START}}", Integer.toString(alarm.startSeconds))
+                .replace("{{VOLUME}}", Integer.toString(lastVolume))
+                .replace("{{ORIGIN}}", ORIGIN);
+        web.loadDataWithBaseURL(ORIGIN + "/", page, "text/html", "utf-8", null);
+        status.setText(R.string.status_loading);
+    }
+
+    private String readAsset(String name) {
+        try (InputStream in = getAssets().open(name)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
+            return out.toString(StandardCharsets.UTF_8.name());
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        RingService s = RingService.current();
+        if (s == null || s.alarm() == null) {
+            finish();
+            return;
+        }
+        s.onScreenShown();
+        if (web != null) web.evaluateJavascript("playVideo()", null);
+        handler.post(tick);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        handler.removeCallbacks(tick);
+        if (isChangingConfigurations()) return;
+        RingService s = RingService.current();
+        // Still ringing (Stop and Snooze end the ring before the screen closes): whether the
+        // screen went to the background or was closed some other way, the tone takes over.
+        if (s != null && s.alarm() != null) {
+            // Left without stopping: the video stops (YouTube's rules: no play when not shown)
+            // and the backup tone keeps ringing until Stop in the notification.
+            if (web != null) web.evaluateJavascript("pauseVideo()", null);
+            s.onScreenHidden();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        RingService s = RingService.current();
+        if (s != null) s.clearListener(this);
+        if (web != null) {
+            web.destroy();
+            web = null;
+        }
+        super.onDestroy();
+    }
+
+    @Override
+    public void onRingEnded() {
+        finish();
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        // Opened again (from the notification); a second alarm that replaced the first needs
+        // its own video and label.
+        RingService s = RingService.current();
+        if (s != null && s.alarm() != null && s.alarm() != shownAlarm) recreate();
+    }
+
+    private void tick() {
+        clock.setText(DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date()));
+        RingService s = RingService.current();
+        if (web != null && s != null) {
+            int v = s.playerVolume();
+            if (v != lastVolume) {
+                lastVolume = v;
+                web.evaluateJavascript("setVol(" + v + ")", null);
+            }
+        }
+        handler.postDelayed(tick, TICK_MILLIS);
+    }
+
+    private void onPlayerState(int state) {
+        RingService s = RingService.current();
+        if (s != null) s.onPlayerState(state);
+        if (state == 1) status.setText("");
+        else if (state == 3) status.setText(R.string.status_buffering);
+    }
+
+    private void onPlayerError(int code) {
+        RingService s = RingService.current();
+        if (s != null) s.onPlayerError(code);
+        status.setText(getString(R.string.status_player_error, errorText(code)));
+    }
+
+    private String errorText(int code) {
+        switch (code) {
+            case -2:
+                return getString(R.string.error_offline);
+            case 2:
+                return getString(R.string.error_bad_id);
+            case 100:
+                return getString(R.string.error_removed);
+            case 101:
+            case 150:
+                return getString(R.string.error_no_embed);
+            default:
+                return getString(R.string.error_code, code);
+        }
+    }
+
+    /** Player events from the page. Called on a WebView thread; handled on the main thread. */
+    final class PlayerBridge {
+        @JavascriptInterface
+        public void onReady(int unused) {
+            Log.i(Scheduler.TAG, "player ready");
+        }
+
+        @JavascriptInterface
+        public void onState(int state) {
+            Log.i(Scheduler.TAG, "player state " + state);
+            handler.post(() -> onPlayerState(state));
+        }
+
+        @JavascriptInterface
+        public void onError(int code) {
+            handler.post(() -> onPlayerError(code));
+        }
+    }
+}

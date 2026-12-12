@@ -1,0 +1,424 @@
+package app.clipalarm;
+
+import android.app.Notification;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.os.SystemClock;
+import android.os.UserManager;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.util.Log;
+import java.time.ZonedDateTime;
+import java.util.List;
+
+/**
+ * Rings one alarm: the foreground service that keeps the phone awake, holds the ringing
+ * notification (its full-screen intent opens {@link RingActivity}), sets and restores the
+ * volume, vibrates, enforces the ring limit, and plays the backup tone whenever the video is
+ * not playing.
+ *
+ * <p>Everything runs on the main thread; {@link RingActivity} talks to the running instance
+ * through {@link #current()}.
+ */
+public class RingService extends Service {
+    static final String ACTION_RING = "app.clipalarm.action.RING";
+    static final String ACTION_TEST = "app.clipalarm.action.TEST";
+    static final String ACTION_STOP = "app.clipalarm.action.STOP";
+    static final String ACTION_SNOOZE = "app.clipalarm.action.SNOOZE";
+    static final String EXTRA_ALARM = "app.clipalarm.extra.ALARM";
+
+    /** Without the alarm screen on top by then (the phone was in use: a heads-up instead), the tone. */
+    private static final long SCREEN_TIMEOUT_MILLIS = 4_000;
+    /** The video gets this long to start once the alarm screen shows (page, player, maybe an ad). */
+    private static final long VIDEO_START_TIMEOUT_MILLIS = 40_000;
+    /** A video that stops playing (buffering, network lost, paused) for this long brings the tone. */
+    private static final long STALL_TIMEOUT_MILLIS = 20_000;
+    private static final long TICK_MILLIS = 250;
+    private static final long[] VIBRATION = {0, 600, 900};
+
+    /** The alarm screen, told when ringing ends. */
+    interface Listener {
+        void onRingEnded();
+    }
+
+    private static RingService current;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable tick = this::tick;
+    private final Runnable screenCheck = () -> {
+        if (!this.screenShown) startTone("alarm screen not shown");
+    };
+    private final Runnable videoCheck = () -> {
+        if (!this.videoPlaying) startTone("video did not start");
+    };
+    private final Runnable stallCheck = () -> {
+        if (!this.videoPlaying) startTone("video stopped playing");
+    };
+    private final Runnable limit = this::stopByLimit;
+
+    private Alarm alarm;
+    private boolean test;
+    private long startedAt;
+    private VolumeRamp ramp;
+    private boolean screenShown;
+    private boolean videoPlaying;
+    private boolean videoEverPlayed;
+    private Listener listener;
+
+    private AudioManager audio;
+    private BackupTone tone;
+    private AudioFocusRequest toneFocus;
+    private Vibrator vibrator;
+    private PowerManager.WakeLock wakeLock;
+    private int savedMusicVolume = -1;
+
+    /** Rings the stored alarm {@code id} now. Called from the alarm broadcast. */
+    static void ring(Context context, int id) {
+        Intent intent = new Intent(context, RingService.class).setAction(ACTION_RING).putExtra(Scheduler.EXTRA_ID, id);
+        context.startForegroundService(intent);
+    }
+
+    /** Rings {@code draft} now as a test: snooze does not book anything. */
+    static void test(Context context, Alarm draft) {
+        Intent intent = new Intent(context, RingService.class)
+                .setAction(ACTION_TEST)
+                .putExtra(EXTRA_ALARM, Alarm.listToJson(java.util.Collections.singletonList(draft)));
+        context.startForegroundService(intent);
+    }
+
+    /** The ringing service, or null when nothing rings. Main thread only. */
+    static RingService current() {
+        return current;
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        audio = getSystemService(AudioManager.class);
+        vibrator = getSystemService(Vibrator.class);
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        String action = intent == null ? null : intent.getAction();
+        if (ACTION_RING.equals(action) || ACTION_TEST.equals(action)) {
+            Alarm next = ACTION_RING.equals(action)
+                    ? AlarmStore.get(this, intent.getIntExtra(Scheduler.EXTRA_ID, 0))
+                    : draftFrom(intent);
+            // startForeground first: a foreground-service start must reach it within seconds,
+            // even when there turns out to be nothing to ring.
+            Notifications.createChannels(this);
+            Alarm shown = next != null ? next : alarm != null ? alarm : new Alarm();
+            startForeground(Notifications.ID_RINGING, notification(shown), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            if (next == null) {
+                // The alarm was deleted meanwhile: keep ringing what rings, if anything.
+                if (alarm == null) shutDown();
+                return START_NOT_STICKY;
+            }
+            if (alarm != null) endRinging(); // a second alarm replaces the first
+            begin(next, ACTION_TEST.equals(action));
+        } else if (ACTION_STOP.equals(action)) {
+            stop();
+        } else if (ACTION_SNOOZE.equals(action)) {
+            snooze();
+        } else if (alarm == null) {
+            // Restarted by the system with nothing to ring.
+            stopSelf();
+        }
+        return START_NOT_STICKY;
+    }
+
+    private static Alarm draftFrom(Intent intent) {
+        List<Alarm> list = Alarm.listFromJson(intent.getStringExtra(EXTRA_ALARM));
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    private void begin(Alarm alarm, boolean test) {
+        this.alarm = alarm;
+        this.test = test;
+        current = this;
+        startedAt = SystemClock.elapsedRealtime();
+        ramp = VolumeRamp.of(alarm);
+        screenShown = false;
+        videoPlaying = false;
+        videoEverPlayed = false;
+        Log.i(Scheduler.TAG, "ringing alarm " + alarm.id + (test ? " (test)" : ""));
+
+        int limitMinutes = AlarmStore.ringLimitMinutes(this);
+        PowerManager pm = getSystemService(PowerManager.class);
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ClipAlarm:ring");
+        wakeLock.acquire((limitMinutes + 1) * 60_000L);
+
+        startForeground(Notifications.ID_RINGING, notification(alarm), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        if (alarm.vibrate) startVibration();
+        handler.postDelayed(limit, limitMinutes * 60_000L);
+        handler.post(tick);
+
+        if (!canPlayVideo()) {
+            startTone(alarm.hasVideo() ? "phone not unlocked since reboot" : "no video");
+        } else {
+            // The in-app player carries the ramp; the phone's media volume sits at the top level.
+            setMusicVolume(VolumeRamp.streamIndex(ramp.top(), audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)));
+            handler.postDelayed(screenCheck, SCREEN_TIMEOUT_MILLIS);
+        }
+    }
+
+    /** Whether the video can play at all: there is one, and WebView can run (not before the first unlock). */
+    boolean canPlayVideo() {
+        return alarm != null && alarm.hasVideo() && getSystemService(UserManager.class).isUserUnlocked();
+    }
+
+    Alarm alarm() {
+        return alarm;
+    }
+
+    long elapsed() {
+        return SystemClock.elapsedRealtime() - startedAt;
+    }
+
+    /** The in-app player's volume (0–100) now. */
+    int playerVolume() {
+        return ramp == null ? 100 : ramp.playerVolume(elapsed());
+    }
+
+    void setListener(Listener l) {
+        listener = l;
+    }
+
+    void clearListener(Listener l) {
+        if (listener == l) listener = null;
+    }
+
+    // --- Reports from the alarm screen ---------------------------------------------------
+
+    void onScreenShown() {
+        screenShown = true;
+        handler.removeCallbacks(screenCheck);
+        if (canPlayVideo() && !videoPlaying) {
+            handler.removeCallbacks(videoCheck);
+            handler.postDelayed(videoCheck, videoEverPlayed ? STALL_TIMEOUT_MILLIS : VIDEO_START_TIMEOUT_MILLIS);
+        }
+    }
+
+    /** The alarm screen went to the background without stopping the alarm: its video stops, the tone plays. */
+    void onScreenHidden() {
+        screenShown = false;
+        videoPlaying = false;
+        handler.removeCallbacks(videoCheck);
+        handler.removeCallbacks(stallCheck);
+        startTone("alarm screen left");
+    }
+
+    /** A YouTube player state: 1 is playing; anything else for a while brings the tone. */
+    void onPlayerState(int state) {
+        if (state == 1) {
+            videoPlaying = true;
+            videoEverPlayed = true;
+            handler.removeCallbacks(videoCheck);
+            handler.removeCallbacks(stallCheck);
+            stopTone();
+        } else if (videoPlaying) {
+            videoPlaying = false;
+            handler.removeCallbacks(stallCheck);
+            handler.postDelayed(stallCheck, STALL_TIMEOUT_MILLIS);
+        }
+    }
+
+    void onPlayerError(int code) {
+        Log.w(Scheduler.TAG, "player error " + code);
+        videoPlaying = false;
+        handler.removeCallbacks(videoCheck);
+        handler.removeCallbacks(stallCheck);
+        startTone("player error " + code);
+    }
+
+    // --- Stop and snooze ------------------------------------------------------------------
+
+    void stop() {
+        if (alarm != null) Log.i(Scheduler.TAG, "alarm " + alarm.id + " stopped");
+        endRinging();
+        shutDown();
+    }
+
+    void snooze() {
+        if (alarm == null) {
+            shutDown();
+            return;
+        }
+        if (alarm.snoozeMinutes <= 0) {
+            stop();
+            return;
+        }
+        long until = System.currentTimeMillis() + alarm.snoozeMinutes * 60_000L;
+        if (!test) {
+            Alarm stored = AlarmStore.get(this, alarm.id);
+            if (stored != null) {
+                stored.snoozedUntil = until;
+                AlarmStore.save(this, stored);
+                Scheduler.schedule(this, stored, ZonedDateTime.now());
+                postSnoozed(stored, until);
+            }
+        }
+        Log.i(Scheduler.TAG, "alarm " + alarm.id + " snoozed for " + alarm.snoozeMinutes + " min");
+        endRinging();
+        shutDown();
+    }
+
+    private void stopByLimit() {
+        if (alarm == null) return;
+        int minutes = AlarmStore.ringLimitMinutes(this);
+        Log.i(Scheduler.TAG, "alarm " + alarm.id + " reached the ring limit");
+        if (!test) Notifications.stoppedByLimit(this, alarm, minutes);
+        stop();
+    }
+
+    /** Ends the current ring: sound, vibration, volume, timers. The service stays for a replacing alarm. */
+    private void endRinging() {
+        handler.removeCallbacksAndMessages(null);
+        stopTone();
+        vibrator.cancel();
+        restoreMusicVolume();
+        if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+        wakeLock = null;
+        Listener l = listener;
+        listener = null;
+        alarm = null;
+        if (l != null) l.onRingEnded();
+    }
+
+    private void shutDown() {
+        if (current == this) current = null;
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopSelf();
+    }
+
+    @Override
+    public void onDestroy() {
+        if (alarm != null) endRinging();
+        if (current == this) current = null;
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    // --- Sound ------------------------------------------------------------------------------
+
+    private void tick() {
+        if (tone != null) tone.setGain(ramp.gain(elapsed()));
+        handler.postDelayed(tick, TICK_MILLIS);
+    }
+
+    private void startTone(String why) {
+        if (tone != null || alarm == null) return;
+        Log.i(Scheduler.TAG, "backup tone: " + why);
+        AudioAttributes attributes = BackupTone.attributes();
+        toneFocus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(attributes)
+                .build();
+        audio.requestAudioFocus(toneFocus);
+        tone = new BackupTone(this, AlarmStore.backupTone(this));
+        tone.start(ramp.gain(elapsed()));
+    }
+
+    private void stopTone() {
+        if (tone == null) return;
+        tone.stop();
+        tone = null;
+        if (toneFocus != null) audio.abandonAudioFocusRequest(toneFocus);
+        toneFocus = null;
+    }
+
+    private void startVibration() {
+        AudioAttributes attributes = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+        vibrator.vibrate(VibrationEffect.createWaveform(VIBRATION, 0), attributes);
+    }
+
+    private void setMusicVolume(int index) {
+        try {
+            if (savedMusicVolume < 0) savedMusicVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, index, 0);
+        } catch (SecurityException e) {
+            Log.w(Scheduler.TAG, "cannot set media volume", e);
+        }
+    }
+
+    private void restoreMusicVolume() {
+        if (savedMusicVolume < 0) return;
+        try {
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, savedMusicVolume, 0);
+        } catch (SecurityException e) {
+            Log.w(Scheduler.TAG, "cannot restore media volume", e);
+        }
+        savedMusicVolume = -1;
+    }
+
+    // --- Notifications ------------------------------------------------------------------------
+
+    private Notification notification(Alarm alarm) {
+        Intent screen = new Intent(this, RingActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
+        PendingIntent full = PendingIntent.getActivity(this, 0, screen,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        String title = alarm.label.isEmpty() ? getString(R.string.ringing_title) : alarm.label;
+        String text = Format.time(this, alarm.hour, alarm.minute)
+                + (alarm.hasVideo() && !alarm.videoTitle.isEmpty() ? " · " + alarm.videoTitle : "");
+        Notification.Builder b = new Notification.Builder(this, Notifications.CHANNEL_RINGING)
+                .setSmallIcon(R.drawable.ic_stat_alarm)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setCategory(Notification.CATEGORY_ALARM)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setOngoing(true)
+                .setContentIntent(full)
+                .setFullScreenIntent(full, true);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        }
+        if (alarm.snoozeMinutes > 0) {
+            b.addAction(new Notification.Action.Builder(null, getString(R.string.snooze), serviceAction(ACTION_SNOOZE)).build());
+        }
+        b.addAction(new Notification.Action.Builder(null, getString(R.string.stop), serviceAction(ACTION_STOP)).build());
+        return b.build();
+    }
+
+    private PendingIntent serviceAction(String action) {
+        Intent intent = new Intent(this, RingService.class).setAction(action);
+        return PendingIntent.getService(this, action.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private void postSnoozed(Alarm alarm, long until) {
+        Intent cancel = new Intent(this, AlarmReceiver.class)
+                .setAction(AlarmReceiver.ACTION_CANCEL_SNOOZE)
+                .putExtra(Scheduler.EXTRA_ID, alarm.id);
+        PendingIntent cancelPending = PendingIntent.getBroadcast(this, alarm.id, cancel,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        String time = Format.time(this, Scheduler.atMillis(until));
+        Notifications.notify(this, Notifications.snoozedId(alarm.id),
+                new Notification.Builder(this, Notifications.CHANNEL_SNOOZED)
+                        .setSmallIcon(R.drawable.ic_stat_alarm)
+                        .setContentTitle(getString(R.string.snoozed_title, time))
+                        .setContentText(alarm.label.isEmpty() ? alarm.videoTitle : alarm.label)
+                        .setCategory(Notification.CATEGORY_ALARM)
+                        .setOngoing(true)
+                        .setContentIntent(Notifications.openApp(this))
+                        .addAction(new Notification.Action.Builder(null, getString(R.string.cancel_snooze), cancelPending)
+                                .build())
+                        .build());
+    }
+}

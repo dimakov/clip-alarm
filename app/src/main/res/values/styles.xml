@@ -14,6 +14,13 @@
         <item name="android:windowLightStatusBar">@bool/light_status_bar</item>
     </style>
 
+    <!-- The alarm screen: always dark, no action bar. -->
+    <color name="accent_ring">#C0392B</color>
+    <style name="RingTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:colorAccent">#F08A80</item>
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+
     <style name="SectionTitle">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

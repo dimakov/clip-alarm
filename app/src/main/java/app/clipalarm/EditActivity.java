@@ -85,6 +85,7 @@ public class EditActivity extends Activity {
             setVideo("", 0, "");
         });
         findViewById(R.id.save).setOnClickListener(v -> save());
+        findViewById(R.id.test).setOnClickListener(v -> RingService.test(this, readForm()));
         findViewById(R.id.cancel).setOnClickListener(v -> finish());
         View delete = findViewById(R.id.delete);
         delete.setVisibility(alarm.id == 0 ? View.GONE : View.VISIBLE);

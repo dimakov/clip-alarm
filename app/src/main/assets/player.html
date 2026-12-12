@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- YouTube refuses embeds that send no Referer (error 153); this page's origin identifies the app. -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #player { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<div id="player"></div>
+<script>
+  // Filled in by RingActivity: the id is checked against [A-Za-z0-9_-]{11}, the rest are numbers.
+  var VIDEO_ID = "{{VIDEO_ID}}";
+  var START = {{START}};
+  var VOLUME = {{VOLUME}};
+  var player = null;
+  var ready = false;
+
+  function report(name, value) {
+    try { ClipAlarm[name](value); } catch (e) {}
+  }
+
+  function onYouTubeIframeAPIReady() {
+    player = new YT.Player('player', {
+      width: '100%',
+      height: '100%',
+      videoId: VIDEO_ID,
+      playerVars: { autoplay: 1, start: START, playsinline: 1, rel: 0, origin: '{{ORIGIN}}' },
+      events: {
+        onReady: function (e) {
+          ready = true;
+          e.target.unMute();
+          e.target.setVolume(VOLUME);
+          e.target.playVideo();
+          report('onReady', 0);
+        },
+        onStateChange: function (e) {
+          // Start again from the chosen start time when the video ends.
+          if (e.data === YT.PlayerState.ENDED) {
+            e.target.seekTo(START, true);
+            e.target.playVideo();
+          }
+          report('onState', e.data);
+        },
+        onError: function (e) { report('onError', e.data); }
+      }
+    });
+  }
+
+  function setVol(v) { if (ready) player.setVolume(v); }
+  function pauseVideo() { if (ready) player.pauseVideo(); }
+  function playVideo() { if (ready) player.playVideo(); }
+  function position() { return ready ? player.getCurrentTime() : -1; }
+</script>
+<!-- No network: the script fails to load and the app plays the backup tone (error -2). -->
+<script src="https://www.youtube.com/iframe_api" onerror="report('onError', -2)"></script>
+</body>
+</html>

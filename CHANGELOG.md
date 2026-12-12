@@ -36,4 +36,18 @@ Changes not yet in a published APK are listed under *Unreleased*.
   stays removed, a typed link to the same video takes its new `t=`, start
   times like `120:00` are accepted, and the list follows alarms that change
   while it is open. Times inside a daylight-saving gap read as set.
+- Ringing. A foreground service rings the alarm: it keeps the phone awake,
+  vibrates, sets the media volume to the alarm's top level (and puts it back
+  afterwards), and posts the ringing notification with Snooze and Stop, whose
+  full-screen intent opens the alarm screen over the lock screen. The alarm
+  screen plays the video in YouTube's IFrame player and ramps the player's
+  volume; when the video ends it starts again from the start time. The
+  backup tone (the phone's alarm sound, or beeps made in the app when that
+  cannot be read) plays on the alarm stream whenever the video is not
+  playing: no video, before the first unlock after a reboot, no alarm screen
+  within 4 s (phone in use), the video not started within 40 s, stalled for
+  20 s, a player error, or the alarm screen left without stopping. Snooze
+  books the ring again and shows "Snoozed until …" with *Cancel snooze*; the
+  ring limit (10 minutes) stops an alarm nobody stops and leaves a notice.
+  *Test* in the editor rings the alarm as it is on screen.
 

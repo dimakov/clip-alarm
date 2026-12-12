@@ -40,6 +40,6 @@ final class Ringer {
     }
 
     private static void ring(Context context, Alarm alarm) {
-        // Ringing comes in the next step; for now the ring is only logged.
+        RingService.ring(context, alarm.id);
     }
 }
