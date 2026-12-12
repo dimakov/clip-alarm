@@ -10,6 +10,15 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: the power button no longer swaps the video for the backup tone. It
+  turned the screen off, and with it the alarm screen; the video stopped
+  (YouTube does not allow playing out of sight) and the tone took over.
+  Now, like Back, it does not end the alarm: the screen turns straight back
+  on, over the lock screen, and the video carries on after a moment. Only
+  *Stop* or *Snooze* end it. If the screen stays off all the same, the tone
+  plays after 3 seconds, as before. Checked on the emulator with and
+  without a PIN.
+
 ## 2 — v0.2 (2026-12-12)
 
 `releases/clip-alarm-002-v0.2.apk`, SHA-256

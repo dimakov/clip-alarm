@@ -13,6 +13,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.util.Log;
 import android.view.View;
 import android.view.WindowManager;
@@ -42,9 +43,15 @@ public class RingActivity extends Activity implements RingService.Listener {
     /** The page's address: YouTube sees it as the embedding site (Referer and origin). */
     static final String ORIGIN = "https://app.clipalarm";
     private static final long TICK_MILLIS = 250;
+    /** How long the screen, turned back on after the power button, has to bring this screen back. */
+    private static final long SCREEN_BACK_MILLIS = 3_000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = this::tick;
+    private final Runnable screenStayedOff = () -> {
+        RingService s = ours();
+        if (s != null) leftScreen(s);
+    };
     private RingService service;
     private WebView web;
     private TextView clock;
@@ -287,6 +294,7 @@ public class RingActivity extends Activity implements RingService.Listener {
             finish();
             return;
         }
+        handler.removeCallbacks(screenStayedOff);
         s.onScreenShown();
         if (web != null) callPage("playVideo()");
         handler.post(tick);
@@ -301,12 +309,33 @@ public class RingActivity extends Activity implements RingService.Listener {
         // Still ringing (Stop and Snooze end the ring before the screen closes): whether the
         // screen went to the background or was closed some other way, the tone takes over.
         // Not when a second alarm replaced this one: its own screen is showing by now.
-        if (s != null) {
-            // Left without stopping: the video stops (YouTube's rules: no play when not shown)
-            // and the backup tone keeps ringing until Stop in the notification.
-            if (web != null) callPage("pauseVideo()");
-            s.onScreenHidden();
+        if (s == null) return;
+        if (!s.handedOff() && !getSystemService(PowerManager.class).isInteractive()) {
+            // The screen went off, from the power button: like Back, it does not end the alarm.
+            // The screen comes back on, and with it this screen and its video; the tone only if
+            // it stays off.
+            wakeScreen();
+            handler.postDelayed(screenStayedOff, SCREEN_BACK_MILLIS);
+            return;
         }
+        leftScreen(s);
+    }
+
+    /**
+     * Left without stopping: the video stops (YouTube's rules: no play when not shown) and the
+     * backup tone keeps ringing until Stop in the notification.
+     */
+    private void leftScreen(RingService s) {
+        if (web != null) callPage("pauseVideo()");
+        s.onScreenHidden();
+    }
+
+    /** Turns the screen on; once this screen shows again, its keep-screen-on flag keeps it on. */
+    @SuppressWarnings("deprecation") // the flag the window has is for a window that shows
+    private void wakeScreen() {
+        PowerManager.WakeLock screen = getSystemService(PowerManager.class).newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "ClipAlarm:screen");
+        screen.acquire(SCREEN_BACK_MILLIS);
     }
 
     @Override
