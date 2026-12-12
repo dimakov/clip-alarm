@@ -1,0 +1,295 @@
+package app.clipalarm;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.text.format.DateFormat;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.RadioGroup;
+import android.widget.SeekBar;
+import android.widget.Spinner;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.TimePicker;
+import android.widget.Toast;
+import android.widget.ToggleButton;
+import java.time.DayOfWeek;
+import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Creates or edits one alarm. Back or Cancel leaves without saving. */
+public class EditActivity extends Activity {
+    static final String EXTRA_ID = "app.clipalarm.extra.ALARM_ID";
+    static final String EXTRA_VIDEO_ID = "app.clipalarm.extra.VIDEO_ID";
+    static final String EXTRA_VIDEO_START = "app.clipalarm.extra.VIDEO_START";
+    private static final String STATE_ALARM = "alarm";
+
+    private Alarm alarm;
+    private TimePicker time;
+    private final List<ToggleButton> dayButtons = new ArrayList<>();
+    private final List<DayOfWeek> dayOrder = Format.weekOrder();
+    private EditText label;
+    private TextView videoTitle;
+    private TextView videoInfo;
+    private EditText link;
+    private EditText start;
+    private RadioGroup player;
+    private Spinner ramp;
+    private SeekBar startVolume;
+    private SeekBar topVolume;
+    private TextView startVolumeValue;
+    private TextView topVolumeValue;
+    private Spinner snooze;
+    private Switch vibrate;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_edit);
+
+        alarm = loadAlarm(savedInstanceState);
+        setTitle(alarm.id == 0 ? R.string.title_new_alarm : R.string.title_edit_alarm);
+
+        time = findViewById(R.id.time);
+        label = findViewById(R.id.label);
+        videoTitle = findViewById(R.id.video_title);
+        videoInfo = findViewById(R.id.video_info);
+        link = findViewById(R.id.video_link);
+        start = findViewById(R.id.video_start);
+        player = findViewById(R.id.player);
+        ramp = findViewById(R.id.ramp);
+        startVolume = findViewById(R.id.start_volume);
+        topVolume = findViewById(R.id.top_volume);
+        startVolumeValue = findViewById(R.id.start_volume_value);
+        topVolumeValue = findViewById(R.id.top_volume_value);
+        snooze = findViewById(R.id.snooze);
+        vibrate = findViewById(R.id.vibrate);
+
+        time.setIs24HourView(DateFormat.is24HourFormat(this));
+        buildDayButtons();
+        buildSpinners();
+        buildVolume();
+
+        findViewById(R.id.paste_link).setOnClickListener(v -> pasteLink());
+        findViewById(R.id.clear_video).setOnClickListener(v -> setVideo("", 0, ""));
+        findViewById(R.id.save).setOnClickListener(v -> save());
+        findViewById(R.id.cancel).setOnClickListener(v -> finish());
+        View delete = findViewById(R.id.delete);
+        delete.setVisibility(alarm.id == 0 ? View.GONE : View.VISIBLE);
+        delete.setOnClickListener(v -> confirmDelete());
+        link.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int c) {}
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                VideoLink found = VideoLink.parse(s.toString());
+                if (found != null && !found.id.equals(alarm.videoId)) {
+                    setVideo(found.id, found.startSeconds, "");
+                }
+            }
+        });
+
+        showAlarm();
+    }
+
+    private Alarm loadAlarm(Bundle state) {
+        if (state != null && state.getString(STATE_ALARM) != null) {
+            List<Alarm> saved = Alarm.listFromJson(state.getString(STATE_ALARM));
+            if (!saved.isEmpty()) return saved.get(0);
+        }
+        int id = getIntent().getIntExtra(EXTRA_ID, 0);
+        Alarm loaded = id == 0 ? null : AlarmStore.get(this, id);
+        Alarm a = loaded != null ? loaded : new Alarm();
+        String sharedId = getIntent().getStringExtra(EXTRA_VIDEO_ID);
+        if (VideoLink.isValidId(sharedId)) {
+            a.videoId = sharedId;
+            a.videoTitle = "";
+            a.startSeconds = getIntent().getIntExtra(EXTRA_VIDEO_START, 0);
+        }
+        return a;
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        Alarm draft = readForm();
+        if (draft != null) out.putString(STATE_ALARM, Alarm.listToJson(java.util.Collections.singletonList(draft)));
+    }
+
+    private void buildDayButtons() {
+        LinearLayout row = findViewById(R.id.days);
+        for (DayOfWeek day : dayOrder) {
+            ToggleButton b = (ToggleButton) getLayoutInflater().inflate(R.layout.day_toggle, row, false);
+            String narrow = Format.dayNarrow(day);
+            b.setText(narrow);
+            b.setTextOn(narrow);
+            b.setTextOff(narrow);
+            b.setContentDescription(day.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault()));
+            row.addView(b);
+            dayButtons.add(b);
+        }
+    }
+
+    private void buildSpinners() {
+        List<String> ramps = new ArrayList<>();
+        for (int s : Alarm.RAMP_CHOICES) ramps.add(Format.seconds(this, s));
+        ramp.setAdapter(adapter(ramps));
+        List<String> snoozes = new ArrayList<>();
+        for (int m : Alarm.SNOOZE_CHOICES) snoozes.add(Format.snooze(this, m));
+        snooze.setAdapter(adapter(snoozes));
+    }
+
+    private ArrayAdapter<String> adapter(List<String> items) {
+        ArrayAdapter<String> a = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, items);
+        a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        return a;
+    }
+
+    private void buildVolume() {
+        startVolume.setMin(1);
+        startVolume.setMax(100);
+        topVolume.setMin(1);
+        topVolume.setMax(100);
+        SeekBar.OnSeekBarChangeListener listener = new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                // The start can never be louder than the top.
+                if (bar == topVolume && startVolume.getProgress() > value) startVolume.setProgress(value);
+                if (bar == startVolume && value > topVolume.getProgress()) topVolume.setProgress(value);
+                showVolumeValues();
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar bar) {}
+
+            @Override
+            public void onStopTrackingTouch(SeekBar bar) {}
+        };
+        startVolume.setOnSeekBarChangeListener(listener);
+        topVolume.setOnSeekBarChangeListener(listener);
+    }
+
+    private void showVolumeValues() {
+        startVolumeValue.setText(getString(R.string.percent, startVolume.getProgress()));
+        topVolumeValue.setText(getString(R.string.percent, topVolume.getProgress()));
+    }
+
+    private void showAlarm() {
+        time.setHour(alarm.hour);
+        time.setMinute(alarm.minute);
+        for (int i = 0; i < dayOrder.size(); i++) dayButtons.get(i).setChecked(alarm.hasDay(dayOrder.get(i)));
+        label.setText(alarm.label);
+        player.check(alarm.player == Alarm.PLAY_YOUTUBE_APP ? R.id.player_youtube_app : R.id.player_in_app);
+        ramp.setSelection(indexOf(Alarm.RAMP_CHOICES, alarm.rampSeconds, 2));
+        snooze.setSelection(indexOf(Alarm.SNOOZE_CHOICES, alarm.snoozeMinutes, 3));
+        topVolume.setProgress(alarm.maxVolume);
+        startVolume.setProgress(alarm.startVolume);
+        showVolumeValues();
+        vibrate.setChecked(alarm.vibrate);
+        showVideo();
+    }
+
+    private static int indexOf(int[] choices, int value, int fallback) {
+        for (int i = 0; i < choices.length; i++) if (choices[i] == value) return i;
+        return fallback;
+    }
+
+    private void setVideo(String id, int startSeconds, String title) {
+        alarm.videoId = id;
+        alarm.startSeconds = startSeconds;
+        alarm.videoTitle = title;
+        showVideo();
+    }
+
+    private void showVideo() {
+        boolean has = alarm.hasVideo();
+        videoTitle.setText(has
+                ? (alarm.videoTitle.isEmpty() ? getString(R.string.video_id, alarm.videoId) : alarm.videoTitle)
+                : getString(R.string.no_video_chosen));
+        videoInfo.setText(has ? getString(R.string.video_chosen_hint) : getString(R.string.no_video_hint));
+        start.setText(has && alarm.startSeconds > 0 ? VideoLink.formatTime(alarm.startSeconds) : "");
+        findViewById(R.id.clear_video).setVisibility(has ? View.VISIBLE : View.GONE);
+    }
+
+    private void pasteLink() {
+        ClipboardManager clipboard = getSystemService(ClipboardManager.class);
+        ClipData clip = clipboard.getPrimaryClip();
+        CharSequence text = clip != null && clip.getItemCount() > 0 ? clip.getItemAt(0).coerceToText(this) : null;
+        VideoLink found = text == null ? null : VideoLink.parse(text.toString());
+        if (found == null) {
+            Toast.makeText(this, R.string.no_link_in_clipboard, Toast.LENGTH_LONG).show();
+            return;
+        }
+        link.setText("");
+        setVideo(found.id, found.startSeconds, "");
+    }
+
+    /** The alarm as the form shows it, or null (with a message) when a field cannot be read. */
+    private Alarm readForm() {
+        Alarm a = alarm.copy();
+        a.hour = time.getHour();
+        a.minute = time.getMinute();
+        a.days = 0;
+        for (int i = 0; i < dayOrder.size(); i++) {
+            if (dayButtons.get(i).isChecked()) a.days |= Alarm.bit(dayOrder.get(i));
+        }
+        a.label = label.getText().toString().trim();
+        a.player = player.getCheckedRadioButtonId() == R.id.player_youtube_app
+                ? Alarm.PLAY_YOUTUBE_APP
+                : Alarm.PLAY_IN_APP;
+        a.rampSeconds = Alarm.RAMP_CHOICES[ramp.getSelectedItemPosition()];
+        a.snoozeMinutes = Alarm.SNOOZE_CHOICES[snooze.getSelectedItemPosition()];
+        a.startVolume = startVolume.getProgress();
+        a.maxVolume = topVolume.getProgress();
+        a.vibrate = vibrate.isChecked();
+        int startAt = VideoLink.parseTypedTime(start.getText().toString());
+        if (startAt < 0) return null;
+        a.startSeconds = startAt;
+        a.clamp();
+        return a;
+    }
+
+    private void save() {
+        Alarm a = readForm();
+        if (a == null) {
+            start.setError(getString(R.string.bad_start_time));
+            return;
+        }
+        boolean timeChanged = a.hour != alarm.hour || a.minute != alarm.minute || a.days != alarm.days;
+        a.enabled = true;
+        if (timeChanged) a.snoozedUntil = 0;
+        AlarmStore.save(this, a);
+        ZonedDateTime now = ZonedDateTime.now();
+        Scheduler.schedule(this, a, now);
+        ZonedDateTime next = Schedule.next(a, now);
+        if (next != null) {
+            Toast.makeText(this, getString(R.string.saved_rings, Format.until(this, now, next)), Toast.LENGTH_LONG)
+                    .show();
+        }
+        finish();
+    }
+
+    private void confirmDelete() {
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.delete_question)
+                .setPositiveButton(R.string.delete, (d, w) -> {
+                    Scheduler.cancel(this, alarm.id);
+                    AlarmStore.delete(this, alarm.id);
+                    finish();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+}

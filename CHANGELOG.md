@@ -16,3 +16,13 @@ Changes not yet in a published APK are listed under *Unreleased*.
   (`VideoLink`), the alarm and its JSON form (`Alarm`), the next ring with
   repeat days, snooze and daylight saving (`Schedule`), and the volume ramp,
   even in loudness (`VolumeRamp`).
+- Alarm list and editor. The list shows each alarm with its switch, the time
+  to the next ring, and a warning with a *Fix* button for any missing
+  permission (notifications, full-screen alarms, exact alarms). The editor
+  sets time, repeat days (week starts as the phone's locale does), label,
+  video by pasted link and start time, *Play in*, ramp time, start and top
+  volume, snooze and vibration. Alarms are stored in device-protected
+  storage and booked with `setAlarmClock`; bookings are renewed after a
+  reboot (before the first unlock too), an app update, and clock, time-zone
+  or permission changes.
+

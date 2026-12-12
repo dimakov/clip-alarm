@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="launcher_background">#E76F51</color>
-    <color name="accent">#D9534F</color>
+    <!-- Accent with white text on it at 5.4:1; values-night has a light accent with dark text. -->
+    <color name="accent">#C0392B</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="warning_fill">#FDECEA</color>
     <!-- Dark status-bar icons on the light theme; values-night turns this off. -->
     <bool name="light_status_bar">true</bool>
 
@@ -9,5 +12,21 @@
     <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.DayNight">
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:windowLightStatusBar">@bool/light_status_bar</item>
+    </style>
+
+    <style name="SectionTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingTop">20dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:textAppearance">?android:attr/textAppearanceMedium</item>
+        <item name="android:textColor">@color/accent</item>
+    </style>
+
+    <style name="FieldLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">96dp</item>
+        <item name="android:textAppearance">?android:attr/textAppearanceSmall</item>
     </style>
 </resources>

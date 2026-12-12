@@ -1,4 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Clip Alarm</string>
+
+    <!-- Alarm list -->
+    <string name="add_alarm">Add alarm</string>
+    <string name="empty_list">No alarms yet. Add one and choose a YouTube video to wake up to.</string>
+    <string name="no_alarm_on">No alarm is on.</string>
+    <string name="next_alarm">Next alarm %1$s, %2$s</string>
+    <string name="until_days">in %1$d d %2$d h</string>
+    <string name="until_hours">in %1$d h %2$d min</string>
+    <string name="until_minutes">in %1$d min</string>
+    <string name="days_once">Once</string>
+    <string name="days_every_day">Every day</string>
+    <string name="snoozed_until">snoozed until %1$s</string>
+    <string name="no_video_backup_tone">No video: plays the backup tone</string>
+    <string name="video_in_youtube_app">%1$s (YouTube app)</string>
+    <string name="alarm_switch_description">Alarm at %1$s</string>
+    <string name="fix">Fix</string>
+    <string name="warn_notifications">Notifications are off, so alarms cannot show or ring reliably.</string>
+    <string name="warn_full_screen">Full-screen alarms are not allowed, so the alarm screen cannot open over the lock screen.</string>
+    <string name="warn_exact_alarms">Exact alarms are not allowed, so alarms may ring late.</string>
+
+    <!-- Edit alarm -->
+    <string name="title_new_alarm">New alarm</string>
+    <string name="title_edit_alarm">Edit alarm</string>
+    <string name="repeat">Repeat (none: rings once)</string>
+    <string name="video">Video</string>
+    <string name="no_video_chosen">No video chosen</string>
+    <string name="no_video_hint">Share a video from the YouTube app to Clip Alarm, or paste its link.</string>
+    <string name="video_chosen_hint">Plays from the start time below, and starts again when it ends.</string>
+    <string name="video_id">Video %1$s</string>
+    <string name="paste_link">Paste link</string>
+    <string name="clear_video">Remove video</string>
+    <string name="link_hint">YouTube link</string>
+    <string name="no_link_in_clipboard">The clipboard holds no YouTube video link.</string>
+    <string name="start_at">Start at</string>
+    <string name="start_hint">0:00 (minutes:seconds)</string>
+    <string name="bad_start_time">Write it as minutes:seconds, for example 1:30.</string>
+    <string name="play_in">Play in</string>
+    <string name="player_in_app">This app: works on the lock screen. No ads only if you are signed in to Premium here (Settings).</string>
+    <string name="player_youtube_app">YouTube app: your Premium, no ads. Opens once the phone is unlocked; plays here until then.</string>
+    <string name="volume">Volume</string>
+    <string name="rises_over">Rises over</string>
+    <string name="start_volume">Start</string>
+    <string name="top_volume">Top</string>
+    <string name="percent">%1$d%%</string>
+    <string name="more">More</string>
+    <string name="label_hint">Label</string>
+    <string name="snooze">Snooze</string>
+    <string name="snooze_off">Off</string>
+    <string name="vibrate">Vibrate</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete alarm</string>
+    <string name="delete_question">Delete this alarm?</string>
+    <string name="saved_rings">Alarm rings %1$s</string>
+    <string name="duration_seconds">%1$d s</string>
+    <string name="duration_minutes">%1$d min</string>
 </resources>
