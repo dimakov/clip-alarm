@@ -5,11 +5,14 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
+    <include layout="@layout/header" />
+
     <TextView
         android:id="@+id/browse_hint"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/warning_fill"
+        android:background="@color/warning_card"
+        android:textColor="@color/on_warning_card"
         android:padding="12dp"
         android:textAppearance="?android:attr/textAppearanceSmall"
         android:visibility="gone" />

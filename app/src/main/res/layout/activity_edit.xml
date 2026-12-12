@@ -5,6 +5,8 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
+    <include layout="@layout/header" />
+
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -252,7 +254,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="@string/delete"
-                android:textColor="@color/accent" />
+                android:textColor="@color/error" />
         </LinearLayout>
     </ScrollView>
 

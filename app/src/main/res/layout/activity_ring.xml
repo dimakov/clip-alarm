@@ -90,7 +90,7 @@
             android:layout_height="72dp"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:backgroundTint="@color/accent_ring"
+            android:backgroundTint="@color/accent_red"
             android:text="@string/stop"
             android:textColor="#FFFFFF"
             android:textSize="20sp" />

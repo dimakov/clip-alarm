@@ -45,7 +45,10 @@ public class BrowseActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_browse);
         signIn = getIntent().getBooleanExtra(EXTRA_SIGN_IN, false);
-        setTitle(signIn ? R.string.title_sign_in : R.string.title_browse);
+        Ui.header(this, signIn ? R.string.title_sign_in : R.string.title_browse, () -> {
+            CookieManager.getInstance().flush();
+            finish();
+        });
 
         web = findViewById(R.id.browse_web);
         use = findViewById(R.id.browse_use);

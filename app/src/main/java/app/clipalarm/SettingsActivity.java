@@ -42,6 +42,7 @@ public class SettingsActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
+        Ui.header(this, R.string.settings, this::finish);
         accountStatus = findViewById(R.id.account_status);
         signIn = findViewById(R.id.account_sign_in);
         signOut = findViewById(R.id.account_sign_out);

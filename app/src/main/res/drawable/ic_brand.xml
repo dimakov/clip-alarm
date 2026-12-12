@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher icon's clock with a play mark (ic_launcher_fg), cropped to its middle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+    <group
+        android:translateX="-24"
+        android:translateY="-25">
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M33,40 A10,10 0 0,1 47,28 L33,40 Z M75,40 A10,10 0 0,0 61,28 L75,40 Z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round"
+            android:pathData="M40,76 L35,82 M68,76 L73,82" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="5"
+            android:pathData="M54,33 A22,22 0 1,1 53.99,33 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M48,44 L66,55 L48,66 Z" />
+    </group>
+</vector>

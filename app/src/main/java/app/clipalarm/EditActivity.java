@@ -60,7 +60,7 @@ public class EditActivity extends Activity {
         setContentView(R.layout.activity_edit);
 
         alarm = loadAlarm(savedInstanceState);
-        setTitle(alarm.id == 0 ? R.string.title_new_alarm : R.string.title_edit_alarm);
+        Ui.header(this, alarm.id == 0 ? R.string.title_new_alarm : R.string.title_edit_alarm, this::finish);
 
         time = findViewById(R.id.time);
         label = findViewById(R.id.label);

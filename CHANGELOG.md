@@ -13,6 +13,15 @@ Changes not yet in a published APK are listed under *Unreleased*.
 - New look from a Google Stitch design: the design system and the four
   mockups (alarms, edit alarm, ringing, settings) are kept in
   [docs/stitch/](docs/stitch/) as Stitch exported them.
+- The design system in Android resources: its light and dark colors
+  (`values/colors.xml`, `values-night/colors.xml`), type styles (Android's
+  Noto Serif for headlines, the phone's sans font for the rest, no font
+  bundled), pill buttons, rounded text fields, a Material 3 switch, rounded
+  dialogs. The theme is now plain Material (not the phone maker's), so the
+  look is the same on a Pixel and a Samsung. No action bar: each screen has
+  its own header. The alarm list shows the app's mark and name, with a
+  Settings button in place of the menu; the editor, settings and browser
+  have a back button and their name.
 
 ## 1 — v0.1 (2026-12-12)
 
