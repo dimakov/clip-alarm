@@ -50,4 +50,11 @@ Changes not yet in a published APK are listed under *Unreleased*.
   books the ring again and shows "Snoozed until …" with *Cancel snooze*; the
   ring limit (10 minutes) stops an alarm nobody stops and leaves a notice.
   *Test* in the editor rings the alarm as it is on screen.
+- Choosing the video. *Share* a video from the YouTube app to Clip Alarm and
+  pick *New alarm* or an existing alarm; or *Browse YouTube* in the editor
+  (YouTube's mobile site inside the app) and tap *Use this video*. The
+  title and channel are looked up through YouTube's public oEmbed endpoint,
+  which also tells when the owner does not allow playing the video in other
+  apps (the editor then suggests the YouTube app player) or when the video
+  is private or removed.
 

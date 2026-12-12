@@ -21,6 +21,18 @@
     <string name="warn_full_screen">Full-screen alarms are not allowed, so the alarm screen cannot open over the lock screen.</string>
     <string name="warn_exact_alarms">Exact alarms are not allowed, so alarms may ring late.</string>
 
+    <!-- YouTube inside the app, and sharing -->
+    <string name="title_browse">Choose a video</string>
+    <string name="title_sign_in">YouTube account</string>
+    <string name="use_this_video">Use this video</string>
+    <string name="done">Done</string>
+    <string name="browse_hint">Open a video, then tap “Use this video”.</string>
+    <string name="sign_in_hint">If Google says this browser or app may not be secure, it refuses sign-in inside apps. Then choose “YouTube app” in your alarm: it plays with your Premium account there.</string>
+    <string name="share_label">Clip Alarm</string>
+    <string name="share_title">Wake up to this video</string>
+    <string name="share_new_alarm">New alarm</string>
+    <string name="share_no_video">What was shared holds no YouTube video link.</string>
+
     <!-- Notifications -->
     <string name="channel_ringing">Ringing alarm</string>
     <string name="channel_snoozed">Snoozed alarm</string>
@@ -54,7 +66,12 @@
     <string name="repeat">Repeat (none: rings once)</string>
     <string name="video">Video</string>
     <string name="no_video_chosen">No video chosen</string>
-    <string name="no_video_hint">Share a video from the YouTube app to Clip Alarm, or paste its link.</string>
+    <string name="no_video_hint">Share a video from the YouTube app to Clip Alarm, browse YouTube here, or paste a link.</string>
+    <string name="browse_youtube">Browse YouTube</string>
+    <string name="video_by">by %1$s</string>
+    <string name="video_not_embeddable">The owner of this video does not allow playing it in other apps: choose “YouTube app” below, or another video.</string>
+    <string name="video_not_found">YouTube does not find this video: it may be private or removed.</string>
+    <string name="video_no_answer">Could not look the video up (no connection?). It can still be used.</string>
     <string name="video_chosen_hint">Plays from the start time below, and starts again when it ends.</string>
     <string name="video_id">Video %1$s</string>
     <string name="paste_link">Paste link</string>

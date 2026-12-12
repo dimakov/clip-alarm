@@ -32,7 +32,11 @@ public class EditActivity extends Activity {
     static final String EXTRA_VIDEO_START = "app.clipalarm.extra.VIDEO_START";
     private static final String STATE_ALARM = "alarm";
 
+    private static final int REQUEST_BROWSE = 1;
+
     private Alarm alarm;
+    /** What the lookup found about the video (channel, or why it cannot play), or null. */
+    private String infoText;
     private TimePicker time;
     private final List<ToggleButton> dayButtons = new ArrayList<>();
     private final List<DayOfWeek> dayOrder = Format.weekOrder();
@@ -79,6 +83,8 @@ public class EditActivity extends Activity {
         buildVolume();
 
         findViewById(R.id.paste_link).setOnClickListener(v -> pasteLink());
+        findViewById(R.id.browse).setOnClickListener(v ->
+                startActivityForResult(new android.content.Intent(this, BrowseActivity.class), REQUEST_BROWSE));
         findViewById(R.id.clear_video).setOnClickListener(v -> {
             // Empty the link field too, or restoring its text after a rotation picks the video again.
             link.setText("");
@@ -111,6 +117,19 @@ public class EditActivity extends Activity {
         });
 
         showAlarm();
+        // A shared video, or a stored one from before titles were looked up.
+        if (alarm.hasVideo() && alarm.videoTitle.isEmpty()) lookUp(alarm.videoId);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_BROWSE || resultCode != RESULT_OK || data == null) return;
+        String id = data.getStringExtra(BrowseActivity.RESULT_VIDEO_ID);
+        if (!VideoLink.isValidId(id)) return;
+        link.setText("");
+        setVideo(id, data.getIntExtra(BrowseActivity.RESULT_START, 0), "");
     }
 
     private Alarm loadAlarm(Bundle state) {
@@ -220,7 +239,32 @@ public class EditActivity extends Activity {
         alarm.videoId = id;
         alarm.startSeconds = startSeconds;
         alarm.videoTitle = title;
+        infoText = null;
         showVideo();
+        if (alarm.hasVideo()) lookUp(id);
+    }
+
+    /** Fills in the title and checks that the video can play in an app. */
+    private void lookUp(String id) {
+        VideoInfo.fetch(id, (videoId, info) -> {
+            if (isDestroyed() || !videoId.equals(alarm.videoId)) return;
+            switch (info.status) {
+                case VideoInfo.OK:
+                    alarm.videoTitle = info.title;
+                    infoText = info.channel.isEmpty() ? null : getString(R.string.video_by, info.channel);
+                    break;
+                case VideoInfo.NOT_EMBEDDABLE:
+                    infoText = getString(R.string.video_not_embeddable);
+                    break;
+                case VideoInfo.NOT_FOUND:
+                    infoText = getString(R.string.video_not_found);
+                    break;
+                default:
+                    infoText = getString(R.string.video_no_answer);
+                    break;
+            }
+            showVideo();
+        });
     }
 
     private void showVideo() {
@@ -228,7 +272,9 @@ public class EditActivity extends Activity {
         videoTitle.setText(has
                 ? (alarm.videoTitle.isEmpty() ? getString(R.string.video_id, alarm.videoId) : alarm.videoTitle)
                 : getString(R.string.no_video_chosen));
-        videoInfo.setText(has ? getString(R.string.video_chosen_hint) : getString(R.string.no_video_hint));
+        String info = has ? getString(R.string.video_chosen_hint) : getString(R.string.no_video_hint);
+        if (has && infoText != null) info = infoText + "\n" + info;
+        videoInfo.setText(info);
         start.setText(has && alarm.startSeconds > 0 ? VideoLink.formatTime(alarm.startSeconds) : "");
         findViewById(R.id.clear_video).setVisibility(has ? View.VISIBLE : View.GONE);
     }
