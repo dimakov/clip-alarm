@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.AssetFileDescriptor;
+import android.content.res.ColorStateList;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.media.Ringtone;
@@ -18,24 +19,22 @@ import android.provider.Settings;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.WebStorage;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
-import java.util.ArrayList;
-import java.util.List;
 
 /** YouTube account, ring limit, backup tone, and the phone settings alarms depend on. */
 public class SettingsActivity extends Activity {
     private static final int REQUEST_TONE = 1;
 
     private TextView accountStatus;
+    private TextView accountDetail;
     private Button signIn;
     private Button signOut;
-    private TextView toneName;
+    private TextView ringLimit;
+    private Button tone;
     private LinearLayout checks;
 
     @Override
@@ -44,9 +43,11 @@ public class SettingsActivity extends Activity {
         setContentView(R.layout.activity_settings);
         Ui.header(this, R.string.settings, this::finish);
         accountStatus = findViewById(R.id.account_status);
+        accountDetail = findViewById(R.id.account_detail);
         signIn = findViewById(R.id.account_sign_in);
         signOut = findViewById(R.id.account_sign_out);
-        toneName = findViewById(R.id.tone_name);
+        ringLimit = findViewById(R.id.ring_limit);
+        tone = findViewById(R.id.tone_choose);
         checks = findViewById(R.id.checks);
 
         signIn.setOnClickListener(v -> startActivity(
@@ -56,8 +57,9 @@ public class SettingsActivity extends Activity {
                 .setPositiveButton(R.string.sign_out, (d, w) -> signOut())
                 .setNegativeButton(android.R.string.cancel, null)
                 .show());
-        findViewById(R.id.tone_choose).setOnClickListener(v -> chooseTone());
-        buildRingLimit();
+        tone.setOnClickListener(v -> chooseTone());
+        findViewById(R.id.ring_limit_row).setOnClickListener(v -> chooseRingLimit());
+        showRingLimit();
         ((TextView) findViewById(R.id.version)).setText(versionText());
     }
 
@@ -88,6 +90,7 @@ public class SettingsActivity extends Activity {
     private void showAccount() {
         boolean in = signedIn();
         accountStatus.setText(in ? R.string.account_signed_in : R.string.account_signed_out);
+        accountDetail.setText(in ? R.string.account_detail_in : R.string.account_detail_out);
         signIn.setText(in ? R.string.account_switch : R.string.sign_in);
         signOut.setVisibility(in ? View.VISIBLE : View.GONE);
     }
@@ -103,29 +106,30 @@ public class SettingsActivity extends Activity {
 
     // --- Ring limit and backup tone -------------------------------------------------------------
 
-    private void buildRingLimit() {
-        Spinner limit = findViewById(R.id.ring_limit);
-        List<String> labels = new ArrayList<>();
-        int selected = 0;
-        int current = AlarmStore.ringLimitMinutes(this);
-        for (int i = 0; i < AlarmStore.RING_LIMIT_CHOICES.length; i++) {
-            int m = AlarmStore.RING_LIMIT_CHOICES[i];
-            labels.add(getString(R.string.duration_minutes, m));
-            if (m == current) selected = i;
-        }
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, labels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        limit.setAdapter(adapter);
-        limit.setSelection(selected);
-        limit.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                AlarmStore.setRingLimitMinutes(SettingsActivity.this, AlarmStore.RING_LIMIT_CHOICES[position]);
-            }
+    private void showRingLimit() {
+        String value = getString(R.string.duration_minutes, AlarmStore.ringLimitMinutes(this));
+        ringLimit.setText(value);
+        findViewById(R.id.ring_limit_row).setContentDescription(getString(R.string.ring_limit_description, value));
+    }
 
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {}
-        });
+    private void chooseRingLimit() {
+        int[] choices = AlarmStore.RING_LIMIT_CHOICES;
+        String[] labels = new String[choices.length];
+        int selected = -1;
+        int current = AlarmStore.ringLimitMinutes(this);
+        for (int i = 0; i < choices.length; i++) {
+            labels[i] = getString(R.string.duration_minutes, choices[i]);
+            if (choices[i] == current) selected = i;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.ring_limit_question)
+                .setSingleChoiceItems(labels, selected, (dialog, which) -> {
+                    AlarmStore.setRingLimitMinutes(this, choices[which]);
+                    showRingLimit();
+                    dialog.dismiss();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     @SuppressWarnings("deprecation")
@@ -143,7 +147,7 @@ public class SettingsActivity extends Activity {
         try {
             startActivityForResult(pick, REQUEST_TONE);
         } catch (ActivityNotFoundException e) {
-            toneName.setText(R.string.tone_picker_missing);
+            Toast.makeText(this, R.string.tone_picker_missing, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -174,12 +178,15 @@ public class SettingsActivity extends Activity {
 
     private void showTone() {
         String chosen = AlarmStore.backupTone(this);
+        String name;
         if (chosen == null) {
-            toneName.setText(R.string.tone_default);
-            return;
+            name = getString(R.string.tone_default);
+        } else {
+            Ringtone ringtone = RingtoneManager.getRingtone(this, Uri.parse(chosen));
+            name = ringtone == null ? chosen : ringtone.getTitle(this);
         }
-        Ringtone tone = RingtoneManager.getRingtone(this, Uri.parse(chosen));
-        toneName.setText(tone == null ? chosen : tone.getTitle(this));
+        tone.setText(name);
+        tone.setContentDescription(getString(R.string.backup_tone_description, name));
     }
 
     // --- Phone settings -------------------------------------------------------------------------
@@ -187,18 +194,20 @@ public class SettingsActivity extends Activity {
     private void showChecks() {
         checks.removeAllViews();
         NotificationManager nm = getSystemService(NotificationManager.class);
-        addCheck(R.string.check_notifications, nm.areNotificationsEnabled(),
+        addCheck(R.string.check_notifications, nm.areNotificationsEnabled(), R.string.check_allowed,
+                R.string.check_blocked,
                 new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            addCheck(R.string.check_full_screen, nm.canUseFullScreenIntent(),
-                    new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, packageUri()));
+            addCheck(R.string.check_full_screen, nm.canUseFullScreenIntent(), R.string.check_allowed,
+                    R.string.check_blocked, new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, packageUri()));
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            addCheck(R.string.check_exact, Scheduler.canScheduleExact(this),
-                    new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, packageUri()));
+            addCheck(R.string.check_exact, Scheduler.canScheduleExact(this), R.string.check_allowed,
+                    R.string.check_blocked, new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, packageUri()));
         }
         PowerManager pm = getSystemService(PowerManager.class);
         addCheck(R.string.check_battery, pm.isIgnoringBatteryOptimizations(getPackageName()),
+                R.string.check_unrestricted, R.string.check_restricted,
                 new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
     }
 
@@ -206,11 +215,30 @@ public class SettingsActivity extends Activity {
         return Uri.parse("package:" + getPackageName());
     }
 
-    private void addCheck(int label, boolean ok, Intent fix) {
+    /** A green row when the setting is as alarms need it, a red one with Fix when it is not. */
+    private void addCheck(int title, boolean ok, int okState, int badState, Intent fix) {
         View row = getLayoutInflater().inflate(R.layout.item_check, checks, false);
-        TextView text = row.findViewById(R.id.check_text);
-        text.setText(getString(ok ? R.string.check_ok : R.string.check_missing, getString(label)));
+        int color = getColor(ok ? R.color.on_success_container : R.color.on_warning_card);
+        row.setBackgroundResource(ok ? R.drawable.bg_check_ok : R.drawable.bg_check_missing);
+        ImageView icon = row.findViewById(R.id.check_icon);
+        icon.setImageResource(ok ? R.drawable.ic_check_circle : R.drawable.ic_cancel);
+        icon.setImageTintList(ColorStateList.valueOf(color));
+        TextView name = row.findViewById(R.id.check_title);
+        name.setText(title);
+        name.setTextColor(color);
+        TextView state = row.findViewById(R.id.check_state);
+        state.setText(ok ? okState : badState);
+        state.setTextColor(color);
         Button open = row.findViewById(R.id.check_open);
+        if (ok) {
+            open.setText(R.string.open);
+            open.setBackgroundResource(R.drawable.btn_on_check);
+        } else {
+            open.setText(R.string.fix);
+            open.setBackgroundResource(R.drawable.btn_tonal);
+            open.setTextColor(getColorStateList(R.color.btn_tonal_text));
+        }
+        open.setContentDescription(getString(R.string.check_button_description, open.getText(), name.getText()));
         open.setOnClickListener(v -> {
             try {
                 startActivity(fix);

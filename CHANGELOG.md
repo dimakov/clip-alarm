@@ -4,7 +4,7 @@ Every published APK is kept locally in `releases/` under its index, the
 `versionCode` from [`version.properties`](version.properties):
 `releases/clip-alarm-002-v0.2.apk` is index 2, version 0.2. The APKs are not
 in Git; each release below lists its file and SHA-256. The app shows the
-installed version in Settings, as "Version 0.2 (2)".
+installed version in Settings, as "Clip Alarm · Version 0.2 (2)".
 
 Changes not yet in a published APK are listed under *Unreleased*.
 
@@ -49,6 +49,17 @@ Changes not yet in a published APK are listed under *Unreleased*.
   beside it; *Continue in YouTube* is a pill with the red YouTube mark.
   The clock is twice the mockup's size, to read it at a distance. Checked
   with *Test* on the emulator, the video playing in its frame.
+- Settings as in the mockup, in three cards. *YouTube account*: a round
+  badge, whether the app is signed in and what that does, and *Sign in*,
+  or *Switch account* and *Sign out*. The app shows no account name: it
+  only sees that YouTube's sign-in cookies are there. Ring limit and backup
+  tone: the limit in blue, a tap opening a list to choose from (in place of
+  a drop-down); the tone's name on a pill that opens Android's sound picker.
+  *Checks*: one green or red row per phone setting, with its state
+  (*Allowed*, *Blocked*, *Restricted*…) and *Open*, or *Fix* when it is
+  wrong. The version line reads "Clip Alarm · Version …". Checked on the
+  emulator in light and dark: the ring limit saved, *Fix* and the tone pill
+  opening Android's screens.
 
 ## 1 — v0.1 (2026-12-12)
 
