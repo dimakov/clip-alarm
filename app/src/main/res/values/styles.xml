@@ -67,30 +67,31 @@
         <item name="android:backgroundDimEnabled">false</item>
     </style>
 
-    <!-- Type. Headlines use Android's own serif, which is Noto Serif; the rest the phone's sans
-         font (Roboto on Pixels), standing in for Noto Sans without adding a font to the APK.
-         Letter spacing is in em: the design's px divided by the size. -->
+    <!-- Type. Headlines and alarm times in Fraunces, the rest in Plus Jakarta Sans (res/font, Latin
+         only: other scripts, Hebrew say, fall back to the phone's fonts). Letter spacing is in em:
+         the design's px divided by the size. -->
     <style name="Text" parent="@android:style/TextAppearance.Material">
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">@font/plus_jakarta_sans</item>
         <item name="android:textColor">@color/text_primary</item>
     </style>
     <style name="Text.Headline">
-        <item name="android:fontFamily">serif</item>
+        <item name="android:fontFamily">@font/fraunces</item>
         <item name="android:textSize">28sp</item>
         <item name="android:textFontWeight">600</item>
         <item name="android:letterSpacing">-0.009</item>
     </style>
     <style name="Text.HeadlineMd">
-        <item name="android:fontFamily">serif</item>
+        <item name="android:fontFamily">@font/fraunces</item>
         <item name="android:textSize">24sp</item>
         <item name="android:textFontWeight">600</item>
     </style>
-    <!-- Alarm times: tabular figures, so the digits line up from card to card. -->
+    <!-- Alarm times. Fraunces has no tabular figures (the mockup asks for them, but a browser
+         cannot make them either), so its digits keep their own widths. -->
     <style name="Text.Display">
+        <item name="android:fontFamily">@font/fraunces</item>
         <item name="android:textSize">32sp</item>
         <item name="android:textFontWeight">600</item>
         <item name="android:letterSpacing">-0.008</item>
-        <item name="android:fontFeatureSettings">tnum</item>
     </style>
     <style name="Text.TitleLg">
         <item name="android:textSize">20sp</item>

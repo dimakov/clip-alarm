@@ -20,6 +20,13 @@ Changes not yet in a published APK are listed under *Unreleased*.
   the new dark tones. As before, a switch that is on keeps the primary color
   on its track in light mode, where the mockup's white on lavender is hard
   to see. Checked on the emulator in light and dark.
+- Type as in the design: Fraunces for screen titles and alarm times, Plus
+  Jakarta Sans for everything else. Both are bundled (about 190 KB, Latin
+  letters only; other scripts use the phone's fonts) with their OFL licenses
+  in the APK, and [tools/fonts/build_fonts.py](tools/fonts/build_fonts.py)
+  rebuilds them from Google Fonts. Fraunces has no fixed-width digits, so
+  the alarm screen's clock no longer asks for them. Checked on the emulator
+  on every screen, light and dark.
 
 ## 3 — v0.3 (2026-12-12)
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fraunces (SIL Open Font License, assets/licenses): headings and alarm times. Only SemiBold,
+     the one weight the design uses; tools/fonts/build_fonts.py makes the file. -->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android">
+    <font android:font="@font/fraunces_semibold" android:fontStyle="normal" android:fontWeight="600" />
+</font-family>
