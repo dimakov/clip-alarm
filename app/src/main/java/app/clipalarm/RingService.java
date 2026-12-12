@@ -241,6 +241,12 @@ public class RingService extends Service {
     // --- Reports from the alarm screen ---------------------------------------------------
 
     void onScreenShown() {
+        if (!screenShown && alarm != null) {
+            // The screen is up: the notification no longer needs to open it. Without the
+            // full-screen intent it stops being a heads-up over the alarm screen's clock (the
+            // case when the phone is in use, as for Test).
+            Notifications.notify(this, Notifications.ID_RINGING, notification(alarm, false));
+        }
         screenShown = true;
         handler.removeCallbacks(screenCheck);
         if (canPlayVideo() && !videoPlaying && !handedOff) {
@@ -501,6 +507,10 @@ public class RingService extends Service {
     // --- Notifications ------------------------------------------------------------------------
 
     private Notification notification(Alarm alarm) {
+        return notification(alarm, true);
+    }
+
+    private Notification notification(Alarm alarm, boolean fullScreen) {
         Intent screen = new Intent(this, RingActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
         PendingIntent full = PendingIntent.getActivity(this, 0, screen,
@@ -515,8 +525,9 @@ public class RingService extends Service {
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOngoing(true)
-                .setContentIntent(full)
-                .setFullScreenIntent(full, true);
+                .setOnlyAlertOnce(true)
+                .setContentIntent(full);
+        if (fullScreen) b.setFullScreenIntent(full, true);
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
             b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         }

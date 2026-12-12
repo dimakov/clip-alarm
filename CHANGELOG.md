@@ -131,4 +131,8 @@ Changes not yet in a published APK are listed under *Unreleased*.
     recognised.
   - Failed backup-tone sources release their players.
   - Settings refuses a backup tone the app cannot read.
+- Once the alarm screen is up, the ringing notification is posted again
+  without its full-screen intent. While the phone was in use (as for *Test*),
+  the heads-up had stayed over the screen's clock and label. Checked: it now
+  goes away on its own.
 
