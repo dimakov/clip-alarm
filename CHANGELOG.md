@@ -10,6 +10,15 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+## 4 — v0.4 (2026-12-12)
+
+`releases/clip-alarm-004-v0.4.apk`, SHA-256
+`575958231e7cbe8c7d4743d22d6530f600cc17e1751eec41fdf4feca7b5fdfc3`.
+Minified with R8, signed with the local debug key; 249 KB, of which the
+fonts are about 190 KB. Checked on the Android 16 emulator: the fonts show
+on every screen, *Test* plays the video from a cold start with no heads-up
+over the clock, and Settings reads "Version 0.4 (4)".
+
 - The second Stitch design is kept in [docs/stitch/](docs/stitch/) in place
   of the first: a pearl-gray and slate-blue palette, Fraunces and Plus
   Jakarta Sans type, and a *Repeat* summary in the editor. Three more color
