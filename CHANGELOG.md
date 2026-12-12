@@ -30,6 +30,18 @@ Changes not yet in a published APK are listed under *Unreleased*.
   pill with a plus. Thumbnails (`Thumbnails`) are YouTube's public 320×180
   image, downloaded once into the cache folder and kept in memory while the
   app runs. Checked on the Android 16 emulator in light and dark.
+- Editor as in the mockup: rounded cards for time and days, the video, *Play
+  in*, volume, and snooze. The time is two boxes (hours, minutes) with
+  arrows; a tap steps by one, holding keeps stepping, and a tap on a box
+  opens Android's time picker for typing or dialling it; 12-hour phones
+  get an AM/PM button. Days are round chips. The video shows its thumbnail,
+  title and channel, with pill buttons to browse or paste. *Play in* is a
+  two-way switch with a line explaining the side chosen. Fade-in and snooze
+  lengths are chips instead of drop-down lists. Cancel, Test and Save share
+  the bottom bar. Buttons with icons (`Ui.icon`) keep their text at the
+  height of those without. Checked on the emulator: the arrows (tap and
+  hold), the AM/PM button, the time picker, and the half-edited form
+  surviving a switch to dark mode.
 
 ## 1 — v0.1 (2026-12-12)
 

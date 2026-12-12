@@ -1,6 +1,8 @@
 package app.clipalarm;
 
 import android.app.Activity;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -21,8 +23,8 @@ final class Ui {
 
     /**
      * Puts an icon before a button's text, centered with it, in the text's color or in {@code
-     * color} if not 0. An image span, so the button stays a plain Button; TalkBack reads the
-     * text alone.
+     * color} if not 0. A span in the text, so the button stays a plain Button; TalkBack reads
+     * the text alone.
      */
     static void icon(Button button, int drawable, int color) {
         Drawable d = button.getContext().getDrawable(drawable);
@@ -33,8 +35,35 @@ final class Ui {
         d.setTint(color != 0 ? button.getContext().getColor(color) : button.getCurrentTextColor());
         CharSequence text = button.getText();
         SpannableStringBuilder s = new SpannableStringBuilder("  ").append(text);
-        s.setSpan(new ImageSpan(d, ImageSpan.ALIGN_CENTER), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        s.setSpan(new CenteredIcon(d), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         button.setText(s);
         button.setContentDescription(text);
+    }
+
+    /**
+     * An icon centered on the letters around it. Unlike ImageSpan it leaves the line's height to
+     * the text, so a button with an icon has its text at the same height as one without.
+     */
+    private static final class CenteredIcon extends ImageSpan {
+        CenteredIcon(Drawable drawable) {
+            super(drawable);
+        }
+
+        @Override
+        public int getSize(Paint paint, CharSequence text, int start, int end, Paint.FontMetricsInt fm) {
+            return getDrawable().getBounds().right;
+        }
+
+        @Override
+        public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y,
+                int bottom, Paint paint) {
+            Drawable d = getDrawable();
+            Paint.FontMetricsInt fm = paint.getFontMetricsInt();
+            float center = y + (fm.ascent + fm.descent) / 2f;
+            canvas.save();
+            canvas.translate(x, center - d.getBounds().height() / 2f);
+            d.draw(canvas);
+            canvas.restore();
+        }
     }
 }

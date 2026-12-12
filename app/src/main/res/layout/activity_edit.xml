@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
@@ -16,282 +17,430 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="8dp">
 
-            <TimePicker
-                android:id="@+id/time"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:timePickerMode="spinner" />
+            <!-- Time, days, label. -->
+            <LinearLayout style="@style/Section">
 
-            <TextView
-                style="@style/SectionTitle"
-                android:text="@string/repeat" />
-
-            <LinearLayout
-                android:id="@+id/days"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal" />
-
-            <TextView
-                style="@style/SectionTitle"
-                android:text="@string/video" />
-
-            <TextView
-                android:id="@+id/video_title"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textAppearance="?android:attr/textAppearanceMedium"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/video_info"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingBottom="4dp"
-                android:textAppearance="?android:attr/textAppearanceSmall"
-                android:textColor="?android:attr/textColorSecondary" />
-
-            <LinearLayout
-                android:id="@+id/video_buttons"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/browse"
-                    style="?android:attr/borderlessButtonStyle"
+                <!-- Hours then minutes, left to right in every language. -->
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/browse_youtube" />
+                    android:layout_gravity="center_horizontal"
+                    android:gravity="center_vertical"
+                    android:layoutDirection="ltr"
+                    android:orientation="horizontal">
 
-                <Button
-                    android:id="@+id/paste_link"
-                    style="?android:attr/borderlessButtonStyle"
-                    android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
+
+                        <ImageButton
+                            android:id="@+id/hour_up"
+                            style="@style/StepButton"
+                            android:contentDescription="@string/hour_up"
+                            android:src="@drawable/ic_chevron_up" />
+
+                        <TextView
+                            android:id="@+id/hour_box"
+                            style="@style/TimeBox"
+                            android:background="@drawable/bg_time_hour"
+                            android:textColor="@color/on_primary_container" />
+
+                        <ImageButton
+                            android:id="@+id/hour_down"
+                            style="@style/StepButton"
+                            android:contentDescription="@string/hour_down"
+                            android:src="@drawable/ic_chevron_down" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="12dp"
+                        android:importantForAccessibility="no"
+                        android:text="@string/time_separator"
+                        android:textAppearance="@style/Text.Display" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
+
+                        <ImageButton
+                            android:id="@+id/minute_up"
+                            style="@style/StepButton"
+                            android:contentDescription="@string/minute_up"
+                            android:src="@drawable/ic_chevron_up" />
+
+                        <TextView
+                            android:id="@+id/minute_box"
+                            style="@style/TimeBox"
+                            android:background="@drawable/bg_time_minute" />
+
+                        <ImageButton
+                            android:id="@+id/minute_down"
+                            style="@style/StepButton"
+                            android:contentDescription="@string/minute_down"
+                            android:src="@drawable/ic_chevron_down" />
+                    </LinearLayout>
+
+                    <Button
+                        android:id="@+id/am_pm"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/days"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/paste_link" />
-
-                <Button
-                    android:id="@+id/clear_video"
-                    style="?android:attr/borderlessButtonStyle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/clear_video" />
-            </LinearLayout>
-
-            <EditText
-                android:id="@+id/video_link"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/link_hint"
-                android:importantForAutofill="no"
-                android:inputType="textUri"
-                android:minHeight="48dp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                    android:layout_marginTop="24dp"
+                    android:orientation="horizontal" />
 
                 <TextView
-                    style="@style/FieldLabel"
-                    android:labelFor="@+id/video_start"
-                    android:text="@string/start_at" />
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:labelFor="@+id/label"
+                    android:text="@string/label_hint"
+                    android:textAppearance="@style/Text.LabelMd"
+                    android:textColor="@color/on_surface_variant" />
 
                 <EditText
-                    android:id="@+id/video_start"
-                    android:layout_width="0dp"
+                    android:id="@+id/label"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:hint="@string/start_hint"
+                    android:layout_marginTop="4dp"
+                    android:hint="@string/label_example"
                     android:importantForAutofill="no"
-                    android:inputType="text"
-                    android:minHeight="48dp" />
+                    tools:ignore="LabelFor"
+                    android:inputType="textCapSentences" />
             </LinearLayout>
 
-            <TextView
-                style="@style/SectionTitle"
-                android:text="@string/play_in" />
+            <!-- The video. -->
+            <LinearLayout style="@style/Section">
 
-            <RadioGroup
-                android:id="@+id/player"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <RadioButton
-                    android:id="@+id/player_in_app"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="@string/player_in_app" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <RadioButton
-                    android:id="@+id/player_youtube_app"
+                    <TextView
+                        style="@style/CardTitle"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:text="@string/video" />
+
+                    <Button
+                        android:id="@+id/clear_video"
+                        style="@style/Button.Text.Error"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/clear_video" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="@string/player_youtube_app" />
-            </RadioGroup>
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_inner"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
 
-            <TextView
-                style="@style/SectionTitle"
-                android:text="@string/volume" />
+                    <ImageView
+                        android:id="@+id/video_thumbnail"
+                        android:layout_width="80dp"
+                        android:layout_height="48dp"
+                        android:layout_marginEnd="16dp"
+                        android:background="@drawable/bg_thumbnail"
+                        android:importantForAccessibility="no"
+                        android:scaleType="centerCrop" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/video_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/Text.TitleMd" />
+
+                        <TextView
+                            android:id="@+id/video_info"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textAppearance="@style/Text.BodyMd.Variant" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal"
+                    tools:ignore="ButtonStyle">
+
+                    <Button
+                        android:id="@+id/browse"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:text="@string/browse_youtube" />
+
+                    <Button
+                        android:id="@+id/paste_link"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:text="@string/paste_link" />
+                </LinearLayout>
+
+                <EditText
+                    android:id="@+id/video_link"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:hint="@string/link_hint"
+                    android:importantForAutofill="no"
+                    android:inputType="textUri" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:labelFor="@+id/video_start"
+                        android:text="@string/start_at"
+                        android:textAppearance="@style/Text.BodyLg" />
+
+                    <EditText
+                        android:id="@+id/video_start"
+                        android:layout_width="112dp"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="monospace"
+                        android:gravity="center"
+                        android:hint="@string/start_hint"
+                        android:importantForAutofill="no"
+                        android:inputType="text" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Where it plays. -->
+            <LinearLayout style="@style/Section">
 
                 <TextView
-                    style="@style/FieldLabel"
-                    android:labelFor="@+id/ramp"
-                    android:text="@string/rises_over" />
+                    style="@style/CardTitle"
+                    android:text="@string/play_in" />
 
-                <Spinner
+                <TextView
+                    android:id="@+id/player_hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:textAppearance="@style/Text.BodyMd.Variant" />
+
+                <RadioGroup
+                    android:id="@+id/player"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_segments"
+                    android:orientation="horizontal"
+                    android:padding="4dp">
+
+                    <RadioButton
+                        android:id="@+id/player_in_app"
+                        style="@style/Segment"
+                        android:text="@string/player_in_app" />
+
+                    <RadioButton
+                        android:id="@+id/player_youtube_app"
+                        style="@style/Segment"
+                        android:text="@string/player_youtube_app" />
+                </RadioGroup>
+            </LinearLayout>
+
+            <!-- Volume: the fade-in and its two ends. -->
+            <LinearLayout style="@style/Section">
+
+                <TextView
+                    style="@style/CardTitle"
+                    android:text="@string/volume" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/rises_over"
+                    android:textAppearance="@style/Text.BodyLg" />
+
+                <GridLayout
                     android:id="@+id/ramp"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:minHeight="48dp" />
-            </LinearLayout>
+                    android:layout_marginStart="-4dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="-4dp"
+                    android:columnCount="4" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="horizontal">
 
-                <TextView
-                    style="@style/FieldLabel"
-                    android:labelFor="@+id/start_volume"
-                    android:text="@string/start_volume" />
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:labelFor="@+id/start_volume"
+                        android:text="@string/start_volume"
+                        android:textAppearance="@style/Text.BodyMd.Variant" />
+
+                    <TextView
+                        android:id="@+id/start_volume_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:textAppearance="@style/Text.LabelLg" />
+                </LinearLayout>
 
                 <SeekBar
                     android:id="@+id/start_volume"
-                    android:layout_width="0dp"
-                    android:layout_height="48dp"
-                    android:layout_weight="1" />
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp" />
 
-                <TextView
-                    android:id="@+id/start_volume_value"
-                    android:layout_width="48dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="end" />
-            </LinearLayout>
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:labelFor="@+id/top_volume"
+                        android:text="@string/top_volume"
+                        android:textAppearance="@style/Text.BodyMd.Variant" />
 
-                <TextView
-                    style="@style/FieldLabel"
-                    android:labelFor="@+id/top_volume"
-                    android:text="@string/top_volume" />
+                    <TextView
+                        android:id="@+id/top_volume_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:textAppearance="@style/Text.LabelLg" />
+                </LinearLayout>
 
                 <SeekBar
                     android:id="@+id/top_volume"
-                    android:layout_width="0dp"
-                    android:layout_height="48dp"
-                    android:layout_weight="1" />
-
-                <TextView
-                    android:id="@+id/top_volume_value"
-                    android:layout_width="48dp"
-                    android:layout_height="wrap_content"
-                    android:gravity="end" />
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp" />
             </LinearLayout>
 
-            <TextView
-                style="@style/SectionTitle"
-                android:text="@string/more" />
-
-            <EditText
-                android:id="@+id/label"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/label_hint"
-                android:importantForAutofill="no"
-                android:inputType="textCapSentences"
-                android:minHeight="48dp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+            <!-- Snooze and vibration. -->
+            <LinearLayout style="@style/Section">
 
                 <TextView
-                    style="@style/FieldLabel"
-                    android:labelFor="@+id/snooze"
-                    android:text="@string/snooze" />
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/snooze"
+                    android:textAppearance="@style/Text.BodyLg" />
 
-                <Spinner
+                <GridLayout
                     android:id="@+id/snooze"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:minHeight="48dp" />
-            </LinearLayout>
+                    android:layout_marginStart="-4dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="-4dp"
+                    android:columnCount="4" />
 
-            <Switch
-                android:id="@+id/vibrate"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/vibrate" />
+                <Switch
+                    android:id="@+id/vibrate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:minHeight="48dp"
+                    android:text="@string/vibrate" />
+            </LinearLayout>
 
             <Button
                 android:id="@+id/delete"
-                style="?android:attr/borderlessButtonStyle"
+                style="@style/Button.Text.Error"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="@string/delete"
-                android:textColor="@color/error" />
+                android:text="@string/delete" />
         </LinearLayout>
     </ScrollView>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/outline_variant" />
 
     <LinearLayout
         android:id="@+id/bottom_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="end"
+        android:baselineAligned="false"
         android:orientation="horizontal"
-        android:padding="8dp">
+        android:paddingStart="20dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="12dp"
+        tools:ignore="ButtonStyle">
 
         <Button
             android:id="@+id/cancel"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@android:string/cancel" />
-
-        <View
             android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@android:string/cancel" />
 
         <Button
             android:id="@+id/test"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="wrap_content"
+            style="@style/Button.Tonal"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
             android:text="@string/test" />
 
         <Button
-            xmlns:tools="http://schemas.android.com/tools"
             android:id="@+id/save"
-            tools:ignore="ButtonStyle"
-            android:layout_width="wrap_content"
+            style="@style/Button.Filled"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:minWidth="120dp"
+            android:layout_weight="1"
             android:text="@string/save" />
     </LinearLayout>
 </LinearLayout>

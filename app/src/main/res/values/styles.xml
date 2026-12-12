@@ -181,6 +181,57 @@
         <item name="android:textAppearance">@style/Text.BodyLg</item>
     </style>
 
+    <!-- Screens built from cards (editor, settings). -->
+    <style name="Section">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">24dp</item>
+        <item name="android:background">@drawable/bg_section</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">24dp</item>
+    </style>
+    <style name="CardTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:accessibilityHeading">true</item>
+        <item name="android:textAppearance">@style/Text.TitleLg</item>
+    </style>
+
+    <!-- The editor's time: a box per number, with arrows above and below. -->
+    <style name="TimeBox">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">88dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:textAppearance">@style/Text.Display</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="StepButton">
+        <item name="android:layout_width">56dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:tint">@color/on_surface_variant</item>
+        <item name="android:scaleType">center</item>
+    </style>
+
+    <!-- One side of a two-way choice inside a pill (Play in). -->
+    <style name="Segment">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/segment</item>
+        <item name="android:button">@null</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:textAppearance">@style/Text.LabelLg</item>
+        <item name="android:textColor">@color/segment_text</item>
+    </style>
+
     <!-- Older screens, until each is redone. -->
     <style name="SectionTitle">
         <item name="android:layout_width">match_parent</item>

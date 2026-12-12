@@ -100,7 +100,12 @@
     <!-- Edit alarm -->
     <string name="title_new_alarm">New alarm</string>
     <string name="title_edit_alarm">Edit alarm</string>
-    <string name="repeat">Repeat (none: rings once)</string>
+    <string name="hour_up">Hour up</string>
+    <string name="hour_down">Hour down</string>
+    <string name="minute_up">Minute up</string>
+    <string name="minute_down">Minute down</string>
+    <string name="time_separator" translatable="false">:</string>
+    <string name="time_description">Alarm time %1$s. Tap to type it.</string>
     <string name="video">Video</string>
     <string name="no_video_chosen">No video chosen</string>
     <string name="no_video_hint">Share a video from the YouTube app to Clip Alarm, browse YouTube here, or paste a link.</string>
@@ -116,18 +121,20 @@
     <string name="link_hint">YouTube link</string>
     <string name="no_link_in_clipboard">The clipboard holds no YouTube video link.</string>
     <string name="start_at">Start at</string>
-    <string name="start_hint">0:00 (minutes:seconds)</string>
+    <string name="start_hint">0:00</string>
     <string name="bad_start_time">Write it as minutes:seconds, for example 1:30.</string>
     <string name="play_in">Play in</string>
-    <string name="player_in_app">This app: works on the lock screen. No ads only if you are signed in to Premium here (Settings).</string>
-    <string name="player_youtube_app">YouTube app: your Premium, no ads. Opens once the phone is unlocked; plays here until then.</string>
+    <string name="player_in_app">Clip Alarm</string>
+    <string name="player_in_app_hint">Works on the lock screen. No ads only if you are signed in to Premium here (Settings).</string>
+    <string name="player_youtube_app">YouTube app</string>
+    <string name="player_youtube_app_hint">Your Premium, no ads. Opens once the phone is unlocked; plays here until then.</string>
     <string name="volume">Volume</string>
     <string name="rises_over">Rises over</string>
-    <string name="start_volume">Start</string>
-    <string name="top_volume">Top</string>
+    <string name="start_volume">Start volume</string>
+    <string name="top_volume">Top volume</string>
     <string name="percent">%1$d%%</string>
-    <string name="more">More</string>
     <string name="label_hint">Label</string>
+    <string name="label_example">For example, Work</string>
     <string name="snooze">Snooze</string>
     <string name="snooze_off">Off</string>
     <string name="vibrate">Vibrate</string>
