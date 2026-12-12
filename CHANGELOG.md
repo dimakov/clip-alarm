@@ -91,4 +91,12 @@ Changes not yet in a published APK are listed under *Unreleased*.
   YouTube (its media session showed PAUSED) and put the volume back. A
   19-second video ended in YouTube and the backup tone started at the
   check; the design now notes that the YouTube app does not loop.
+- Checked with a PIN lock on the Android 16 emulator: the alarm woke the
+  screen and showed over the lock screen 0.14 s after its time, with the
+  video playing in Clip Alarm and the note to unlock. *Continue in YouTube*
+  asked for the PIN and then handed the video to the YouTube app at the
+  second it had reached (52 s). The YouTube app on the emulator then failed
+  to play it ("There was a problem while playing"); 40 s later Clip Alarm
+  found nothing playing and started the backup tone, as designed. *Stop*
+  ended the tone and put the media volume back.
 
