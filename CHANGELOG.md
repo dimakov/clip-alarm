@@ -42,6 +42,13 @@ Changes not yet in a published APK are listed under *Unreleased*.
   height of those without. Checked on the emulator: the arrows (tap and
   hold), the AM/PM button, the time picker, and the half-edited form
   surviving a switch to dark mode.
+- Alarm screen as in the mockup: always dark, whatever the phone's theme,
+  with a large clock, the label and the video's title. The video plays in a
+  rounded 16:9 frame, never under 200dp (YouTube's minimum for playing on
+  its own). *Stop* is a big rounded red button and *Snooze* a grey one
+  beside it; *Continue in YouTube* is a pill with the red YouTube mark.
+  The clock is twice the mockup's size, to read it at a distance. Checked
+  with *Test* on the emulator, the video playing in its frame.
 
 ## 1 — v0.1 (2026-12-12)
 

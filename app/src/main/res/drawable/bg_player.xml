@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The video's frame on the alarm screen; its corners also clip the player. Black, like the
+     player's own bars above and below a video. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="24dp" />
+    <solid android:color="@android:color/black" />
+</shape>

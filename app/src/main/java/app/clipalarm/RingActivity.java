@@ -89,6 +89,7 @@ public class RingActivity extends Activity implements RingService.Listener {
         title.setText(alarm.videoTitle);
         title.setVisibility(alarm.videoTitle.isEmpty() ? View.GONE : View.VISIBLE);
 
+        Ui.icon(findViewById(R.id.ring_youtube), R.drawable.ic_smart_display, R.color.accent_red);
         View snooze = findViewById(R.id.ring_snooze);
         snooze.setVisibility(alarm.snoozeMinutes > 0 ? View.VISIBLE : View.GONE);
         snooze.setOnClickListener(v -> {
@@ -208,6 +209,9 @@ public class RingActivity extends Activity implements RingService.Listener {
     @SuppressLint("SetJavaScriptEnabled")
     private void startPlayer(Alarm alarm) {
         FrameLayout box = findViewById(R.id.ring_player);
+        box.setVisibility(View.VISIBLE);
+        box.setClipToOutline(true);
+        fitPlayer(box);
         web = new WebView(this);
         box.addView(web, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -243,6 +247,25 @@ public class RingActivity extends Activity implements RingService.Listener {
                 .replace("{{ORIGIN}}", ORIGIN);
         web.loadDataWithBaseURL(ORIGIN + "/", page, "text/html", "utf-8", null);
         status.setText(R.string.status_loading);
+    }
+
+    /**
+     * Keeps the player 16:9 in the space it has, and never under 200dp tall: YouTube needs a
+     * player at least 200×200 to autoplay. Wider than that the video has black bars, which
+     * the frame's black hides.
+     */
+    private void fitPlayer(FrameLayout box) {
+        View area = findViewById(R.id.ring_player_area);
+        int least = Math.round(200 * getResources().getDisplayMetrics().density);
+        area.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            int height = Math.min(bottom - top, Math.max(least, (right - left) * 9 / 16));
+            if (box.getLayoutParams().height == height) return;
+            // Not during this layout pass: the next one takes it.
+            box.post(() -> {
+                box.getLayoutParams().height = height;
+                box.requestLayout();
+            });
+        });
     }
 
     private String readAsset(String name) {
