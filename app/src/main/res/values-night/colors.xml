@@ -1,30 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The dark theme's colors; values/colors.xml has the light ones and those shared by both. -->
 <resources>
-    <color name="primary">#ACC9EA</color>
-    <color name="on_primary">#25425D</color>
-    <color name="primary_container">#385571</color>
-    <color name="on_primary_container">#D0E5FF</color>
-    <color name="error">#FA746F</color>
+    <color name="primary">#B8CAE4</color>
+    <color name="on_primary">#182436</color>
+    <color name="primary_container">#38485E</color>
+    <color name="on_primary_container">#D3E3FF</color>
+    <color name="error">#FFB4AB</color>
     <color name="success_container">#1C4D2E</color>
     <color name="on_success_container">#C8F0D6</color>
     <color name="check_button">@color/surface_container_high</color>
     <color name="warning_card">#3B1815</color>
     <color name="on_warning_card">#FFDAD6</color>
 
-    <color name="surface">#0C0E12</color>
-    <color name="surface_container_lowest">#080A0D</color>
-    <color name="surface_container_low">#101418</color>
-    <color name="surface_container">#161A1F</color>
-    <color name="surface_container_high">#1B2026</color>
-    <color name="surface_container_highest">#21262D</color>
-    <color name="on_surface">#E1E6EF</color>
-    <color name="on_surface_variant">#A6ABB4</color>
-    <color name="outline">#70767E</color>
-    <color name="outline_variant">#434850</color>
-    <color name="divider">#80434850</color>
+    <color name="surface">#0E1418</color>
+    <color name="surface_container_lowest">#090F12</color>
+    <color name="surface_container_low">#161C20</color>
+    <color name="surface_container">#1A2024</color>
+    <color name="surface_container_high">#252B2F</color>
+    <color name="surface_container_highest">#2F363A</color>
+    <color name="on_surface">#DDE3E8</color>
+    <color name="on_surface_variant">#AEBBC8</color>
+    <color name="outline">#8E9197</color>
+    <color name="outline_variant">#444B54</color>
+    <color name="divider">#80444B54</color>
 
-    <color name="field_fill">#1B2026</color>
-    <color name="switch_track_on">#385571</color>
-    <color name="switch_thumb_on">#D0E5FF</color>
+    <color name="field_fill">#252B2F</color>
+    <color name="switch_track_on">#38485E</color>
+    <color name="switch_thumb_on">#D3E3FF</color>
 </resources>

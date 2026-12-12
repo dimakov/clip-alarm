@@ -15,6 +15,11 @@ Changes not yet in a published APK are listed under *Unreleased*.
   Jakarta Sans type, and a *Repeat* summary in the editor. Three more color
   takes on the alarm list (Warm Sage, Midnight, Sunlit Apricot) are kept
   beside it, not used.
+- The new palette, light and dark: pearl-gray cards and a slate-blue primary
+  in place of the sky blues, a misty slate dark mode, and the alarm screen in
+  the new dark tones. As before, a switch that is on keeps the primary color
+  on its track in light mode, where the mockup's white on lavender is hard
+  to see. Checked on the emulator in light and dark.
 
 ## 3 — v0.3 (2026-12-12)
 
