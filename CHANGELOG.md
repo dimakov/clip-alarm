@@ -27,6 +27,10 @@ Changes not yet in a published APK are listed under *Unreleased*.
   rebuilds them from Google Fonts. Fraunces has no fixed-width digits, so
   the alarm screen's clock no longer asks for them. Checked on the emulator
   on every screen, light and dark.
+- The editor names the chosen days above the day buttons, as in the design:
+  *Repeat — Once*, *Mon–Fri*, *Sat, Sun*, *Every day*. Three or more days in
+  a row now read as a range there, in the alarm list and in shared alarms,
+  and a weekend stays together wherever the phone's week starts.
 
 ## 3 — v0.3 (2026-12-12)
 

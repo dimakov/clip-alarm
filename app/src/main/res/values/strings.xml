@@ -12,6 +12,7 @@
     <string name="until_minutes">in %1$d min</string>
     <string name="days_once">Once</string>
     <string name="days_every_day">Every day</string>
+    <string name="repeat">Repeat</string>
     <string name="snoozed_until">snoozed until %1$s</string>
     <string name="no_video_backup_tone">No video: plays the backup tone</string>
     <string name="video_in_youtube_app">%1$s (YouTube app)</string>

@@ -11,6 +11,7 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
+import java.util.function.Function;
 
 /** Times, days and durations as the screens show them, in the phone's language and format. */
 final class Format {
@@ -51,16 +52,43 @@ final class Format {
         return day.getDisplayName(TextStyle.NARROW, Locale.getDefault());
     }
 
+    /** An alarm's days, as the list and the editor's Repeat line show them: "Once", "Mon–Fri", "Sat, Sun". */
     static String days(Context context, int mask) {
         if (mask == 0) return context.getString(R.string.days_once);
         if (mask == 0x7f) return context.getString(R.string.days_every_day);
-        StringBuilder sb = new StringBuilder();
-        for (DayOfWeek d : weekOrder()) {
-            if ((mask & Alarm.bit(d)) == 0) continue;
-            if (sb.length() > 0) sb.append(", ");
-            sb.append(dayShort(d));
+        return dayList(mask, weekOrder(), Format::dayShort);
+    }
+
+    /**
+     * Some of the week's days (not none, not all seven), in the order of {@code week}: three or
+     * more days in a row as a range ("Mon–Fri"), the rest one by one ("Mon–Wed, Sat, Sun"). The
+     * week goes round, so a run over its end stays together ("Fri–Sun" where it starts on Sunday),
+     * after the days that come before it.
+     */
+    static String dayList(int mask, List<DayOfWeek> week, Function<DayOfWeek, String> name) {
+        int n = week.size();
+        boolean[] on = new boolean[n];
+        for (int i = 0; i < n; i++) on[i] = (mask & Alarm.bit(week.get(i))) != 0;
+        // Start at the first chosen day whose day before is not chosen: the first run's start.
+        int start = -1;
+        for (int i = 0; i < n && start < 0; i++) if (on[i] && !on[(i + n - 1) % n]) start = i;
+        if (start < 0) throw new IllegalArgumentException("no days, or all of them: " + mask);
+        List<String> parts = new ArrayList<>();
+        for (int i = 0; i < n; ) {
+            if (!on[(start + i) % n]) {
+                i++;
+                continue;
+            }
+            int run = 0;
+            while (i + run < n && on[(start + i + run) % n]) run++;
+            if (run >= 3) {
+                parts.add(name.apply(week.get((start + i) % n)) + "–" + name.apply(week.get((start + i + run - 1) % n)));
+            } else {
+                for (int k = 0; k < run; k++) parts.add(name.apply(week.get((start + i + k) % n)));
+            }
+            i += run;
         }
-        return sb.toString();
+        return String.join(", ", parts);
     }
 
     /** "in 7 h 12 min", rounded up to the minute so it never reads "in 0 min" before a ring. */

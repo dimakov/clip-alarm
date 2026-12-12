@@ -56,6 +56,7 @@ public class EditActivity extends Activity {
     private TextView minuteBox;
     private Button amPm;
     private final List<ToggleButton> dayButtons = new ArrayList<>();
+    private TextView repeatSummary;
     private final List<DayOfWeek> dayOrder = Format.weekOrder();
     private EditText label;
     private TextView videoTitle;
@@ -98,6 +99,7 @@ public class EditActivity extends Activity {
         startVolumeValue = findViewById(R.id.start_volume_value);
         topVolumeValue = findViewById(R.id.top_volume_value);
         vibrate = findViewById(R.id.vibrate);
+        repeatSummary = findViewById(R.id.repeat_summary);
 
         buildTime();
         buildDayButtons();
@@ -199,9 +201,24 @@ public class EditActivity extends Activity {
             b.setTextOn(narrow);
             b.setTextOff(narrow);
             b.setContentDescription(day.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault()));
+            b.setOnCheckedChangeListener((button, checked) -> showRepeat());
             row.addView(b);
             dayButtons.add(b);
         }
+        showRepeat();
+    }
+
+    /** The Repeat line above the day chips: "Once", "Mon–Fri", "Every day". */
+    private void showRepeat() {
+        repeatSummary.setText(Format.days(this, checkedDays()));
+    }
+
+    private int checkedDays() {
+        int days = 0;
+        for (int i = 0; i < dayOrder.size(); i++) {
+            if (dayButtons.get(i).isChecked()) days |= Alarm.bit(dayOrder.get(i));
+        }
+        return days;
     }
 
     // --- Time ------------------------------------------------------------------------------------
@@ -445,10 +462,7 @@ public class EditActivity extends Activity {
         Alarm a = alarm.copy();
         a.hour = hour;
         a.minute = minute;
-        a.days = 0;
-        for (int i = 0; i < dayOrder.size(); i++) {
-            if (dayButtons.get(i).isChecked()) a.days |= Alarm.bit(dayOrder.get(i));
-        }
+        a.days = checkedDays();
         a.label = label.getText().toString().trim();
         a.player = player.getCheckedRadioButtonId() == R.id.player_youtube_app
                 ? Alarm.PLAY_YOUTUBE_APP
