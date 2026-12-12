@@ -15,6 +15,7 @@ import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -54,7 +55,9 @@ public class MainActivity extends Activity {
         warnings = findViewById(R.id.warnings);
         next = findViewById(R.id.next_alarm);
         empty = findViewById(R.id.empty);
-        findViewById(R.id.add_alarm).setOnClickListener(v -> startActivity(new Intent(this, EditActivity.class)));
+        Button add = findViewById(R.id.add_alarm);
+        Ui.icon(add, R.drawable.ic_add, 0);
+        add.setOnClickListener(v -> startActivity(new Intent(this, EditActivity.class)));
         findViewById(R.id.open_settings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
@@ -108,6 +111,7 @@ public class MainActivity extends Activity {
         TextView time = row.findViewById(R.id.alarm_time);
         TextView days = row.findViewById(R.id.alarm_days);
         TextView video = row.findViewById(R.id.alarm_video);
+        ImageView thumbnail = row.findViewById(R.id.alarm_thumbnail);
         Switch toggle = row.findViewById(R.id.alarm_switch);
 
         time.setText(Format.time(this, alarm.hour, alarm.minute));
@@ -122,10 +126,20 @@ public class MainActivity extends Activity {
         toggle.setChecked(alarm.enabled);
         toggle.setContentDescription(getString(R.string.alarm_switch_description,
                 Format.time(this, alarm.hour, alarm.minute)));
-        float alpha = alarm.enabled ? 1f : 0.5f;
-        time.setAlpha(alpha);
-        days.setAlpha(alpha);
-        video.setAlpha(alpha);
+        if (alarm.hasVideo()) {
+            thumbnail.setClipToOutline(true);
+            Thumbnails.show(thumbnail, alarm.videoId);
+        } else {
+            thumbnail.setVisibility(View.GONE);
+        }
+        // An alarm that is off steps down: no card fill, muted text.
+        if (!alarm.enabled) {
+            row.setBackgroundResource(R.drawable.bg_card_off);
+            int muted = getColor(R.color.on_surface_variant);
+            time.setTextColor(muted);
+            video.setTextColor(muted);
+            thumbnail.setImageAlpha(204);
+        }
 
         toggle.setOnCheckedChangeListener((button, checked) -> {
             Alarm current = AlarmStore.get(this, alarm.id);
@@ -163,14 +177,15 @@ public class MainActivity extends Activity {
         warnings.removeAllViews();
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (!nm.areNotificationsEnabled()) {
-            addWarning(R.string.warn_notifications, appSettings(Settings.ACTION_APP_NOTIFICATION_SETTINGS));
+            addWarning(R.string.warn_notifications_title, R.string.warn_notifications,
+                    appSettings(Settings.ACTION_APP_NOTIFICATION_SETTINGS));
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && !nm.canUseFullScreenIntent()) {
-            addWarning(R.string.warn_full_screen,
+            addWarning(R.string.warn_full_screen_title, R.string.warn_full_screen,
                     new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getPackageName())));
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !Scheduler.canScheduleExact(this)) {
-            addWarning(R.string.warn_exact_alarms,
+            addWarning(R.string.warn_exact_alarms_title, R.string.warn_exact_alarms,
                     new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName())));
         }
         warnings.setVisibility(warnings.getChildCount() > 0 ? View.VISIBLE : View.GONE);
@@ -180,8 +195,9 @@ public class MainActivity extends Activity {
         return new Intent(action).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
     }
 
-    private void addWarning(int text, Intent fix) {
+    private void addWarning(int title, int text, Intent fix) {
         View view = getLayoutInflater().inflate(R.layout.item_warning, warnings, false);
+        ((TextView) view.findViewById(R.id.warning_title)).setText(title);
         ((TextView) view.findViewById(R.id.warning_text)).setText(text);
         Button button = view.findViewById(R.id.warning_fix);
         button.setOnClickListener(v -> {

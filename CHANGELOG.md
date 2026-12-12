@@ -22,6 +22,14 @@ Changes not yet in a published APK are listed under *Unreleased*.
   its own header. The alarm list shows the app's mark and name, with a
   Settings button in place of the menu; the editor, settings and browser
   have a back button and their name.
+- Alarm list as in the mockup: each alarm is a rounded card with its time
+  in large tabular figures, days and label, switch, and the video's
+  thumbnail and title. An alarm that is off loses the card fill and gets an
+  outline, with muted text. Warnings are soft red cards with a title, a
+  line on why it matters, and a *Fix* button. *Add alarm* is a full-width
+  pill with a plus. Thumbnails (`Thumbnails`) are YouTube's public 320×180
+  image, downloaded once into the cache folder and kept in memory while the
+  app runs. Checked on the Android 16 emulator in light and dark.
 
 ## 1 — v0.1 (2026-12-12)
 

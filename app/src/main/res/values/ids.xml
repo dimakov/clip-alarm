@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- On an image view: the video whose thumbnail it is to show (Thumbnails). -->
+    <item name="thumbnail_video" type="id" />
+</resources>

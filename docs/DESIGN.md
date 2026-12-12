@@ -154,6 +154,9 @@ are no ads.
   video, *Use this video* takes it.
 - The title and channel come from YouTube's public oEmbed endpoint (no API
   key). *Test* plays the alarm now, with its ramp, from the editing screen.
+- The list and the editor show the video's thumbnail, YouTube's public
+  320×180 image (`i.ytimg.com/vi/<id>/mqdefault.jpg`), downloaded once into
+  the app's cache folder.
 
 ## 6. Screens
 
@@ -170,7 +173,7 @@ are no ads.
 
 | Permission | Why |
 |---|---|
-| `INTERNET` | the video, the title lookup |
+| `INTERNET` | the video, the title lookup, thumbnails |
 | `USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` (≤ API 32) | ring on time |
 | `USE_FULL_SCREEN_INTENT` | the alarm screen over the lock screen |
 | `POST_NOTIFICATIONS` | the ringing and snooze notifications (asked at first start) |

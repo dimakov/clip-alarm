@@ -17,9 +17,12 @@
     <string name="video_in_youtube_app">%1$s (YouTube app)</string>
     <string name="alarm_switch_description">Alarm at %1$s</string>
     <string name="fix">Fix</string>
-    <string name="warn_notifications">Notifications are off, so alarms cannot show or ring reliably.</string>
-    <string name="warn_full_screen">Full-screen alarms are not allowed, so the alarm screen cannot open over the lock screen.</string>
-    <string name="warn_exact_alarms">Exact alarms are not allowed, so alarms may ring late.</string>
+    <string name="warn_notifications_title">Notifications are off</string>
+    <string name="warn_notifications">Turn them on so alarms can show and ring reliably.</string>
+    <string name="warn_full_screen_title">Full-screen alarms are off</string>
+    <string name="warn_full_screen">Allow them so the alarm screen opens over the lock screen.</string>
+    <string name="warn_exact_alarms_title">Exact alarms are off</string>
+    <string name="warn_exact_alarms">Allow them so alarms ring on time.</string>
 
     <!-- YouTube inside the app, and sharing -->
     <string name="title_browse">Choose a video</string>

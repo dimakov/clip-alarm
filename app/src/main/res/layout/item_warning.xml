@@ -1,23 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- A setting the alarms need and lack, on the alarm list: what is wrong, why it matters, Fix. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="12dp"
+    android:layout_marginBottom="16dp"
     android:background="@drawable/warning_background"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="12dp">
+    android:padding="16dp">
 
-    <TextView
-        android:id="@+id/warning_text"
+    <ImageView
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_error_outline"
+        android:tint="@color/on_warning_card" />
+
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
         android:layout_weight="1"
-        android:textAppearance="?android:attr/textAppearanceSmall" />
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/warning_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/Text.TitleMd"
+            android:textColor="@color/on_warning_card" />
+
+        <TextView
+            android:id="@+id/warning_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textAppearance="@style/Text.BodyMd"
+            android:textColor="@color/on_warning_card" />
+    </LinearLayout>
 
     <Button
         android:id="@+id/warning_fix"
-        style="?android:attr/borderlessButtonStyle"
+        style="@style/Button.Tonal"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/fix" />

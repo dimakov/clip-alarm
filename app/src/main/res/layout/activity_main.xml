@@ -61,7 +61,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp">
 
             <LinearLayout
                 android:id="@+id/warnings"
@@ -84,15 +85,20 @@
                 android:paddingBottom="32dp"
                 android:gravity="center"
                 android:text="@string/empty_list"
-                android:textAppearance="?android:attr/textAppearanceMedium" />
+                android:textAppearance="@style/Text.BodyLg"
+                android:textColor="@color/on_surface_variant" />
         </LinearLayout>
     </ScrollView>
 
     <Button
         android:id="@+id/add_alarm"
+        style="@style/Button.Filled"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_margin="16dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="12dp"
         android:minHeight="56dp"
         android:text="@string/add_alarm" />
 </LinearLayout>
