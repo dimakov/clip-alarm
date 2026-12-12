@@ -10,6 +10,17 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+Nothing yet.
+
+## 1 — v0.1 (2026-12-12)
+
+`releases/clip-alarm-001-v0.1.apk`, SHA-256
+`a7cbfc415a172b939f25e9d0329ba5d7a0ea05939eaccdda01f44d462290f89a`.
+Minified with R8, signed with the local debug key. Checked on the Android 16
+emulator: installs over the debug build, Settings shows "Version 0.1 (1)",
+and *Test* plays the video, with the player's events reaching the app
+(R8 kept the bridge) and *Stop* working.
+
 - Design: [docs/DESIGN.md](docs/DESIGN.md). Project skeleton with the version
   in `version.properties` and a `publishRelease` task that numbers APKs.
 - Core logic, with JVM unit tests (25): reading YouTube links and start times

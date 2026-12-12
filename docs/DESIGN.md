@@ -191,4 +191,25 @@ app checks `canUseFullScreenIntent()` and links to the setting.
 ## 9. Status
 
 Built in steps, one commit each. See `CHANGELOG.md` for what each change
-did and how it was checked.
+did and how it was checked. First release: index 1, v0.1
+(`releases/clip-alarm-001-v0.1.apk`).
+
+Checked on emulators (Android 14 with WebView 113; Android 16 with WebView
+153 and the YouTube app): rings on time, wakes the screen and shows over a
+PIN lock; the video plays in the app with the ramp; the YouTube app mode
+hands the video over after the unlock, at the moment it had reached; snooze,
+stop and the ring limit work; the backup tone takes over when offline, on a
+player error, when the screen is left, and when nothing plays after a
+handoff; a ring that passed during a force stop or a boot is delivered
+once.
+
+Not checkable here, to try on the phone (Galaxy S23):
+
+- **Signing in to YouTube inside the app** (Settings → YouTube account). Google
+  may refuse sign-in in an embedded browser. If it does, use *Play in: YouTube
+  app*: it plays with the account of the YouTube app, so Premium means no ads.
+- **Samsung's own settings**: allow the app's full-screen notifications and
+  exclude it from battery optimization (Settings in the app lists both), so
+  Samsung's battery manager does not stop it overnight.
+- A real night: a repeating alarm across a reboot, and the alarm over the
+  Samsung lock screen.
