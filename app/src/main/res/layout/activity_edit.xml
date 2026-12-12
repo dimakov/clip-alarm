@@ -24,7 +24,8 @@
             <!-- Time, days, label. -->
             <LinearLayout style="@style/Section">
 
-                <!-- Hours then minutes, left to right in every language. -->
+                <!-- Hours then minutes, left to right in every language. A tap on a number
+                     types it; a drag up or down steps it, as the arrows do. -->
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -45,10 +46,12 @@
                             android:contentDescription="@string/hour_up"
                             android:src="@drawable/ic_chevron_up" />
 
-                        <TextView
+                        <app.clipalarm.TimeField
                             android:id="@+id/hour_box"
                             style="@style/TimeBox"
-                            android:background="@drawable/bg_time_hour"
+                            android:background="@drawable/bg_time_active"
+                            android:imeOptions="actionNext"
+                            android:nextFocusForward="@+id/minute_box"
                             android:textColor="@color/on_primary_container" />
 
                         <ImageButton
@@ -79,10 +82,11 @@
                             android:contentDescription="@string/minute_up"
                             android:src="@drawable/ic_chevron_up" />
 
-                        <TextView
+                        <app.clipalarm.TimeField
                             android:id="@+id/minute_box"
                             style="@style/TimeBox"
-                            android:background="@drawable/bg_time_minute" />
+                            android:background="@drawable/bg_time_idle"
+                            android:imeOptions="actionDone" />
 
                         <ImageButton
                             android:id="@+id/minute_down"

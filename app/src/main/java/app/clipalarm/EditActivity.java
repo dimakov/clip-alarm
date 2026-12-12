@@ -3,7 +3,6 @@ package app.clipalarm;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.TimePickerDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.os.Bundle;
@@ -14,6 +13,8 @@ import android.text.TextWatcher;
 import android.text.format.DateFormat;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.GridLayout;
@@ -52,8 +53,10 @@ public class EditActivity extends Activity {
     /** The time the form shows; the alarm keeps its own until saved. */
     private int hour;
     private int minute;
-    private TextView hourBox;
-    private TextView minuteBox;
+    private TimeField hourBox;
+    private TimeField minuteBox;
+    /** Set while the form writes the time into its boxes, so that is not taken as typing. */
+    private boolean showingTime;
     private Button amPm;
     private final List<ToggleButton> dayButtons = new ArrayList<>();
     private TextView repeatSummary;
@@ -224,21 +227,56 @@ public class EditActivity extends Activity {
     // --- Time ------------------------------------------------------------------------------------
 
     /**
-     * The time as two boxes with arrows: a tap steps by one, holding keeps stepping, and a tap on
-     * a box opens the phone's time picker to type or dial it.
+     * The time as two boxes with arrows. A tap on an arrow steps by one, holding it keeps
+     * stepping; a drag up or down on a box steps it too, and a tap on a box types it.
      */
     private void buildTime() {
         stepper(R.id.hour_up, () -> hour = (hour + 1) % 24);
         stepper(R.id.hour_down, () -> hour = (hour + 23) % 24);
         stepper(R.id.minute_up, () -> minute = (minute + 1) % 60);
         stepper(R.id.minute_down, () -> minute = (minute + 59) % 60);
-        View.OnClickListener pick = v -> new TimePickerDialog(this, (picker, h, m) -> {
-            hour = h;
-            minute = m;
-            showTime();
-        }, hour, minute, DateFormat.is24HourFormat(this)).show();
-        hourBox.setOnClickListener(pick);
-        minuteBox.setOnClickListener(pick);
+        TimeField.Listener drag = new TimeField.Listener() {
+            @Override
+            public void onDragStart(TimeField box) {
+                endTyping();
+            }
+
+            @Override
+            public void onSteps(TimeField box, int steps) {
+                if (box == hourBox) {
+                    hour = Math.floorMod(hour + steps, 24);
+                } else {
+                    minute = Math.floorMod(minute + steps, 60);
+                }
+                showTime();
+            }
+        };
+        for (TimeField box : new TimeField[] {hourBox, minuteBox}) {
+            box.setListener(drag);
+            box.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    typed(box, s);
+                }
+            });
+            box.setOnFocusChangeListener((v, focused) -> {
+                // Leaving a box shows the number the form took: "7" becomes "07", a lone "0"
+                // of a 12-hour clock goes back to the hour it was.
+                if (!focused) showTime();
+                showActiveBox();
+            });
+        }
+        minuteBox.setOnEditorActionListener((v, action, event) -> {
+            if (action != EditorInfo.IME_ACTION_DONE) return false;
+            endTyping();
+            return true;
+        });
         amPm.setOnClickListener(v -> {
             hour = (hour + 12) % 24;
             showTime();
@@ -272,17 +310,71 @@ public class EditActivity extends Activity {
         });
     }
 
+    /**
+     * A key typed in a time box. The form takes the number as soon as it is one; an hour that no
+     * further digit can follow moves the typing on to the minute.
+     */
+    private void typed(TimeField box, Editable text) {
+        if (showingTime) return;
+        int value = TypedNumber.value(text, box.min(), box.max());
+        if (value < 0) return;
+        if (box == minuteBox) {
+            minute = value;
+        } else if (DateFormat.is24HourFormat(this)) {
+            hour = value;
+        } else {
+            hour = value % 12 + (hour >= 12 ? 12 : 0); // the AM/PM button keeps its half
+        }
+        describeTime();
+        if (box == hourBox && box.hasFocus() && TypedNumber.complete(text, box.min(), box.max())) {
+            minuteBox.requestFocus();
+        }
+    }
+
+    /** Typing ends: the keyboard goes, and the box that had it shows the number taken. */
+    private void endTyping() {
+        View focused = getCurrentFocus();
+        if (focused == null) return;
+        getSystemService(InputMethodManager.class).hideSoftInputFromWindow(focused.getWindowToken(), 0);
+        focused.clearFocus();
+    }
+
+    /** The box being typed in carries the highlight; the hour does when neither is. */
+    private void showActiveBox() {
+        boolean minuteActive = minuteBox.hasFocus();
+        markBox(hourBox, !minuteActive);
+        markBox(minuteBox, minuteActive);
+    }
+
+    private void markBox(TimeField box, boolean active) {
+        box.setBackgroundResource(active ? R.drawable.bg_time_active : R.drawable.bg_time_idle);
+        box.setTextColor(getColor(active ? R.color.on_primary_container : R.color.on_surface));
+    }
+
     private void showTime() {
         boolean is24 = DateFormat.is24HourFormat(this);
         Locale locale = Locale.getDefault();
         int shownHour = is24 ? hour : (hour % 12 == 0 ? 12 : hour % 12);
-        hourBox.setText(String.format(locale, is24 ? "%02d" : "%d", shownHour));
-        minuteBox.setText(String.format(locale, "%02d", minute));
-        String said = getString(R.string.time_description, Format.time(this, hour, minute));
-        hourBox.setContentDescription(said);
-        minuteBox.setContentDescription(said);
+        showingTime = true;
+        hourBox.setRange(is24 ? 0 : 1, is24 ? 23 : 12);
+        minuteBox.setRange(0, 59);
+        showNumber(hourBox, String.format(locale, is24 ? "%02d" : "%d", shownHour));
+        showNumber(minuteBox, String.format(locale, "%02d", minute));
+        showingTime = false;
+        describeTime();
         amPm.setVisibility(is24 ? View.GONE : View.VISIBLE);
         if (!is24) amPm.setText(new DateFormatSymbols(locale).getAmPmStrings()[hour < 12 ? 0 : 1]);
+    }
+
+    private static void showNumber(TimeField box, String number) {
+        box.setText(number);
+        if (box.hasFocus()) box.selectAll(); // the next key replaces it, as after a tap
+    }
+
+    private void describeTime() {
+        String time = Format.time(this, hour, minute);
+        hourBox.setLabel(getString(R.string.time_hour_label, time));
+        minuteBox.setLabel(getString(R.string.time_minute_label, time));
     }
 
     // --- Choices ---------------------------------------------------------------------------------

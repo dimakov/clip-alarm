@@ -27,4 +27,5 @@
     <color name="field_fill">#252B2F</color>
     <color name="switch_track_on">#38485E</color>
     <color name="switch_thumb_on">#D3E3FF</color>
+    <color name="time_selection">#80090F12</color>
 </resources>

@@ -210,8 +210,14 @@
         <item name="android:paddingTop">8dp</item>
         <item name="android:paddingBottom">8dp</item>
         <item name="android:textAppearance">@style/Text.Display</item>
-        <item name="android:clickable">true</item>
-        <item name="android:focusable">true</item>
+        <item name="android:textColor">@color/on_surface</item>
+        <!-- Typed: digits only, all selected on a tap so the next key replaces them. The
+             activity restores the time itself, so the boxes keep no state of their own. -->
+        <item name="android:inputType">number</item>
+        <item name="android:selectAllOnFocus">true</item>
+        <item name="android:textColorHighlight">@color/time_selection</item>
+        <item name="android:importantForAutofill">no</item>
+        <item name="android:saveEnabled">false</item>
     </style>
     <style name="StepButton">
         <item name="android:layout_width">56dp</item>

@@ -182,7 +182,9 @@ the same, byte for byte. Text in other scripts uses the phone's fonts.
   an outline and muted text), the time until the next alarm, a red card for
   each setting the alarms need and lack, and a full-width *Add alarm*.
 - **Edit alarm**: cards for the time (hour and minute boxes with arrows; a
-  tap on a box opens Android's time picker), the *Repeat* line naming the
+  tap on a box types the number, with only keys that keep it a time, and a
+  full hour moves on to the minute; a drag up or down on a box steps it, one
+  step per 12dp with a tick), the *Repeat* line naming the
   chosen days ("Once", "Mon–Fri", "Sat, Sun", "Every day"; three or more
   days in a row as a range, here and in the list) over the day buttons, and
   the label; the video
@@ -200,8 +202,9 @@ the same, byte for byte. Text in other scripts uses the phone's fonts.
   with *Open* or *Fix*, and the version.
 
 Where the app differs from the mockups, on purpose: the alarm screen's
-clock is twice the mockup's size; the editor's time boxes have arrows and
-open the system time picker (the mockup shows only the numbers); the app
+clock is twice the mockup's size; the editor's time boxes have arrows, take
+typing and step when dragged, and the box being typed in takes the
+highlight (the mockup shows only the numbers, the hour highlighted); the app
 says "video", not "clip"; touch targets are at least 48dp; there is no
 light/dark toggle in the app, it follows the phone; the account card shows
 no name or email, which the app cannot see; a green check's button reads
@@ -211,8 +214,8 @@ primary color, since the mockup's white on lavender is hard to see.
 Where the fonts differ: Fraunces has no tabular figures, so times keep the
 font's own digit widths (the editor's time boxes are wide enough not to
 shift as the numbers change); the video's start time uses the phone's monospace font in place of
-Source Code Pro; Android's own dialogs (time picker, ring limit, sound
-picker) keep the phone's fonts.
+Source Code Pro; Android's own dialogs (ring limit, sound picker) keep the
+phone's fonts.
 
 ## 7. Permissions
 

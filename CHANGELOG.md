@@ -10,6 +10,15 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- The alarm time is typed or dragged in place, no longer in Android's time
+  picker. A tap on the hour or the minute brings up the number keys with the
+  number selected, so the next key replaces it; keys that would not make a
+  time are not taken (no 75 minutes), and an hour that no further digit can
+  follow moves on to the minute by itself. A drag up on a box adds one, a
+  drag down takes one off, a step every 12dp with a tick, and the page stays
+  still meanwhile. The box being typed in takes the highlight. The arrows
+  stay. Checked on the emulator in 12- and 24-hour time, light and dark.
+
 ## 4 — v0.4 (2026-12-12)
 
 `releases/clip-alarm-004-v0.4.apk`, SHA-256

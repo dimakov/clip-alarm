@@ -111,7 +111,8 @@
     <string name="minute_up">Minute up</string>
     <string name="minute_down">Minute down</string>
     <string name="time_separator" translatable="false">:</string>
-    <string name="time_description">Alarm time %1$s. Tap to type it.</string>
+    <string name="time_hour_label">Hour, alarm at %1$s</string>
+    <string name="time_minute_label">Minute, alarm at %1$s</string>
     <string name="video">Video</string>
     <string name="no_video_chosen">No video chosen</string>
     <string name="no_video_hint">Share a video from the YouTube app to Clip Alarm, browse YouTube here, or paste a link.</string>
