@@ -10,6 +10,15 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+## 6 — v0.6 (2026-12-13)
+
+`releases/clip-alarm-006-v0.6.apk`, SHA-256
+`1660d5e5ba1f7cceba173963393b59221fe42b1927ae25fddad9a85e995bbf16`.
+Minified with R8, signed with the local debug key. The app now follows the
+Stitch project *Clip Alarm Android App* as it stands. Checked on the
+Android 16 emulator: the release build shows "Version 0.6 (6)", Settings'
+pill and check marks, and the alarm screen, and a slide stops a Test ring.
+
 - [docs/stitch/](docs/stitch/) follows the Stitch project as it is now: the
   light palette one step deeper (pearl-gray page, silver and smoky-blue
   cards), a slide-to-stop alarm screen, a Browse YouTube screen, a *Delete
