@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.AssetFileDescriptor;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.media.Ringtone;
@@ -23,6 +24,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -151,8 +153,22 @@ public class SettingsActivity extends Activity {
         if (requestCode != REQUEST_TONE || resultCode != RESULT_OK || data == null) return;
         Uri picked = data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
         boolean isDefault = picked == null || picked.equals(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
+        if (!isDefault && !canRead(picked)) {
+            // A sound from the phone's own files, say: the app has no permission to read those,
+            // and the alarm would quietly fall back to the default sound.
+            Toast.makeText(this, R.string.tone_unreadable, Toast.LENGTH_LONG).show();
+            return;
+        }
         AlarmStore.setBackupTone(this, isDefault ? null : picked.toString());
         showTone();
+    }
+
+    private boolean canRead(Uri uri) {
+        try (AssetFileDescriptor fd = getContentResolver().openAssetFileDescriptor(uri, "r")) {
+            return fd != null;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private void showTone() {

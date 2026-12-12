@@ -57,6 +57,21 @@ final class Notifications {
                 .build());
     }
 
+    /** "Alarm 07:00 could not ring": Android did not let the app start ringing. */
+    static void couldNotRing(Context context, Alarm alarm) {
+        createChannels(context);
+        notify(context, ID_MISSED_BASE + alarm.id, new Notification.Builder(context, CHANNEL_MISSED)
+                .setSmallIcon(R.drawable.ic_stat_alarm)
+                .setContentTitle(context.getString(R.string.could_not_ring_title,
+                        Format.time(context, alarm.hour, alarm.minute)))
+                .setContentText(context.getString(R.string.could_not_ring_text))
+                .setStyle(new Notification.BigTextStyle().bigText(context.getString(R.string.could_not_ring_text)))
+                .setCategory(Notification.CATEGORY_ALARM)
+                .setContentIntent(openApp(context))
+                .setAutoCancel(true)
+                .build());
+    }
+
     /** "Stopped after 10 minutes": the ring limit ended an alarm nobody stopped. */
     static void stoppedByLimit(Context context, Alarm alarm, int minutes) {
         createChannels(context);

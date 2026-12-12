@@ -1,6 +1,7 @@
 package app.clipalarm;
 
 import android.content.Context;
+import android.os.PowerManager;
 import android.util.Log;
 import java.time.ZonedDateTime;
 
@@ -39,7 +40,35 @@ final class Ringer {
         }
     }
 
+    /**
+     * AlarmManager keeps the phone awake only until the broadcast returns, and the service
+     * starts after that: this lock covers the gap, until {@link RingService} holds its own.
+     */
+    private static PowerManager.WakeLock starting;
+
     private static void ring(Context context, Alarm alarm) {
-        RingService.ring(context, alarm.id);
+        holdAwake(context);
+        try {
+            RingService.ring(context, alarm.id);
+        } catch (RuntimeException e) {
+            // Android refused to start the ringing service (from an inexact delivery, say).
+            Log.w(Scheduler.TAG, "alarm " + alarm.id + " could not start ringing", e);
+            releaseAwake();
+            Notifications.couldNotRing(context, alarm);
+        }
+    }
+
+    private static synchronized void holdAwake(Context context) {
+        if (starting == null) {
+            starting = context.getSystemService(PowerManager.class)
+                    .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ClipAlarm:starting");
+            starting.setReferenceCounted(false);
+        }
+        starting.acquire(30_000);
+    }
+
+    /** Called once the ringing service holds its own wake lock, or will not ring. */
+    static synchronized void releaseAwake() {
+        if (starting != null && starting.isHeld()) starting.release();
     }
 }

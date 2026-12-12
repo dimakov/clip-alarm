@@ -9,11 +9,6 @@ import java.time.ZonedDateTime;
 public final class Schedule {
     /** A ring found this late (after a reboot, say) still rings; later than this it is "missed". */
     public static final long CATCH_UP_MILLIS = 30 * 60_000L;
-    /**
-     * A booking this little past is left to AlarmManager, which is about to deliver it, rather
-     * than rebooked (which would cancel it) when the app opens.
-     */
-    public static final long DELIVERY_GRACE_MILLIS = 2 * 60_000L;
 
     private Schedule() {}
 

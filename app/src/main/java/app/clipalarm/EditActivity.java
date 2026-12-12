@@ -228,6 +228,7 @@ public class EditActivity extends Activity {
         showVolumeValues();
         vibrate.setChecked(alarm.vibrate);
         showVideo();
+        showStart();
     }
 
     private static int indexOf(int[] choices, int value, int fallback) {
@@ -241,6 +242,7 @@ public class EditActivity extends Activity {
         alarm.videoTitle = title;
         infoText = null;
         showVideo();
+        showStart();
         if (alarm.hasVideo()) lookUp(id);
     }
 
@@ -275,8 +277,15 @@ public class EditActivity extends Activity {
         String info = has ? getString(R.string.video_chosen_hint) : getString(R.string.no_video_hint);
         if (has && infoText != null) info = infoText + "\n" + info;
         videoInfo.setText(info);
-        start.setText(has && alarm.startSeconds > 0 ? VideoLink.formatTime(alarm.startSeconds) : "");
         findViewById(R.id.clear_video).setVisibility(has ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * The start field, from the alarm. Only when the video or the alarm is shown anew: not when a
+     * lookup returns, which would replace a start time typed meanwhile.
+     */
+    private void showStart() {
+        start.setText(alarm.hasVideo() && alarm.startSeconds > 0 ? VideoLink.formatTime(alarm.startSeconds) : "");
     }
 
     private void pasteLink() {
@@ -334,6 +343,9 @@ public class EditActivity extends Activity {
         if (timeChanged) {
             a.snoozedUntil = 0;
             Notifications.cancelSnoozed(this, a.id);
+        } else {
+            // The form's copy is from when the editor opened: a snooze since then is kept.
+            a.snoozedUntil = stored.snoozedUntil;
         }
         AlarmStore.save(this, a);
         ZonedDateTime now = ZonedDateTime.now();

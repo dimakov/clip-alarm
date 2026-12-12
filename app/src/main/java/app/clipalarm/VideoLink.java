@@ -44,7 +44,8 @@ public final class VideoLink {
         if (text == null) return null;
         Matcher m = LINK.matcher(text);
         while (m.find()) {
-            VideoLink link = parseUrl(m.group());
+            // Punctuation after a link in a sentence ("… youtu.be/ID." or "(…watch?v=ID)") is not part of it.
+            VideoLink link = parseUrl(m.group().replaceFirst("[.,;:!?)\\]}]+$", ""));
             if (link != null) return link;
         }
         return null;

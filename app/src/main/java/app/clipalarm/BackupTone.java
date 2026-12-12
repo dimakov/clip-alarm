@@ -37,8 +37,8 @@ final class BackupTone {
     void start(float gain) {
         for (Uri uri : candidates()) {
             if (uri == null) continue;
+            MediaPlayer p = new MediaPlayer();
             try {
-                MediaPlayer p = new MediaPlayer();
                 p.setAudioAttributes(attributes());
                 p.setDataSource(context, uri);
                 p.setLooping(true);
@@ -49,6 +49,7 @@ final class BackupTone {
                 return;
             } catch (Exception e) {
                 Log.w(Scheduler.TAG, "backup tone " + uri + " failed", e);
+                p.release();
             }
         }
         startBeeps(gain);

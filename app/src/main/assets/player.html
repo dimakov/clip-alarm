@@ -51,7 +51,8 @@
     });
   }
 
-  function setVol(v) { if (ready) player.setVolume(v); }
+  // Kept for onReady too: a player that becomes ready late starts at the ramp's level by then.
+  function setVol(v) { VOLUME = v; if (ready) player.setVolume(v); }
   function pauseVideo() { if (ready) player.pauseVideo(); }
   function playVideo() { if (ready) player.playVideo(); }
   function position() { return ready ? player.getCurrentTime() : -1; }

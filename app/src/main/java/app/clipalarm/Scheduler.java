@@ -19,28 +19,30 @@ final class Scheduler {
 
     private Scheduler() {}
 
-    /** The app opened: AlarmManager still holds the bookings. */
-    static final int REASON_APP_OPENED = 0;
-    /** Reboot or app update: bookings may be gone, and rings may have passed meanwhile. */
-    static final int REASON_BOOT = 1;
-    /** The clock, time zone or exact-alarm permission changed. */
-    static final int REASON_CHANGE = 2;
-
     /**
-     * Books every alarm again. A booking whose time has passed without ringing (the phone was
-     * off, or the clock jumped) is handed to {@link Ringer#onDue}, which rings it if it is
-     * recent and otherwise leaves a "missed" notice. When the app opens, a booking that has only
-     * just passed is left alone: AlarmManager is about to deliver it, and rebooking would
-     * cancel it.
+     * Books every alarm again: after a reboot or app update (the bookings are gone), a clock or
+     * permission change, and whenever the app opens (a force stop removes them too).
+     *
+     * <p>A booking whose time has passed without ringing (the phone was off, the clock jumped,
+     * or the delivery is still on its way) is booked again for that same time, which AlarmManager
+     * fires at once. The ring then starts from an alarm broadcast, the one start Android allows
+     * a media foreground service from the background (Android 15 refuses one from the boot
+     * broadcast), and a delivery still on its way is replaced rather than doubled: the same
+     * PendingIntent holds one booking. A passed ring too old to catch up goes to {@link
+     * Ringer#onDue} directly, which leaves a "missed" notice and books the next one.
      */
-    static void scheduleAll(Context context, int reason) {
+    static void scheduleAll(Context context) {
         ZonedDateTime now = ZonedDateTime.now();
         long nowMillis = now.toInstant().toEpochMilli();
         for (Alarm a : AlarmStore.all(context)) {
             long booked = AlarmStore.booked(context, a.id);
             if (booked > 0 && booked <= nowMillis) {
-                if (reason == REASON_APP_OPENED && nowMillis - booked < Schedule.DELIVERY_GRACE_MILLIS) continue;
-                Ringer.onDue(context, a, booked);
+                if (Schedule.ringsLate(booked, nowMillis)) {
+                    Log.i(TAG, "alarm " + a.id + ": passed ring of " + booked + " delivered again");
+                    book(context, a.id, booked);
+                } else {
+                    Ringer.onDue(context, a, booked);
+                }
             } else {
                 schedule(context, a, now);
             }
@@ -50,21 +52,26 @@ final class Scheduler {
     /** Schedules {@code alarm}'s next ring after {@code after}, or cancels it when there is none. */
     static void schedule(Context context, Alarm alarm, ZonedDateTime after) {
         ZonedDateTime next = Schedule.next(alarm, after);
-        AlarmManager am = context.getSystemService(AlarmManager.class);
         if (next == null) {
-            am.cancel(firePending(context, alarm.id, 0));
-            AlarmStore.setBooked(context, alarm.id, 0);
+            cancel(context, alarm.id);
             return;
         }
-        long at = next.toInstant().toEpochMilli();
-        AlarmStore.setBooked(context, alarm.id, at);
-        PendingIntent fire = firePending(context, alarm.id, at);
+        book(context, alarm.id, next.toInstant().toEpochMilli());
+    }
+
+    /** Books alarm {@code id} to fire at {@code at} (epoch ms; one in the past fires at once). */
+    private static void book(Context context, int id, long at) {
+        AlarmManager am = context.getSystemService(AlarmManager.class);
+        AlarmStore.setBooked(context, id, at);
+        PendingIntent fire = firePending(context, id, at);
         try {
             // The one exact call that also fires in Doze and shows the alarm icon.
-            am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, showPending(context, alarm.id)), fire);
+            am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, showPending(context, id)), fire);
         } catch (SecurityException e) {
-            // Exact alarms not allowed (Android 12 with the permission revoked): still ring,
-            // possibly late. The alarm list shows a warning with a link to the setting.
+            // Exact alarms not allowed (Android 12 with the permission revoked). An inexact
+            // delivery may come late, and Android may refuse to start the ringing service from
+            // it: then Ringer leaves a "could not ring" notice. The alarm list shows a warning
+            // with a link to the setting.
             Log.w(TAG, "exact alarms not allowed, scheduling inexact", e);
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, fire);
         }

@@ -43,6 +43,14 @@ public class VideoLinkTest {
     }
 
     @Test
+    public void leavesOutPunctuationAfterTheLink() {
+        assertLink("wake up to this https://youtu.be/dQw4w9WgXcQ.", "dQw4w9WgXcQ", 0);
+        assertLink("(https://www.youtube.com/watch?v=dQw4w9WgXcQ)", "dQw4w9WgXcQ", 0);
+        assertLink("this one: https://youtu.be/dQw4w9WgXcQ?t=90, then coffee", "dQw4w9WgXcQ", 90);
+        assertLink("really? https://www.youtube.com/shorts/aBcDeFgHiJ0!!", "aBcDeFgHiJ0", 0);
+    }
+
+    @Test
     public void refusesWhatIsNotAVideo() {
         assertNull(VideoLink.parse(null));
         assertNull(VideoLink.parse(""));

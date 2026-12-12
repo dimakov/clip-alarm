@@ -15,9 +15,6 @@ public class BootReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         String action = String.valueOf(intent.getAction());
         Log.i(Scheduler.TAG, "rescheduling after " + action);
-        boolean boot = action.equals(Intent.ACTION_LOCKED_BOOT_COMPLETED)
-                || action.equals(Intent.ACTION_BOOT_COMPLETED)
-                || action.equals(Intent.ACTION_MY_PACKAGE_REPLACED);
-        Scheduler.scheduleAll(context, boot ? Scheduler.REASON_BOOT : Scheduler.REASON_CHANGE);
+        Scheduler.scheduleAll(context);
     }
 }

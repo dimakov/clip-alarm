@@ -48,6 +48,7 @@
     <string name="backup_tone">Backup tone</string>
     <string name="tone_default">The phone\'s alarm sound</string>
     <string name="tone_picker_missing">This phone has no sound picker.</string>
+    <string name="tone_unreadable">Clip Alarm cannot play that sound. Pick one of the phone\'s own alarm sounds.</string>
     <string name="choose">Choose</string>
     <string name="backup_tone_explained">Plays when the video cannot: no connection, no video, a video that will not play, or a phone not yet unlocked since a restart. It rings even with media muted.</string>
     <string name="phone_settings">Phone settings for alarms</string>
@@ -65,6 +66,8 @@
     <string name="channel_snoozed">Snoozed alarm</string>
     <string name="channel_missed">Missed alarm</string>
     <string name="missed_title">Missed alarm %1$s</string>
+    <string name="could_not_ring_title">Alarm %1$s could not ring</string>
+    <string name="could_not_ring_text">Android did not let Clip Alarm start ringing. Open Clip Alarm and allow what its warnings ask for, such as alarms and reminders.</string>
     <string name="missed_text">The phone was off or could not ring at that time.</string>
     <string name="limit_title">Alarm %1$s stopped by itself</string>
     <string name="limit_text">Nobody stopped it, so it ended after %1$d min.</string>

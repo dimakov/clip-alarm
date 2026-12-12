@@ -99,4 +99,36 @@ Changes not yet in a published APK are listed under *Unreleased*.
   to play it ("There was a problem while playing"); 40 s later Clip Alarm
   found nothing playing and started the backup tone, as designed. *Stop*
   ended the tone and put the media volume back.
+- Code review round 2 (14 findings, all fixed). The checks below ran on the
+  Android 16 emulator.
+  - An alarm due during a reboot crashed instead of ringing on Android 15+,
+    which refuses a media foreground service started from the boot
+    broadcast. A passed ring is now booked again for its own time, so
+    AlarmManager delivers it at once and the ring starts from the alarm
+    broadcast. Checked: three reschedules (two boot broadcasts, then the
+    app opening) booked the same passed ring, and it rang once.
+  - The same rebooking replaces the old two-minute grace period. That grace
+    period left an alarm with no booking if a force stop had removed it just
+    before the app opened.
+  - If Android refuses to start the ringing service, a "could not ring"
+    notification is posted instead of the app crashing.
+  - A short wake lock covers the gap between the alarm broadcast and the
+    ringing service.
+  - Opening the app while an alarm rings goes back to the alarm screen.
+    Without notifications there was no Stop anywhere. Checked: HOME started
+    the tone; opening the app brought back the screen and the video.
+  - When a second alarm replaces the first, the old alarm screen no longer
+    reports to the new ring. Checked with two alarms due together.
+  - A player that becomes ready late now starts at the ramp's current
+    volume, not the starting one.
+  - After a handoff, the backup tone no longer takes audio focus, which had
+    kept the YouTube app paused.
+  - A failed handoff leaves the in-app player, its volume and its checks as
+    they were.
+  - Saving the editor keeps a snooze taken while it was open.
+  - A start time typed while the video's title loads is no longer erased.
+  - A link followed by punctuation (`youtu.be/ID.` or `(…watch?v=ID)`) is
+    recognised.
+  - Failed backup-tone sources release their players.
+  - Settings refuses a backup tone the app cannot read.
 

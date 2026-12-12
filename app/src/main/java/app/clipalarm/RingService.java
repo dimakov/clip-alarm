@@ -67,6 +67,8 @@ public class RingService extends Service {
     private final Runnable limit = this::stopByLimit;
 
     private Alarm alarm;
+    /** Counts rings, so an alarm screen can tell its ring from one that replaced it. */
+    private int session;
     private boolean test;
     private long startedAt;
     private VolumeRamp ramp;
@@ -123,8 +125,18 @@ public class RingService extends Service {
             // even when there turns out to be nothing to ring.
             Notifications.createChannels(this);
             Alarm shown = next != null ? next : alarm != null ? alarm : new Alarm();
-            startForeground(Notifications.ID_RINGING, notification(shown), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            try {
+                startForeground(Notifications.ID_RINGING, notification(shown), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            } catch (RuntimeException e) {
+                // Android refused the foreground start: nothing can ring from here.
+                Log.w(Scheduler.TAG, "ringing service not allowed in the foreground", e);
+                Ringer.releaseAwake();
+                if (next != null && ACTION_RING.equals(action)) Notifications.couldNotRing(this, next);
+                if (alarm == null) stopSelf();
+                return START_NOT_STICKY;
+            }
             if (next == null) {
+                Ringer.releaseAwake();
                 // The alarm was deleted meanwhile: keep ringing what rings, if anything.
                 if (alarm == null) shutDown();
                 return START_NOT_STICKY;
@@ -150,6 +162,7 @@ public class RingService extends Service {
     private void begin(Alarm alarm, boolean test) {
         this.alarm = alarm;
         this.test = test;
+        session++;
         current = this;
         startedAt = SystemClock.elapsedRealtime();
         ramp = VolumeRamp.of(alarm);
@@ -164,6 +177,7 @@ public class RingService extends Service {
         PowerManager pm = getSystemService(PowerManager.class);
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ClipAlarm:ring");
         wakeLock.acquire((limitMinutes + 1) * 60_000L);
+        Ringer.releaseAwake();
 
         startForeground(Notifications.ID_RINGING, notification(alarm), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
         if (alarm.vibrate) startVibration();
@@ -200,6 +214,11 @@ public class RingService extends Service {
 
     Alarm alarm() {
         return alarm;
+    }
+
+    /** Which ring this is: changes when a second alarm replaces the first. */
+    int session() {
+        return session;
     }
 
     long elapsed() {
@@ -242,6 +261,7 @@ public class RingService extends Service {
 
     /** A YouTube player state: 1 is playing; anything else for a while brings the tone. */
     void onPlayerState(int state) {
+        if (handedOff) return; // the in-app player was paused for the YouTube app
         if (state == 1) {
             videoPlaying = true;
             videoEverPlayed = true;
@@ -257,6 +277,7 @@ public class RingService extends Service {
 
     void onPlayerError(int code) {
         Log.w(Scheduler.TAG, "player error " + code);
+        if (handedOff) return;
         videoPlaying = false;
         handler.removeCallbacks(videoCheck);
         handler.removeCallbacks(stallCheck);
@@ -284,6 +305,13 @@ public class RingService extends Service {
                 .setPackage(YOUTUBE_PACKAGE)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (watch.resolveActivity(getPackageManager()) == null) return false;
+        try {
+            startActivity(watch);
+        } catch (RuntimeException e) {
+            // Nothing changed yet: the in-app player, its volume and its checks go on.
+            Log.w(Scheduler.TAG, "YouTube app did not start", e);
+            return false;
+        }
         Log.i(Scheduler.TAG, "handing the video to the YouTube app at " + positionSeconds + " s");
         handedOff = true;
         videoPlaying = false;
@@ -292,13 +320,6 @@ public class RingService extends Service {
         handler.removeCallbacks(stallCheck);
         stopTone();
         applyStreamRamp();
-        try {
-            startActivity(watch);
-        } catch (RuntimeException e) {
-            Log.w(Scheduler.TAG, "YouTube app did not start", e);
-            handedOff = false;
-            return false;
-        }
         handler.postDelayed(externalCheck, VIDEO_START_TIMEOUT_MILLIS);
         return true;
     }
@@ -429,11 +450,14 @@ public class RingService extends Service {
     private void startTone(String why) {
         if (tone != null || alarm == null) return;
         Log.i(Scheduler.TAG, "backup tone: " + why);
-        AudioAttributes attributes = BackupTone.attributes();
-        toneFocus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-                .setAudioAttributes(attributes)
-                .build();
-        audio.requestAudioFocus(toneFocus);
+        if (!handedOff) {
+            // Not after a handoff: the YouTube app pauses for a focus loss and would wait for
+            // the focus to come back, which only happens once it plays again: it never would.
+            toneFocus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    .setAudioAttributes(BackupTone.attributes())
+                    .build();
+            audio.requestAudioFocus(toneFocus);
+        }
         tone = new BackupTone(this, AlarmStore.backupTone(this));
         tone.start(ramp.gain(elapsed()));
     }

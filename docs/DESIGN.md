@@ -62,6 +62,20 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
   receivers are direct-boot aware, so an alarm still rings after an overnight
   update reboot, before the first unlock. The video player (WebView) cannot run
   before the first unlock, so that ring uses the backup tone.
+- **A ring that passed unheard** (the phone was off, the clock jumped, or a
+  force stop removed the booking) and is at most 30 minutes late is booked
+  again for its own time, which AlarmManager fires at once. The ring then
+  starts from an alarm broadcast: Android 15 and later refuse a media
+  foreground service started from the boot broadcast, and a delivery that was
+  still on its way is replaced, not doubled. Older than 30 minutes, it leaves
+  a "missed" notification instead.
+- Between the alarm broadcast and the ringing service holding its own wake
+  lock, a short wake lock keeps the phone from falling back asleep. If Android
+  refuses to start the service at all (Android 12 with exact alarms switched
+  off, say), a "could not ring" notification says so.
+- **Notifications switched off** hide the ringing notification and its
+  full-screen intent. Opening Clip Alarm while an alarm rings always goes to
+  the alarm screen, so Stop and Snooze stay within reach.
 - **Ring limit.** After a set time (default 10 minutes) the alarm stops by
   itself and leaves a "missed" notification.
 - Times are kept as hour and minute in the phone's time zone, and the next

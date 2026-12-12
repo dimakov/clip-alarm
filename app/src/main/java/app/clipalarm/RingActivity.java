@@ -51,6 +51,8 @@ public class RingActivity extends Activity implements RingService.Listener {
     private TextView status;
     private int lastVolume = -1;
     private Alarm shownAlarm;
+    /** The ring this screen was opened for; a ring that replaced it is not this screen's to report to. */
+    private int shownSession = -1;
     private boolean unlockRegistered;
     /** What the status line says while the video plays (why it plays here, say), or 0. */
     private int playingNote;
@@ -78,6 +80,7 @@ public class RingActivity extends Activity implements RingService.Listener {
         setContentView(R.layout.activity_ring);
         Alarm alarm = service.alarm();
         shownAlarm = alarm;
+        shownSession = service.session();
         clock = findViewById(R.id.ring_clock);
         status = findViewById(R.id.ring_status);
         TextView label = findViewById(R.id.ring_label);
@@ -89,12 +92,12 @@ public class RingActivity extends Activity implements RingService.Listener {
         View snooze = findViewById(R.id.ring_snooze);
         snooze.setVisibility(alarm.snoozeMinutes > 0 ? View.VISIBLE : View.GONE);
         snooze.setOnClickListener(v -> {
-            RingService s = RingService.current();
+            RingService s = ours();
             if (s != null) s.snooze();
             finish();
         });
         findViewById(R.id.ring_stop).setOnClickListener(v -> {
-            RingService s = RingService.current();
+            RingService s = ours();
             if (s != null) s.stop();
             finish();
         });
@@ -115,6 +118,12 @@ public class RingActivity extends Activity implements RingService.Listener {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, () -> {});
         }
+    }
+
+    /** The ringing service while it still rings this screen's ring, else null. */
+    private RingService ours() {
+        RingService s = RingService.current();
+        return s != null && s.alarm() != null && s.session() == shownSession ? s : null;
     }
 
     // Android 12 and older only: Android 13+ uses the callback registered in onCreate.
@@ -181,8 +190,8 @@ public class RingActivity extends Activity implements RingService.Listener {
     }
 
     private void handOff(int seconds) {
-        RingService s = RingService.current();
-        if (s == null || s.alarm() == null || s.handedOff()) return;
+        RingService s = ours();
+        if (s == null || s.handedOff()) return;
         if (web != null) callPage("pauseVideo()");
         if (s.handOff(seconds)) {
             finish();
@@ -250,8 +259,8 @@ public class RingActivity extends Activity implements RingService.Listener {
     @Override
     protected void onStart() {
         super.onStart();
-        RingService s = RingService.current();
-        if (s == null || s.alarm() == null) {
+        RingService s = ours();
+        if (s == null) {
             finish();
             return;
         }
@@ -265,10 +274,11 @@ public class RingActivity extends Activity implements RingService.Listener {
         super.onStop();
         handler.removeCallbacks(tick);
         if (isChangingConfigurations()) return;
-        RingService s = RingService.current();
+        RingService s = ours();
         // Still ringing (Stop and Snooze end the ring before the screen closes): whether the
         // screen went to the background or was closed some other way, the tone takes over.
-        if (s != null && s.alarm() != null) {
+        // Not when a second alarm replaced this one: its own screen is showing by now.
+        if (s != null) {
             // Left without stopping: the video stops (YouTube's rules: no play when not shown)
             // and the backup tone keeps ringing until Stop in the notification.
             if (web != null) callPage("pauseVideo()");
@@ -301,12 +311,12 @@ public class RingActivity extends Activity implements RingService.Listener {
         // Opened again (from the notification); a second alarm that replaced the first needs
         // its own video and label.
         RingService s = RingService.current();
-        if (s != null && s.alarm() != null && s.alarm() != shownAlarm) recreate();
+        if (s != null && s.alarm() != null && s.session() != shownSession) recreate();
     }
 
     private void tick() {
         clock.setText(DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date()));
-        RingService s = RingService.current();
+        RingService s = ours();
         if (web != null && s != null && !s.handedOff()) {
             int v = s.playerVolume();
             if (v != lastVolume) {
@@ -331,14 +341,14 @@ public class RingActivity extends Activity implements RingService.Listener {
     }
 
     private void onPlayerState(int state) {
-        RingService s = RingService.current();
+        RingService s = ours();
         if (s != null) s.onPlayerState(state);
         if (state == 1) status.setText(playingNote == 0 ? "" : getString(playingNote));
         else if (state == 3) status.setText(R.string.status_buffering);
     }
 
     private void onPlayerError(int code) {
-        RingService s = RingService.current();
+        RingService s = ours();
         if (s != null) s.onPlayerError(code);
         status.setText(getString(R.string.status_player_error, errorText(code)));
     }
@@ -364,6 +374,8 @@ public class RingActivity extends Activity implements RingService.Listener {
         @JavascriptInterface
         public void onReady(int unused) {
             Log.i(Scheduler.TAG, "player ready");
+            // The page set its first volume; the next tick sends the current one.
+            handler.post(() -> lastVolume = -1);
         }
 
         @JavascriptInterface
