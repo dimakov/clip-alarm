@@ -10,6 +10,14 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+## 3 — v0.3 (2026-12-12)
+
+`releases/clip-alarm-003-v0.3.apk`, SHA-256
+`bb34fd41f974d5316ae9ba4fbf937c6ea93e26220bb432c436fdf96a32c01545`.
+Minified with R8, signed with the local debug key. Checked on the Android 16
+emulator: the power button during *Test* turns the screen back on and the
+video plays on.
+
 - Fix: the power button no longer swaps the video for the backup tone. It
   turned the screen off, and with it the alarm screen; the video stopped
   (YouTube does not allow playing out of sight) and the tone took over.
