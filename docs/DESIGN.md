@@ -102,7 +102,9 @@ volume.
 - The player follows YouTube's rules for embeds: it is fully visible when it
   autoplays, and ads and player controls are left alone. If you leave the
   alarm screen without stopping the alarm, the video stops and the backup tone
-  plays until you stop it from the notification.
+  plays until you stop it from the notification. The power button does not
+  count as leaving: like Back, it does not end the alarm, and the screen
+  turns straight back on (a short screen wake lock), so the video goes on.
 
 **Premium in the in-app player.** YouTube skips ads in embedded players when
 the player can see a signed-in Premium session (YouTube cookies). The app has
