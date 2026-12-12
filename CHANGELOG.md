@@ -60,6 +60,9 @@ Changes not yet in a published APK are listed under *Unreleased*.
   wrong. The version line reads "Clip Alarm · Version …". Checked on the
   emulator in light and dark: the ring limit saved, *Fix* and the tone pill
   opening Android's screens.
+- The YouTube browser's *Use this video* and *Done* are full-width pills
+  like *Add alarm* (grey until a video is open), its hint uses the design's
+  type, and the loading bar is in the app's blue.
 
 ## 1 — v0.1 (2026-12-12)
 
