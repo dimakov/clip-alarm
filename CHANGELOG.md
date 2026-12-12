@@ -22,6 +22,8 @@ Changes not yet in a published APK are listed under *Unreleased*.
   pearl-gray page (#E3E5E6), silver cards (#D6DCE1), smoky-blue tonal layers
   and softer ink (#1E242B). Body text keeps at least 7:1 contrast on every
   layer. Dark mode is unchanged; the design keeps its colors.
+- *Delete alarm* sits centered under the editor's last card, with a trash-can
+  icon, as in the design.
 
 ## 5 — v0.5 (2026-12-12)
 

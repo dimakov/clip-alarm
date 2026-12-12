@@ -113,6 +113,7 @@ public class EditActivity extends Activity {
         Ui.icon(findViewById(R.id.browse), R.drawable.ic_smart_display, R.color.accent_red);
         Ui.icon(findViewById(R.id.paste_link), R.drawable.ic_link, 0);
         Ui.icon(findViewById(R.id.test), R.drawable.ic_play, 0);
+        Ui.icon(findViewById(R.id.delete), R.drawable.ic_delete, 0);
 
         findViewById(R.id.paste_link).setOnClickListener(v -> pasteLink());
         findViewById(R.id.browse).setOnClickListener(v ->

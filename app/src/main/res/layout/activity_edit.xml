@@ -425,6 +425,10 @@
                 style="@style/Button.Text.Error"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
                 android:text="@string/delete" />
         </LinearLayout>
     </ScrollView>
