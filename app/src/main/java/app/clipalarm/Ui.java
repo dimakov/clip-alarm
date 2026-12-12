@@ -24,11 +24,11 @@ final class Ui {
     /**
      * Puts an icon before a button's text, centered with it, in the text's color or in {@code
      * color} if not 0. A span in the text, so the button stays a plain Button; TalkBack reads
-     * the text alone.
+     * the text alone. Returns the icon, for a caller that re-tints it as the button changes.
      */
-    static void icon(Button button, int drawable, int color) {
+    static Drawable icon(Button button, int drawable, int color) {
         Drawable d = button.getContext().getDrawable(drawable);
-        if (d == null) return;
+        if (d == null) return null;
         d = d.mutate();
         int size = Math.round(button.getTextSize() * 9 / 7f); // 18dp beside 14sp text
         d.setBounds(0, 0, size, size);
@@ -38,6 +38,7 @@ final class Ui {
         s.setSpan(new CenteredIcon(d), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         button.setText(s);
         button.setContentDescription(text);
+        return d;
     }
 
     /**

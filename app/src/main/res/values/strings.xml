@@ -26,11 +26,17 @@
     <string name="warn_exact_alarms">Allow them so alarms ring on time.</string>
 
     <!-- YouTube inside the app, and sharing -->
-    <string name="title_browse">Choose a video</string>
+    <string name="title_browse">Browse YouTube</string>
     <string name="title_sign_in">YouTube account</string>
-    <string name="use_this_video">Use this video</string>
+    <string name="use_this_video">Use this clip</string>
     <string name="done">Done</string>
-    <string name="browse_hint">Open a video, then tap “Use this video”.</string>
+    <string name="browse_hint">Open a video, then tap “Use this clip”.</string>
+    <string name="browse_search_hint">Search YouTube clips or paste link</string>
+    <string name="browse_chips_description">Clip categories</string>
+    <string name="chip_all">All</string>
+    <string name="chip_piano">Piano</string>
+    <string name="chip_nature">Nature</string>
+    <string name="chip_lofi">Lo-Fi</string>
     <string name="sign_in_hint">If Google says this browser or app may not be secure, it refuses sign-in inside apps. Then choose “YouTube app” in your alarm: it plays with your Premium account there.</string>
     <string name="share_label">Clip Alarm</string>
     <string name="share_title">Wake up to this video</string>

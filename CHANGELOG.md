@@ -37,6 +37,14 @@ Changes not yet in a published APK are listed under *Unreleased*.
   pills, each shown only when it was before; the design's "10m" reads "10 min"
   as elsewhere in the app. Checked on the Android 16 emulator: tap, short
   slide, full slide, Snooze, and right to left.
+- Browse YouTube, as in the design: the screen is titled *Browse YouTube*,
+  and above the page are a search box (*Search YouTube clips or paste
+  link*: words open YouTube's results, a link opens its video at its start
+  time) and four chips. *All* is YouTube's home page; *Piano*, *Nature* and
+  *Lo-Fi* search for "gentle piano wake up music", "morning birds nature
+  sounds" and "lofi morning music". *Use this video* is now *Use this clip*,
+  with a check mark. The design's list of suggested clips is not built: it
+  needs the YouTube Data API and a key.
 
 ## 5 — v0.5 (2026-12-12)
 

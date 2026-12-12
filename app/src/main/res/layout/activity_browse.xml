@@ -7,6 +7,68 @@
 
     <include layout="@layout/header" />
 
+    <!-- Search or paste a link, and quick searches; not when signing in. -->
+    <LinearLayout
+        android:id="@+id/browse_tools"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="12dp">
+
+        <EditText
+            android:id="@+id/browse_search"
+            style="@style/Field"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/field_search"
+            android:drawableStart="@drawable/ic_search"
+            android:drawablePadding="12dp"
+            android:drawableTint="@color/on_surface_variant"
+            android:hint="@string/browse_search_hint"
+            android:imeOptions="actionSearch"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:maxLines="1" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:scrollbars="none">
+
+            <RadioGroup
+                android:id="@+id/browse_chips"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkedButton="@+id/chip_all"
+                android:contentDescription="@string/browse_chips_description"
+                android:orientation="horizontal">
+
+                <RadioButton
+                    android:id="@+id/chip_all"
+                    style="@style/FilterChip"
+                    android:text="@string/chip_all" />
+
+                <RadioButton
+                    android:id="@+id/chip_piano"
+                    style="@style/FilterChip"
+                    android:text="@string/chip_piano" />
+
+                <RadioButton
+                    android:id="@+id/chip_nature"
+                    style="@style/FilterChip"
+                    android:text="@string/chip_nature" />
+
+                <RadioButton
+                    android:id="@+id/chip_lofi"
+                    style="@style/FilterChip"
+                    android:text="@string/chip_lofi" />
+            </RadioGroup>
+        </HorizontalScrollView>
+    </LinearLayout>
+
     <TextView
         android:id="@+id/browse_hint"
         android:layout_width="match_parent"
