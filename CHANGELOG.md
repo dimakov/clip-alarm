@@ -10,6 +10,12 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- The second Stitch design is kept in [docs/stitch/](docs/stitch/) in place
+  of the first: a pearl-gray and slate-blue palette, Fraunces and Plus
+  Jakarta Sans type, and a *Repeat* summary in the editor. Three more color
+  takes on the alarm list (Warm Sage, Midnight, Sunlit Apricot) are kept
+  beside it, not used.
+
 ## 3 — v0.3 (2026-12-12)
 
 `releases/clip-alarm-003-v0.3.apk`, SHA-256

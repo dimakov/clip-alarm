@@ -13,176 +13,184 @@ Clip Alarm is a calm, warm Android 16 alarm clock that wakes users with a chosen
 
 ## Colors
 
-The palette shifts toward calm, serene morning blues (`#3A6287` primary and cool sky-tinted neutrals in light mode; deep midnight slate `#0C0E12` in dark mode) while preserving the warm brand orange (`#E76F51`) and terracotta-red accent (`#C0392B`). Warning cards keep a dedicated soft red-tinted surface (`#FDECEA` in light mode) so permission or clip-availability notices stand out gently.
+The palette adopts a cool, airy pearl-gray and misty lavender-blue direction built directly from the seven selected tones—**Pearl Gray** (`#E3E5E6`), **Silver** (`#D6DCE1`), **Smoky Blue** (`#C4CFDA`), **Pastel Blue** (`#B8CAE4`), **Lavender Gray** (`#A2B2CC`), **Cool Gray-Blue** (`#AEBBC8`), and **Light Cream-Gray** (`#D9DBD0`)—paired with deep slate-blue ink (`#161C20`) and a deep slate-blue primary (`#43536B`) for crisp readability, plus a deep misty slate dark mode (`#0E1418`). Warm brand orange (`#E76F51`), terracotta-red accent (`#C0392B`), and soft red-tinted warning cards (`#FDECEA` in light mode) remain preserved for brand recognition and gentle alerts.
 
-- **Primary Blue (`#3A6287` / `#ABD3FD`):** Anchors active controls, alarm toggles, and navigation highlights with a calm morning feel.
-- **Brand Orange (`#E76F51`):** Used for the Clip Alarm brand mark and subtle morning warmth.
-- **Accent Red (`#C0392B`):** Preserved for YouTube clip indicators and urgent action highlights.
-- **Warning Card (`#FDECEA`):** Soft red-tinted surface for battery optimization, Do Not Disturb, or offline YouTube clip notices.
+- **Pearl Gray & Silver (`#E3E5E6` / `#D6DCE1`):** Soft, neutral surface layers for calm, uncrowded alarm cards.
+- **Lavender Gray & Pastel Blue (`#A2B2CC` / `#B8CAE4`):** Tonal container fills for active toggles, chips, and highlights, anchored by deep slate-blue (`#43536B`) for primary buttons and active controls.
+- **Smoky Blue & Cool Gray-Blue (`#C4CFDA` / `#AEBBC8`):** Subtle borders, elevated containers, and cool secondary accents.
+- **Light Cream-Gray (`#D9DBD0`):** Soft neutral surface dim and tonal balance.
+- **Brand Orange (`#E76F51`) & Accent Red (`#C0392B`):** Preserved for the Clip Alarm brand mark, YouTube clip indicators, and urgent action highlights.
 
 ```yaml
 colors:
   brand-orange: "#E76F51"
   accent-red: "#C0392B"
+  pearl-gray: "#E3E5E6"
+  silver: "#D6DCE1"
+  smoky-blue: "#C4CFDA"
+  pastel-blue: "#B8CAE4"
+  lavender-gray: "#A2B2CC"
+  cool-gray-blue: "#AEBBC8"
+  light-cream-gray: "#D9DBD0"
   light:
-    primary: "#3A6287"
-    on-primary: "#F7F9FF"
-    primary-container: "#ABD3FD"
-    on-primary-container: "#1E486C"
-    secondary: "#306482"
-    on-secondary: "#F5F9FF"
-    secondary-container: "#C6E7FF"
-    on-secondary-container: "#205774"
-    tertiary: "#A43E24"
-    on-tertiary: "#FFF7F6"
-    tertiary-container: "#FF8162"
-    on-tertiary-container: "#520D00"
-    error: "#A83836"
-    on-error: "#FFF7F6"
-    error-container: "#FA746F"
-    on-error-container: "#6E0A12"
+    primary: "#43536B"
+    on-primary: "#FFFFFF"
+    primary-container: "#A2B2CC"
+    on-primary-container: "#182436"
+    secondary: "#4E6076"
+    on-secondary: "#FFFFFF"
+    secondary-container: "#B8CAE4"
+    on-secondary-container: "#1A283A"
+    tertiary: "#53606B"
+    on-tertiary: "#FFFFFF"
+    tertiary-container: "#AEBBC8"
+    on-tertiary-container: "#1E2933"
+    error: "#BA1A1A"
+    on-error: "#FFFFFF"
+    error-container: "#FFDAD5"
+    on-error-container: "#930009"
     success: "#2E6B45"
     on-success: "#FFFFFF"
     success-container: "#D8F3E1"
     on-success-container: "#18472A"
     warning-card: "#FDECEA"
     on-warning-card: "#8E130C"
-    background: "#F8F9FE"
-    on-background: "#2D333A"
-    surface: "#F8F9FE"
-    surface-dim: "#D5DAE3"
-    surface-bright: "#F8F9FE"
+    background: "#F4F6F8"
+    on-background: "#161C20"
+    surface: "#F4F6F8"
+    surface-dim: "#D9DBD0"
+    surface-bright: "#FFFFFF"
     surface-container-lowest: "#FFFFFF"
-    surface-container-low: "#F1F3FA"
-    surface-container: "#EBEEF5"
-    surface-container-high: "#E4E8F0"
-    surface-container-highest: "#DEE3EC"
-    on-surface: "#2D333A"
-    surface-variant: "#DEE3EC"
-    on-surface-variant: "#5A6067"
-    outline: "#767B83"
-    outline-variant: "#ADB2BB"
-    inverse-surface: "#0C0E12"
-    inverse-on-surface: "#E1E6EF"
-    inverse-primary: "#ABD3FD"
+    surface-container-low: "#E3E5E6"
+    surface-container: "#D6DCE1"
+    surface-container-high: "#C4CFDA"
+    surface-container-highest: "#B8CAE4"
+    on-surface: "#161C20"
+    surface-variant: "#D6DCE1"
+    on-surface-variant: "#444B54"
+    outline: "#6B7480"
+    outline-variant: "#C4CFDA"
+    inverse-surface: "#2B3135"
+    inverse-on-surface: "#ECF1F7"
+    inverse-primary: "#B8CAE4"
   dark:
-    primary: "#ACC9EA"
-    on-primary: "#25425D"
-    primary-container: "#385571"
-    on-primary-container: "#D0E5FF"
-    secondary: "#9BCDEF"
-    on-secondary: "#034561"
-    secondary-container: "#00405B"
-    on-secondary-container: "#94C5E7"
-    tertiary: "#FF987E"
-    on-tertiary: "#661300"
-    tertiary-container: "#FF8162"
-    on-tertiary-container: "#520D00"
-    error: "#FA746F"
-    on-error: "#490006"
-    error-container: "#871F21"
-    on-error-container: "#FF9993"
+    primary: "#B8CAE4"
+    on-primary: "#182436"
+    primary-container: "#38485E"
+    on-primary-container: "#D3E3FF"
+    secondary: "#A2B2CC"
+    on-secondary: "#1A283A"
+    secondary-container: "#394A60"
+    on-secondary-container: "#D2E4FF"
+    tertiary: "#AEBBC8"
+    on-tertiary: "#1E2933"
+    tertiary-container: "#3C4853"
+    on-tertiary-container: "#D7E4F2"
+    error: "#FFB4AB"
+    on-error: "#690004"
+    error-container: "#930009"
+    on-error-container: "#FFDAD5"
     success: "#86D4A1"
     on-success: "#0B381D"
     success-container: "#1C4D2E"
     on-success-container: "#C8F0D6"
     warning-card: "#3B1815"
     on-warning-card: "#FFDAD6"
-    background: "#0C0E12"
-    on-background: "#E1E6EF"
-    surface: "#0C0E12"
-    surface-dim: "#0C0E12"
-    surface-bright: "#272D33"
-    surface-container-lowest: "#080A0D"
-    surface-container-low: "#101418"
-    surface-container: "#161A1F"
-    surface-container-high: "#1B2026"
-    surface-container-highest: "#21262D"
-    on-surface: "#E1E6EF"
-    surface-variant: "#21262D"
-    on-surface-variant: "#A6ABB4"
-    outline: "#70767E"
-    outline-variant: "#434850"
-    inverse-surface: "#F8F9FE"
-    inverse-on-surface: "#2D333A"
-    inverse-primary: "#45617E"
+    background: "#0E1418"
+    on-background: "#DDE3E8"
+    surface: "#0E1418"
+    surface-dim: "#0E1418"
+    surface-bright: "#343A3E"
+    surface-container-lowest: "#090F12"
+    surface-container-low: "#161C20"
+    surface-container: "#1A2024"
+    surface-container-high: "#252B2F"
+    surface-container-highest: "#2F363A"
+    on-surface: "#DDE3E8"
+    surface-variant: "#2B323A"
+    on-surface-variant: "#AEBBC8"
+    outline: "#8E9197"
+    outline-variant: "#444B54"
+    inverse-surface: "#E3E5E6"
+    inverse-on-surface: "#161C20"
+    inverse-primary: "#43536B"
 ```
 
 ## Typography
 
-Large, readable typography ensures alarm times and video titles are effortless to scan even with sleepy eyes. **Noto Serif** brings warmth to top-level greetings and headers, **Noto Sans** delivers crisp legibility for alarm times, schedules, and YouTube clip titles, and **Source Code Pro** formats precise fade-in durations when needed.
+Large, readable typography ensures alarm times and video titles are effortless to scan even with sleepy eyes. **Fraunces** brings warm editorial character to headers and alarm clock numerals, **Plus Jakarta Sans** delivers crisp legibility for schedules and YouTube clip titles, and **Source Code Pro** formats precise fade-in durations when needed.
 
 ```yaml
 typography:
   display-lg:
-    fontFamily: "Noto Sans"
+    fontFamily: "Fraunces"
     fontSize: 44px
     fontWeight: 600
     lineHeight: 52px
     letterSpacing: -0.5px
   display-lg-mobile:
-    fontFamily: "Noto Sans"
+    fontFamily: "Fraunces"
     fontSize: 32px
     fontWeight: 600
     lineHeight: 38px
     letterSpacing: -0.25px
   headline-lg:
-    fontFamily: "Noto Serif"
+    fontFamily: "Fraunces"
     fontSize: 36px
     fontWeight: 600
     lineHeight: 44px
     letterSpacing: -0.25px
   headline-lg-mobile:
-    fontFamily: "Noto Serif"
+    fontFamily: "Fraunces"
     fontSize: 28px
     fontWeight: 600
     lineHeight: 34px
     letterSpacing: -0.25px
   headline-md:
-    fontFamily: "Noto Serif"
+    fontFamily: "Fraunces"
     fontSize: 24px
     fontWeight: 600
     lineHeight: 32px
     letterSpacing: 0px
   title-lg:
-    fontFamily: "Noto Sans"
+    fontFamily: "Plus Jakarta Sans"
     fontSize: 20px
     fontWeight: 600
     lineHeight: 28px
     letterSpacing: 0px
   title-md:
-    fontFamily: "Noto Sans"
+    fontFamily: "Plus Jakarta Sans"
     fontSize: 16px
     fontWeight: 600
     lineHeight: 24px
     letterSpacing: 0.1px
   body-lg:
-    fontFamily: "Noto Sans"
+    fontFamily: "Plus Jakarta Sans"
     fontSize: 16px
     fontWeight: 400
     lineHeight: 24px
     letterSpacing: 0.15px
   body-md:
-    fontFamily: "Noto Sans"
+    fontFamily: "Plus Jakarta Sans"
     fontSize: 14px
     fontWeight: 400
     lineHeight: 20px
     letterSpacing: 0.25px
   label-lg:
-    fontFamily: "Noto Sans"
+    fontFamily: "Plus Jakarta Sans"
     fontSize: 14px
     fontWeight: 600
     lineHeight: 20px
     letterSpacing: 0.1px
   label-md:
-    fontFamily: "Noto Sans"
+    fontFamily: "Plus Jakarta Sans"
     fontSize: 12px
     fontWeight: 500
     lineHeight: 16px
     letterSpacing: 0.4px
   label-sm:
-    fontFamily: "Noto Sans"
-    fontSize: 11px
+    fontFamily: "Plus Jakarta Sans"
+    fontSize: 12px
     fontWeight: 500
     lineHeight: 16px
     letterSpacing: 0.5px
