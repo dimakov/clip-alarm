@@ -10,6 +10,13 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+## 5 — v0.5 (2026-12-12)
+
+`releases/clip-alarm-005-v0.5.apk`, SHA-256
+`0b44d4976c895e81873225ab7858e3854cd1cd6ad34c81d70e2e58df42a22acd`.
+Minified with R8, signed with the local debug key. Checked on the Android 16
+emulator: typing 6 then 45 sets 6:45, and a drag up on the minute steps it.
+
 - The alarm time is typed or dragged in place, no longer in Android's time
   picker. A tap on the hour or the minute brings up the number keys with the
   number selected, so the next key replaces it; keys that would not make a
