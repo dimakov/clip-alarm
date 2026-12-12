@@ -162,18 +162,30 @@ are no ads.
 
 ## 6. Screens
 
-The look comes from a Google Stitch design: its design system and four
-mockups are in [stitch/](stitch/). The app uses the design's colors (light
-and dark, following the phone's setting), its type scale with Android's own
-serif and sans fonts, rounded cards and pill buttons. Every screen has its
-own header in place of an action bar.
+The look comes from a Google Stitch design: its design system and mockups
+are in [stitch/](stitch/). The app uses the design's colors (pearl gray and
+slate blue; a misty slate in dark mode, following the phone's setting), its
+type scale and fonts, rounded cards and pill buttons. Every screen has its
+own header in place of an action bar. Three more color takes on the alarm
+list (Warm Sage, Midnight, Sunlit Apricot) are kept beside the mockups and
+not used.
 
-- **Alarms**: a card per alarm (time in large tabular figures, days and
+The fonts are bundled: **Fraunces** for screen titles and alarm times,
+**Plus Jakarta Sans** for everything else. They are static cuts of the
+Google Fonts variable files, Latin letters only (about 190 KB in all), with
+their OFL licenses in the APK's `assets/licenses/`;
+[tools/fonts/build_fonts.py](../tools/fonts/build_fonts.py) rebuilds them
+the same, byte for byte. Text in other scripts uses the phone's fonts.
+
+- **Alarms**: a card per alarm (time in large Fraunces figures, days and
   label, switch, the video's thumbnail and title; an alarm that is off has
   an outline and muted text), the time until the next alarm, a red card for
   each setting the alarms need and lack, and a full-width *Add alarm*.
 - **Edit alarm**: cards for the time (hour and minute boxes with arrows; a
-  tap on a box opens Android's time picker) with days and label; the video
+  tap on a box opens Android's time picker), the *Repeat* line naming the
+  chosen days ("Once", "Mon–Fri", "Sat, Sun", "Every day"; three or more
+  days in a row as a range, here and in the list) over the day buttons, and
+  the label; the video
   with *Browse YouTube* and *Paste link*, and its start time; *Play in*
   (this app or the YouTube app); fade-in, start and top volume; snooze
   length and vibration. *Cancel*, *Test* and *Save* along the bottom,
@@ -193,7 +205,14 @@ open the system time picker (the mockup shows only the numbers); the app
 says "video", not "clip"; touch targets are at least 48dp; there is no
 light/dark toggle in the app, it follows the phone; the account card shows
 no name or email, which the app cannot see; a green check's button reads
-*Open*, not *Fix*.
+*Open*, not *Fix*; when a switch is on in light mode its track takes the
+primary color, since the mockup's white on lavender is hard to see.
+
+Where the fonts differ: Fraunces has no tabular figures, so times keep the
+font's own digit widths (the editor's time boxes are wide enough not to
+shift as the numbers change); the video's start time uses the phone's monospace font in place of
+Source Code Pro; Android's own dialogs (time picker, ring limit, sound
+picker) keep the phone's fonts.
 
 ## 7. Permissions
 

@@ -31,6 +31,8 @@ Changes not yet in a published APK are listed under *Unreleased*.
   *Repeat — Once*, *Mon–Fri*, *Sat, Sun*, *Every day*. Three or more days in
   a row now read as a range there, in the alarm list and in shared alarms,
   and a weekend stays together wherever the phone's week starts.
+- [docs/DESIGN.md](docs/DESIGN.md) describes the second design: its palette,
+  the bundled fonts, the Repeat line, and where the app differs.
 
 ## 3 — v0.3 (2026-12-12)
 
