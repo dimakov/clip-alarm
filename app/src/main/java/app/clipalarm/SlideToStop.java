@@ -1,0 +1,197 @@
+package app.clipalarm;
+
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.graphics.Rect;
+import android.os.Build;
+import android.util.AttributeSet;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import java.util.Collections;
+
+/**
+ * The alarm screen's Stop: a handle slid along a track. Slid at least {@link #STOP_AT} of the
+ * way and let go, it stops the alarm; let go sooner, it slides back. A tap only nudges it, so a
+ * hand that lands on the screen in the dark does not end the alarm. A click stops at once:
+ * that is how a screen reader, switch access or a keyboard uses it. Right to left, the handle
+ * starts at the right and slides leftward.
+ *
+ * <p>Its children, from activity_ring.xml: {@code slide_label}, {@code slide_chevrons} and,
+ * last so it is drawn over them, {@code slide_handle}.
+ */
+public class SlideToStop extends FrameLayout {
+    /** How much of the way the handle has to go to stop the alarm. */
+    private static final float STOP_AT = 0.7f;
+    private static final long SETTLE_MILLIS = 200;
+    private static final long NUDGE_MILLIS = 120;
+    private static final long FINISH_MILLIS = 100;
+
+    private final int touchSlop;
+    /** How far beside the handle a touch still takes hold of it. */
+    private final int grabMargin;
+    private final int nudgeDistance;
+    private View handle;
+    private View label;
+    private View chevrons;
+    /** The touch began on the handle, or close to it, so it may slide it. */
+    private boolean grabbed;
+    /** The touch has moved past the slop: a slide, not a tap. */
+    private boolean sliding;
+    /** Far enough that letting go stops the alarm (felt as a tick when it is reached). */
+    private boolean armed;
+    private boolean finished;
+    private float downX;
+    private float downOffset;
+
+    public SlideToStop(Context context, AttributeSet attrs) {
+        super(context, attrs);
+        touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        float density = getResources().getDisplayMetrics().density;
+        grabMargin = Math.round(16 * density);
+        nudgeDistance = Math.round(24 * density);
+    }
+
+    @Override
+    protected void onFinishInflate() {
+        super.onFinishInflate();
+        handle = findViewById(R.id.slide_handle);
+        label = findViewById(R.id.slide_label);
+        chevrons = findViewById(R.id.slide_chevrons);
+        handle.animate().setUpdateListener(animation -> fade());
+    }
+
+    @Override
+    public CharSequence getAccessibilityClassName() {
+        return Button.class.getName();
+    }
+
+    @Override
+    protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+        super.onSizeChanged(width, height, oldWidth, oldHeight);
+        // The track runs close to the screen's edges: the back gesture must not take the slide.
+        setSystemGestureExclusionRects(Collections.singletonList(new Rect(0, 0, width, height)));
+        if (!finished) {
+            handle.animate().cancel();
+            moveTo(0);
+        }
+    }
+
+    @Override
+    public boolean performClick() {
+        // Reached by a finished slide, and straight away by screen readers and keyboards.
+        return super.performClick();
+    }
+
+    @SuppressLint("ClickableViewAccessibility") // a finished slide calls performClick
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        if (finished || !isEnabled()) return true;
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                handle.animate().cancel();
+                grabbed = onHandle(event.getX());
+                sliding = false;
+                armed = false;
+                downX = event.getX();
+                downOffset = offset();
+                handle.setPressed(grabbed);
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                follow(event);
+                return true;
+            case MotionEvent.ACTION_UP:
+                follow(event);
+                handle.setPressed(false);
+                if (!sliding) {
+                    nudge();
+                } else if (offset() >= range() * STOP_AT) {
+                    finish();
+                } else {
+                    settle();
+                }
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                handle.setPressed(false);
+                settle();
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    /** Moves the handle with a finger that took hold of it. */
+    private void follow(MotionEvent event) {
+        if (!grabbed) return;
+        float moved = (event.getX() - downX) * direction();
+        if (!sliding && Math.abs(moved) > touchSlop) {
+            sliding = true;
+            getParent().requestDisallowInterceptTouchEvent(true);
+        }
+        if (!sliding) return;
+        float range = range();
+        moveTo(Math.max(0, Math.min(range, downOffset + moved)));
+        boolean far = offset() >= range * STOP_AT;
+        if (far && !armed) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        armed = far;
+    }
+
+    /** How far the handle can go: to the other end of the track. */
+    private float range() {
+        MarginLayoutParams p = (MarginLayoutParams) handle.getLayoutParams();
+        return Math.max(0, getWidth() - getPaddingLeft() - getPaddingRight()
+                - p.leftMargin - p.rightMargin - handle.getWidth());
+    }
+
+    /** 1 when the handle slides rightward, -1 right to left. */
+    private int direction() {
+        return getLayoutDirection() == LAYOUT_DIRECTION_RTL ? -1 : 1;
+    }
+
+    /** How far along the track the handle is, from 0 to {@link #range()}. */
+    private float offset() {
+        return handle.getTranslationX() * direction();
+    }
+
+    private void moveTo(float distance) {
+        handle.setTranslationX(distance * direction());
+        fade();
+    }
+
+    /** The words fade as the handle passes over them. */
+    private void fade() {
+        float range = range();
+        float alpha = range == 0 ? 1 : Math.max(0, 1 - 1.5f * offset() / range);
+        label.setAlpha(alpha);
+        chevrons.setAlpha(alpha);
+    }
+
+    private boolean onHandle(float x) {
+        float shift = handle.getTranslationX();
+        return x >= handle.getLeft() + shift - grabMargin && x <= handle.getRight() + shift + grabMargin;
+    }
+
+    /** Let go too soon: the handle slides back. */
+    private void settle() {
+        handle.animate().translationX(0).setDuration(SETTLE_MILLIS);
+    }
+
+    /** A tap: the handle starts along the track and comes back, to show that it slides. */
+    private void nudge() {
+        handle.animate().translationX(nudgeDistance * direction()).setDuration(NUDGE_MILLIS)
+                .withEndAction(this::settle);
+    }
+
+    /** Far enough: the handle goes the rest of the way, and the alarm stops. */
+    private void finish() {
+        finished = true;
+        performHapticFeedback(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                ? HapticFeedbackConstants.CONFIRM
+                : HapticFeedbackConstants.VIRTUAL_KEY);
+        handle.animate().translationX(range() * direction()).setDuration(FINISH_MILLIS)
+                .withEndAction(this::performClick);
+    }
+}

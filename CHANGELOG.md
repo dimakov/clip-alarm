@@ -27,6 +27,16 @@ Changes not yet in a published APK are listed under *Unreleased*.
 - Settings, as in the design: the ring limit shows as a tonal pill with an
   up-and-down mark, and a check that is fine shows a check mark in place of
   its *Open* button. A missing one still has *Fix*.
+- The alarm screen stops with a slide, as in the design: a red handle on a
+  dark track, *Slide to stop*, and three chevrons. Slid at least 70% of the
+  way and let go, it stops the alarm (with a tick when that point is reached);
+  let go sooner, it slides back. A tap only nudges the handle, so a hand that
+  lands on the screen in the dark cannot end the alarm. Screen readers see a
+  *Stop alarm* button that stops at once. Right to left, it slides leftward.
+  Under it, *Snooze · 10 min* and *YouTube* (Continue in YouTube) are two
+  pills, each shown only when it was before; the design's "10m" reads "10 min"
+  as elsewhere in the app. Checked on the Android 16 emulator: tap, short
+  slide, full slide, Snooze, and right to left.
 
 ## 5 — v0.5 (2026-12-12)
 

@@ -84,6 +84,11 @@
     <!-- Ringing -->
     <string name="ringing_title">Alarm</string>
     <string name="stop">Stop</string>
+    <string name="slide_to_stop">Slide to stop</string>
+    <string name="stop_alarm">Stop alarm</string>
+    <string name="snooze_for">Snooze · %1$d min</string>
+    <string name="snooze_for_description">Snooze for %1$d min</string>
+    <string name="youtube">YouTube</string>
     <string name="snoozed_title">Snoozed until %1$s</string>
     <string name="cancel_snooze">Cancel snooze</string>
     <string name="continue_in_youtube">Continue in YouTube</string>

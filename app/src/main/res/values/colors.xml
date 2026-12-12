@@ -41,6 +41,10 @@
     <color name="ring_button">#252B2F</color>
     <color name="ring_button_low">#1A2024</color>
     <color name="ring_on_stop">#FFFFFF</color>
+    <color name="ring_primary">#B8CAE4</color>
+    <color name="ring_outline">#444B54</color>
+    <!-- brand_orange at half strength: the ring around the slide-to-stop handle. -->
+    <color name="ring_handle_ring">#80E76F51</color>
     <!-- The selected number in a time box being typed in: a shade darker than the box, so the
          number stays as readable as it was. -->
     <color name="time_selection">#4D43536B</color>

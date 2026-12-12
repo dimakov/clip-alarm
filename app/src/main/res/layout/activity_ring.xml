@@ -76,45 +76,97 @@
         android:textAppearance="@style/Text.BodyMd"
         android:textColor="@color/ring_on_surface_variant" />
 
-    <Button
-        android:id="@+id/ring_youtube"
+    <!-- Stop: slid, not tapped (SlideToStop). A click, from a screen reader or a keyboard,
+         stops at once. -->
+    <app.clipalarm.SlideToStop
+        android:id="@+id/ring_stop"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/ring_continue"
-        android:minHeight="56dp"
-        android:text="@string/continue_in_youtube"
-        android:textColor="@color/ring_on_surface"
-        android:visibility="gone" />
+        android:layout_marginTop="16dp"
+        android:background="@drawable/ring_track"
+        android:clickable="true"
+        android:contentDescription="@string/stop_alarm"
+        android:focusable="true"
+        android:minHeight="72dp">
 
+        <TextView
+            android:id="@+id/slide_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="72dp"
+            android:layout_marginEnd="72dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:letterSpacing="0.025"
+            android:maxLines="1"
+            android:text="@string/slide_to_stop"
+            android:textAppearance="@style/Text.TitleMd"
+            android:textColor="@color/ring_on_surface" />
+
+        <ImageView
+            android:id="@+id/slide_chevrons"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginEnd="16dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_chevrons"
+            android:tint="@color/ring_on_surface_variant" />
+
+        <ImageView
+            android:id="@+id/slide_handle"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:layout_gravity="start|center_vertical"
+            android:layout_margin="4dp"
+            android:background="@drawable/ring_handle"
+            android:importantForAccessibility="no"
+            android:scaleType="center"
+            android:src="@drawable/ic_alarm_off"
+            android:tint="@color/ring_on_stop" />
+    </app.clipalarm.SlideToStop>
+
+    <!-- Snooze and Continue in YouTube, each shown only when it applies (RingActivity). -->
     <LinearLayout
+        android:id="@+id/ring_actions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:baselineAligned="false"
+        android:divider="@drawable/gap_8"
         android:orientation="horizontal"
+        android:showDividers="middle"
         tools:ignore="ButtonStyle">
-
-        <Button
-            android:id="@+id/ring_stop"
-            android:layout_width="0dp"
-            android:layout_height="88dp"
-            android:layout_weight="1"
-            android:background="@drawable/ring_stop"
-            android:text="@string/stop"
-            android:textAppearance="@style/Text.TitleLg"
-            android:textColor="@color/ring_on_stop" />
 
         <Button
             android:id="@+id/ring_snooze"
             android:layout_width="0dp"
-            android:layout_height="88dp"
-            android:layout_marginStart="16dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/ring_snooze"
+            android:fontFeatureSettings="tnum"
+            android:minHeight="52dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
             android:text="@string/snooze"
-            android:textAppearance="@style/Text.TitleLg"
+            android:textAppearance="@style/Text.LabelLg"
             android:textColor="@color/ring_on_surface" />
+
+        <Button
+            android:id="@+id/ring_youtube"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/ring_continue"
+            android:minHeight="52dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:text="@string/youtube"
+            android:textAppearance="@style/Text.LabelLg"
+            android:textColor="@color/ring_on_surface"
+            android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>
 </FrameLayout>

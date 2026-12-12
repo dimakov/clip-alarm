@@ -24,6 +24,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.window.OnBackInvokedDispatcher;
@@ -36,8 +37,8 @@ import java.util.Date;
 
 /**
  * The alarm screen, over the lock screen: the time, the label, the video playing in YouTube's
- * IFrame player, and Stop and Snooze. The ramp is applied to the player's own volume; the
- * service plays the backup tone whenever the video is not playing.
+ * IFrame player, slide to stop ({@link SlideToStop}) and Snooze. The ramp is applied to the
+ * player's own volume; the service plays the backup tone whenever the video is not playing.
  */
 public class RingActivity extends Activity implements RingService.Listener {
     /** The page's address: YouTube sees it as the embedding site (Referer and origin). */
@@ -96,8 +97,13 @@ public class RingActivity extends Activity implements RingService.Listener {
         title.setText(alarm.videoTitle);
         title.setVisibility(alarm.videoTitle.isEmpty() ? View.GONE : View.VISIBLE);
 
-        Ui.icon(findViewById(R.id.ring_youtube), R.drawable.ic_smart_display, R.color.accent_red);
-        View snooze = findViewById(R.id.ring_snooze);
+        Button youtube = findViewById(R.id.ring_youtube);
+        Ui.icon(youtube, R.drawable.ic_smart_display, R.color.accent_red);
+        youtube.setContentDescription(getString(R.string.continue_in_youtube));
+        Button snooze = findViewById(R.id.ring_snooze);
+        snooze.setText(getString(R.string.snooze_for, alarm.snoozeMinutes));
+        Ui.icon(snooze, R.drawable.ic_snooze, R.color.ring_primary);
+        snooze.setContentDescription(getString(R.string.snooze_for_description, alarm.snoozeMinutes));
         snooze.setVisibility(alarm.snoozeMinutes > 0 ? View.VISIBLE : View.GONE);
         snooze.setOnClickListener(v -> {
             RingService s = ours();
@@ -119,6 +125,9 @@ public class RingActivity extends Activity implements RingService.Listener {
         } else {
             startPlayer(alarm);
         }
+        // Neither Snooze nor Continue in YouTube: no empty row under the slider.
+        findViewById(R.id.ring_actions).setVisibility(snooze.getVisibility() == View.VISIBLE
+                || youtube.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE);
         service.setListener(this);
 
         // Back does not dismiss an alarm: Stop or Snooze does.
