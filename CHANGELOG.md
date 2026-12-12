@@ -65,4 +65,11 @@ Changes not yet in a published APK are listed under *Unreleased*.
   video started, started when the alarm screen was left, and played within
   a second with the network off; snooze rang again a minute later; Stop
   (screen or notification) put the media volume back.
+- Settings (menu on the alarm list). *YouTube account*: shows whether the app
+  holds YouTube sign-in cookies (names only are read), *Sign in* opens
+  Google's sign-in for YouTube in the in-app browser, with a note on what to
+  do if Google refuses sign-in inside apps, and *Sign out* deletes the
+  app's cookies. *Stop ringing after* (1–60 min), the *Backup tone* (the
+  phone's sound picker), checks with links for notifications, full-screen
+  alarms, exact alarms and battery restrictions, and the version.
 
