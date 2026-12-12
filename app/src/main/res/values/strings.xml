@@ -86,6 +86,9 @@
     <string name="error_no_embed">The video\'s owner does not allow playing it in other apps. Choose another, or play it in the YouTube app.</string>
     <string name="error_code">The video cannot play (error %1$d).</string>
     <string name="test">Test</string>
+    <string name="status_in_youtube">Playing in the YouTube app.</string>
+    <string name="status_unlock_for_youtube">Unlock the phone to continue in the YouTube app (your account there, no ads with Premium).</string>
+    <string name="status_no_youtube_app">The YouTube app is not installed or did not open: playing here.</string>
 
     <!-- Edit alarm -->
     <string name="title_new_alarm">New alarm</string>

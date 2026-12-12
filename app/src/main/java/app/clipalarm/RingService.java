@@ -81,6 +81,10 @@ public class RingService extends Service {
     private Vibrator vibrator;
     private PowerManager.WakeLock wakeLock;
     private int savedMusicVolume = -1;
+    /** The video went to the YouTube app: the ramp moves to the phone's media volume. */
+    private boolean handedOff;
+    private int lastStreamIndex = -1;
+    private final Runnable externalCheck = this::checkExternal;
 
     /** Rings the stored alarm {@code id} now. Called from the alarm broadcast. */
     static void ring(Context context, int id) {
@@ -152,6 +156,8 @@ public class RingService extends Service {
         screenShown = false;
         videoPlaying = false;
         videoEverPlayed = false;
+        handedOff = false;
+        lastStreamIndex = -1;
         Log.i(Scheduler.TAG, "ringing alarm " + alarm.id + (test ? " (test)" : ""));
 
         int limitMinutes = AlarmStore.ringLimitMinutes(this);
@@ -218,7 +224,7 @@ public class RingService extends Service {
     void onScreenShown() {
         screenShown = true;
         handler.removeCallbacks(screenCheck);
-        if (canPlayVideo() && !videoPlaying) {
+        if (canPlayVideo() && !videoPlaying && !handedOff) {
             handler.removeCallbacks(videoCheck);
             handler.postDelayed(videoCheck, videoEverPlayed ? STALL_TIMEOUT_MILLIS : VIDEO_START_TIMEOUT_MILLIS);
         }
@@ -227,6 +233,7 @@ public class RingService extends Service {
     /** The alarm screen went to the background without stopping the alarm: its video stops, the tone plays. */
     void onScreenHidden() {
         screenShown = false;
+        if (handedOff) return; // the YouTube app plays; the alarm screen is meant to go
         videoPlaying = false;
         handler.removeCallbacks(videoCheck);
         handler.removeCallbacks(stallCheck);
@@ -254,6 +261,87 @@ public class RingService extends Service {
         handler.removeCallbacks(videoCheck);
         handler.removeCallbacks(stallCheck);
         startTone("player error " + code);
+    }
+
+    // --- The YouTube app ----------------------------------------------------------------------
+
+    static final String YOUTUBE_PACKAGE = "com.google.android.youtube";
+
+    boolean handedOff() {
+        return handedOff;
+    }
+
+    /**
+     * Moves the video to the YouTube app at {@code positionSeconds}: it plays there with the
+     * account signed in to that app (Premium: no ads). The ramp goes on through the phone's
+     * media volume. Must be called while the alarm screen is on top and the phone unlocked, so
+     * Android lets the app start the YouTube app. False when the YouTube app is missing.
+     */
+    boolean handOff(int positionSeconds) {
+        if (alarm == null || !alarm.hasVideo()) return false;
+        Intent watch = new Intent(Intent.ACTION_VIEW,
+                        android.net.Uri.parse(VideoLink.watchUrl(alarm.videoId, Math.max(0, positionSeconds))))
+                .setPackage(YOUTUBE_PACKAGE)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (watch.resolveActivity(getPackageManager()) == null) return false;
+        Log.i(Scheduler.TAG, "handing the video to the YouTube app at " + positionSeconds + " s");
+        handedOff = true;
+        videoPlaying = false;
+        handler.removeCallbacks(screenCheck);
+        handler.removeCallbacks(videoCheck);
+        handler.removeCallbacks(stallCheck);
+        stopTone();
+        applyStreamRamp();
+        try {
+            startActivity(watch);
+        } catch (RuntimeException e) {
+            Log.w(Scheduler.TAG, "YouTube app did not start", e);
+            handedOff = false;
+            return false;
+        }
+        handler.postDelayed(externalCheck, VIDEO_START_TIMEOUT_MILLIS);
+        return true;
+    }
+
+    static boolean youTubeInstalled(Context context) {
+        try {
+            context.getPackageManager().getPackageInfo(YOUTUBE_PACKAGE, 0);
+            return true;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    /** After the handoff: is anything playing media? If not (no network there, paused), the tone. */
+    private void checkExternal() {
+        if (alarm == null || !handedOff) return;
+        if (audio.isMusicActive()) {
+            stopTone();
+        } else {
+            startTone("nothing playing after the handoff");
+        }
+        handler.postDelayed(externalCheck, STALL_TIMEOUT_MILLIS);
+    }
+
+    /** The ramp on the phone's media volume, step by step (the YouTube app's own volume is out of reach). */
+    private void applyStreamRamp() {
+        int index = VolumeRamp.streamIndex(ramp.level(elapsed()), audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+        if (index != lastStreamIndex) {
+            lastStreamIndex = index;
+            setMusicVolume(index);
+        }
+    }
+
+    /** Takes the audio focus for good, which makes the YouTube app pause and stay paused. */
+    private void pauseYouTube() {
+        AudioFocusRequest grab = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build())
+                .build();
+        audio.requestAudioFocus(grab);
+        audio.abandonAudioFocusRequest(grab);
     }
 
     // --- Stop and snooze ------------------------------------------------------------------
@@ -300,6 +388,8 @@ public class RingService extends Service {
     private void endRinging() {
         handler.removeCallbacksAndMessages(null);
         stopTone();
+        if (handedOff) pauseYouTube();
+        handedOff = false;
         vibrator.cancel();
         restoreMusicVolume();
         if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
@@ -332,6 +422,7 @@ public class RingService extends Service {
 
     private void tick() {
         if (tone != null) tone.setGain(ramp.gain(elapsed()));
+        if (handedOff) applyStreamRamp();
         handler.postDelayed(tick, TICK_MILLIS);
     }
 

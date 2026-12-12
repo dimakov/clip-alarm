@@ -2,6 +2,11 @@ package app.clipalarm;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.KeyguardManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.media.AudioManager;
 import android.os.Build;
@@ -46,6 +51,15 @@ public class RingActivity extends Activity implements RingService.Listener {
     private TextView status;
     private int lastVolume = -1;
     private Alarm shownAlarm;
+    private boolean unlockRegistered;
+    /** What the status line says while the video plays (why it plays here, say), or 0. */
+    private int playingNote;
+    private final BroadcastReceiver unlockReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            handOffAtPosition();
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -85,10 +99,14 @@ public class RingActivity extends Activity implements RingService.Listener {
             finish();
         });
 
-        if (service.canPlayVideo()) {
-            startPlayer(alarm);
-        } else {
+        if (service.handedOff()) {
+            status.setText(R.string.status_in_youtube);
+        } else if (!service.canPlayVideo()) {
             status.setText(alarm.hasVideo() ? R.string.status_locked_since_boot : R.string.status_no_video);
+        } else if (alarm.player == Alarm.PLAY_YOUTUBE_APP) {
+            startYouTubeMode(alarm);
+        } else {
+            startPlayer(alarm);
         }
         service.setListener(this);
 
@@ -107,6 +125,75 @@ public class RingActivity extends Activity implements RingService.Listener {
             return true;
         }
         return super.onKeyDown(keyCode, event);
+    }
+
+    /**
+     * "Play in: YouTube app". Unlocked: straight to the YouTube app. Locked: the video plays here
+     * meanwhile, and moves to the YouTube app, at the same moment of the video, as soon as the
+     * phone is unlocked (or with *Continue in YouTube*).
+     */
+    private void startYouTubeMode(Alarm alarm) {
+        if (!RingService.youTubeInstalled(this)) {
+            startPlayer(alarm);
+            note(R.string.status_no_youtube_app);
+            return;
+        }
+        KeyguardManager keyguard = getSystemService(KeyguardManager.class);
+        if (!keyguard.isKeyguardLocked()) {
+            handOff(alarm.startSeconds);
+            return;
+        }
+        startPlayer(alarm);
+        note(R.string.status_unlock_for_youtube);
+        View button = findViewById(R.id.ring_youtube);
+        button.setVisibility(View.VISIBLE);
+        button.setOnClickListener(v -> keyguard.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
+            @Override
+            public void onDismissSucceeded() {
+                handOffAtPosition();
+            }
+        }));
+        IntentFilter unlocked = new IntentFilter(Intent.ACTION_USER_PRESENT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(unlockReceiver, unlocked, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(unlockReceiver, unlocked);
+        }
+        unlockRegistered = true;
+    }
+
+    /** Hands off at the moment the in-app player has reached. */
+    private void handOffAtPosition() {
+        if (web == null) {
+            handOff(shownAlarm.startSeconds);
+            return;
+        }
+        web.evaluateJavascript("typeof position === 'function' ? position() : -1", value -> {
+            int seconds = shownAlarm.startSeconds;
+            try {
+                double at = Double.parseDouble(value);
+                if (at >= 0) seconds = (int) at;
+            } catch (NumberFormatException ignored) {
+                // Keep the start time.
+            }
+            handOff(seconds);
+        });
+    }
+
+    private void handOff(int seconds) {
+        RingService s = RingService.current();
+        if (s == null || s.alarm() == null || s.handedOff()) return;
+        if (web != null) callPage("pauseVideo()");
+        if (s.handOff(seconds)) {
+            finish();
+        } else {
+            note(R.string.status_no_youtube_app);
+            if (web == null) {
+                startPlayer(s.alarm());
+            } else {
+                callPage("playVideo()");
+            }
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -192,6 +279,8 @@ public class RingActivity extends Activity implements RingService.Listener {
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        if (unlockRegistered) unregisterReceiver(unlockReceiver);
+        unlockRegistered = false;
         RingService s = RingService.current();
         if (s != null) s.clearListener(this);
         if (web != null) {
@@ -207,7 +296,7 @@ public class RingActivity extends Activity implements RingService.Listener {
     }
 
     @Override
-    protected void onNewIntent(android.content.Intent intent) {
+    protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         // Opened again (from the notification); a second alarm that replaced the first needs
         // its own video and label.
@@ -218,7 +307,7 @@ public class RingActivity extends Activity implements RingService.Listener {
     private void tick() {
         clock.setText(DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date()));
         RingService s = RingService.current();
-        if (web != null && s != null) {
+        if (web != null && s != null && !s.handedOff()) {
             int v = s.playerVolume();
             if (v != lastVolume) {
                 if (v / 10 != lastVolume / 10) Log.i(Scheduler.TAG, "player volume " + v);
@@ -227,6 +316,12 @@ public class RingActivity extends Activity implements RingService.Listener {
             }
         }
         handler.postDelayed(tick, TICK_MILLIS);
+    }
+
+    /** Shows {@code text} now and keeps it while the video plays. */
+    private void note(int text) {
+        playingNote = text;
+        status.setText(text);
     }
 
     /** Calls a function of the player page, once the page has defined it. */
@@ -238,7 +333,7 @@ public class RingActivity extends Activity implements RingService.Listener {
     private void onPlayerState(int state) {
         RingService s = RingService.current();
         if (s != null) s.onPlayerState(state);
-        if (state == 1) status.setText("");
+        if (state == 1) status.setText(playingNote == 0 ? "" : getString(playingNote));
         else if (state == 3) status.setText(R.string.status_buffering);
     }
 

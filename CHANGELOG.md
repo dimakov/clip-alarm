@@ -72,4 +72,15 @@ Changes not yet in a published APK are listed under *Unreleased*.
   app's cookies. *Stop ringing after* (1–60 min), the *Backup tone* (the
   phone's sound picker), checks with links for notifications, full-screen
   alarms, exact alarms and battery restrictions, and the version.
+- *Play in: YouTube app*. The video plays in the official YouTube app, with
+  the account signed in there (Premium: no ads). With the phone unlocked it
+  opens straight away; locked, the video plays on the alarm screen and moves
+  to the YouTube app at the same moment of the video once the phone is
+  unlocked, or with *Continue in YouTube*. The ramp then runs on the phone's
+  media volume, step by step. If nothing plays 40 s after the handoff (or
+  for 20 s later), the backup tone starts. Stop and Snooze take the audio
+  focus, which pauses YouTube, and put the media volume back. Without the
+  YouTube app the video plays in Clip Alarm, and the alarm screen says so.
+  Settings: the ring limit stopped a test ring after exactly 1 minute, and
+  the video starts again from its start time when it ends.
 
