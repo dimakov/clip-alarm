@@ -13,12 +13,10 @@ Clip Alarm is a calm, warm Android 16 alarm clock that wakes users with a chosen
 
 ## Colors
 
-The palette adopts a cool, airy pearl-gray and misty lavender-blue direction built directly from the seven selected tones—**Pearl Gray** (`#E3E5E6`), **Silver** (`#D6DCE1`), **Smoky Blue** (`#C4CFDA`), **Pastel Blue** (`#B8CAE4`), **Lavender Gray** (`#A2B2CC`), **Cool Gray-Blue** (`#AEBBC8`), and **Light Cream-Gray** (`#D9DBD0`)—paired with deep slate-blue ink (`#161C20`) and a deep slate-blue primary (`#43536B`) for crisp readability, plus a deep misty slate dark mode (`#0E1418`). Warm brand orange (`#E76F51`), terracotta-red accent (`#C0392B`), and soft red-tinted warning cards (`#FDECEA` in light mode) remain preserved for brand recognition and gentle alerts.
+The palette pairs a **cool pearl-gray and silver surface hierarchy** (`#E3E5E6` surface and `#D6DCE1` / `#C4CFDA` silver and smoky-blue tonal layers) with crisp deep slate-blue primary controls (`#43536B`), cool lavender-blue containers (`#A2B2CC` / `#B8CAE4`), and deep ink (`#1E242B`) for effortless legibility, plus a deep misty slate dark mode (`#0E1418`). Warm brand orange (`#E76F51`), terracotta-red accent (`#C0392B`), and soft red-tinted warning cards (`#FDECEA` in light mode) remain preserved for brand recognition and gentle alerts.
 
-- **Pearl Gray & Silver (`#E3E5E6` / `#D6DCE1`):** Soft, neutral surface layers for calm, uncrowded alarm cards.
-- **Lavender Gray & Pastel Blue (`#A2B2CC` / `#B8CAE4`):** Tonal container fills for active toggles, chips, and highlights, anchored by deep slate-blue (`#43536B`) for primary buttons and active controls.
-- **Smoky Blue & Cool Gray-Blue (`#C4CFDA` / `#AEBBC8`):** Subtle borders, elevated containers, and cool secondary accents.
-- **Light Cream-Gray (`#D9DBD0`):** Soft neutral surface dim and tonal balance.
+- **Pearl Gray & Silver (`#E3E5E6` / `#D6DCE1` / `#C4CFDA`):** Calm, airy light background and card layers that keep the interface crisp and restful.
+- **Slate Blue & Lavender-Blue (`#43536B` / `#A2B2CC` / `#B8CAE4`):** Crisp primary buttons, active toggles, and tonal highlights that harmonize with the cool surface palette.
 - **Brand Orange (`#E76F51`) & Accent Red (`#C0392B`):** Preserved for the Clip Alarm brand mark, YouTube clip indicators, and urgent action highlights.
 
 ```yaml
@@ -55,20 +53,20 @@ colors:
     on-success-container: "#18472A"
     warning-card: "#FDECEA"
     on-warning-card: "#8E130C"
-    background: "#F4F6F8"
-    on-background: "#161C20"
-    surface: "#F4F6F8"
-    surface-dim: "#D9DBD0"
+    background: "#E3E5E6"
+    on-background: "#1E242B"
+    surface: "#E3E5E6"
+    surface-dim: "#D6DCE1"
     surface-bright: "#FFFFFF"
     surface-container-lowest: "#FFFFFF"
-    surface-container-low: "#E3E5E6"
-    surface-container: "#D6DCE1"
-    surface-container-high: "#C4CFDA"
-    surface-container-highest: "#B8CAE4"
-    on-surface: "#161C20"
-    surface-variant: "#D6DCE1"
-    on-surface-variant: "#444B54"
-    outline: "#6B7480"
+    surface-container-low: "#D6DCE1"
+    surface-container: "#C4CFDA"
+    surface-container-high: "#B8CAE4"
+    surface-container-highest: "#AEBBC8"
+    on-surface: "#1E242B"
+    surface-variant: "#C4CFDA"
+    on-surface-variant: "#444D57"
+    outline: "#66707D"
     outline-variant: "#C4CFDA"
     inverse-surface: "#2B3135"
     inverse-on-surface: "#ECF1F7"

@@ -3,7 +3,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Clip Alarm — Ringing</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+  <script id="tailwind-config" data-stitch-original-src="4c3e52ed525fa3c7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
 globalThis.tailwind.config = {
   darkMode: 'class',
@@ -41,20 +41,20 @@ globalThis.tailwind.config = {
         'light-on-success-container': '#18472A',
         'light-warning-card': '#FDECEA',
         'light-on-warning-card': '#8E130C',
-        'light-background': '#F4F6F8',
-        'light-on-background': '#161C20',
-        'light-surface': '#F4F6F8',
-        'light-surface-dim': '#D9DBD0',
+        'light-background': '#E3E5E6',
+        'light-on-background': '#1E242B',
+        'light-surface': '#E3E5E6',
+        'light-surface-dim': '#D6DCE1',
         'light-surface-bright': '#FFFFFF',
         'light-surface-container-lowest': '#FFFFFF',
-        'light-surface-container-low': '#E3E5E6',
-        'light-surface-container': '#D6DCE1',
-        'light-surface-container-high': '#C4CFDA',
-        'light-surface-container-highest': '#B8CAE4',
-        'light-on-surface': '#161C20',
-        'light-surface-variant': '#D6DCE1',
-        'light-on-surface-variant': '#444B54',
-        'light-outline': '#6B7480',
+        'light-surface-container-low': '#D6DCE1',
+        'light-surface-container': '#C4CFDA',
+        'light-surface-container-high': '#B8CAE4',
+        'light-surface-container-highest': '#AEBBC8',
+        'light-on-surface': '#1E242B',
+        'light-surface-variant': '#C4CFDA',
+        'light-on-surface-variant': '#444D57',
+        'light-outline': '#66707D',
         'light-outline-variant': '#C4CFDA',
         'light-inverse-surface': '#2B3135',
         'light-inverse-on-surface': '#ECF1F7',
@@ -172,7 +172,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   </style>
 </head>
 <body class="bg-light-surface dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-body antialiased">
-  <div class="min-h-[884px] w-full max-w-[430px] mx-auto bg-light-surface dark:bg-dark-surface-container-lowest px-page-margin pt-gutter-xl pb-gutter-sm flex flex-col justify-between gap-gutter-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+  <div class="min-h-screen w-full max-w-[430px] mx-auto bg-light-surface dark:bg-dark-surface-container-lowest px-page-margin pt-gutter-xl pb-gutter-sm flex flex-col justify-between gap-gutter-lg">
 
     <!-- Top: Huge Clock, Label & Video Title -->
     <header class="pt-gutter-lg flex flex-col items-center text-center gap-gutter-sm">
@@ -184,7 +184,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <!-- Middle: YouTube Video Playing + One Status Line -->
     <main class="flex flex-col items-center gap-gutter-md">
       <div class="w-full rounded-lg overflow-hidden bg-light-surface-container dark:bg-dark-surface-container relative">
-        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCynLjYsjZHW2tYGGyAXhJqAj_LYtBsWz-c0eL9ziwEBnOIoSnd_E3pLz-COPFr3UR0b807KhCeVyiILYXZFS_0qOr1DDY8OTSSMgTKzZm55oQDsBVvc7pUoJyapkhdW5aL1r6ddc0gOm6XVdbLUq7pXg8RVzN4eWqTs7oJ3Ob5HU8CSapQE7Dv3xpLoKldO8IPQvTUao8E2retYmaSUD7zQqGgG9OopaiMdom0dlPl_Nc9HmY" alt="Gentle Morning Piano playing" class="w-full aspect-video object-cover">
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3Crect width='16' height='9' fill='%23AEBBC8'/%3E%3C/svg%3E" alt="Gentle Morning Piano playing" class="w-full aspect-video object-cover" data-stitch-original-src="a96dd760f186763c===../../images/thumb_piano.jpg">
         <div class="absolute inset-x-0 bottom-0 h-1.5 bg-light-surface-container-high dark:bg-dark-surface-container-high">
           <div class="h-full w-1/3 bg-accent-red"></div>
         </div>
@@ -195,22 +195,33 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </p>
     </main>
 
-    <!-- Bottom: Optional Continue in YouTube + Large Stop & Snooze Buttons -->
+    <!-- Bottom: Slide-to-Stop Capsule + Secondary Actions -->
     <footer class="flex flex-col gap-gutter-md">
-      <button data-component-id="alarm-continue-button" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-surface-container-high dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface px-gutter-lg py-gutter-md min-h-[52px] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-high focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary">
-        <span class="material-symbols-outlined text-[22px] text-accent-red" aria-hidden="true">smart_display</span>
-        <span data-design-text-token="label-lg" class="font-label text-label-lg">Continue in YouTube</span>
-      </button>
-
-      <div class="grid grid-cols-2 gap-gutter-md">
-        <!-- Very Large Red Stop Button -->
-        <button id="stop-alarm-btn" data-component-id="alarm-stop-button" data-component-type="button" data-component-variant="destructive" type="button" class="w-full inline-flex items-center justify-center rounded-lg bg-accent-red text-light-on-primary px-gutter-lg py-gutter-lg min-h-[88px] transition-opacity duration-state-change ease-state-change hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary">
-          <span data-design-text-token="title-lg" class="font-title text-title-lg">Stop</span>
+      <!-- Slide-to-Stop Track -->
+      <div id="slide-track" class="relative w-full rounded-full bg-dark-surface-container-high border border-dark-outline-variant p-1.5 min-h-[72px] flex items-center justify-between shadow-inner select-none touch-none">
+        <button id="stop-alarm-btn" data-component-id="alarm-stop-slider" data-component-type="button" data-component-variant="destructive" type="button" aria-label="Slide to stop alarm" class="relative z-10 w-[60px] h-[60px] rounded-full bg-accent-red text-light-on-primary shadow-lg ring-2 ring-brand-orange/50 flex items-center justify-center transition-transform duration-state-change ease-state-change hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary cursor-grab active:cursor-grabbing">
+          <span id="stop-alarm-icon" class="material-symbols-outlined text-[26px]" aria-hidden="true">alarm_off</span>
         </button>
 
-        <!-- Large Grey Snooze Button -->
-        <button id="snooze-alarm-btn" data-component-id="alarm-snooze-button" data-component-type="button" data-component-variant="snooze" type="button" class="w-full inline-flex items-center justify-center rounded-lg bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface px-gutter-lg py-gutter-lg min-h-[88px] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary">
-          <span data-design-text-token="title-lg" class="font-title text-title-lg">Snooze</span>
+        <span id="stop-alarm-label" data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface tracking-wide pointer-events-none">Slide to stop</span>
+
+        <div class="flex items-center pr-gutter-md text-dark-on-surface-variant pointer-events-none" aria-hidden="true">
+          <span class="material-symbols-outlined text-[20px] opacity-40">chevron_right</span>
+          <span class="material-symbols-outlined text-[20px] -ml-2.5 opacity-70">chevron_right</span>
+          <span class="material-symbols-outlined text-[20px] -ml-2.5">chevron_right</span>
+        </div>
+      </div>
+
+      <!-- Secondary Actions: Snooze & Continue in YouTube -->
+      <div class="w-full grid grid-cols-2 gap-gutter-sm">
+        <button id="snooze-alarm-btn" data-component-id="alarm-snooze-button" data-component-type="button" data-component-variant="snooze" type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface px-gutter-md py-gutter-sm min-h-[52px] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary">
+          <span class="material-symbols-outlined text-[20px] text-dark-primary" aria-hidden="true">snooze</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums">Snooze · 10m</span>
+        </button>
+
+        <button data-component-id="alarm-continue-button" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface px-gutter-md py-gutter-sm min-h-[52px] transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary">
+          <span class="material-symbols-outlined text-[20px] text-accent-red" aria-hidden="true">smart_display</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">YouTube</span>
         </button>
       </div>
 
@@ -225,14 +236,53 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <script>
     (function () {
       const status = document.getElementById('ringing-status');
+      const track = document.getElementById('slide-track');
       const stopBtn = document.getElementById('stop-alarm-btn');
+      const stopIcon = document.getElementById('stop-alarm-icon');
+      const stopLabel = document.getElementById('stop-alarm-label');
       const snoozeBtn = document.getElementById('snooze-alarm-btn');
 
-      if (stopBtn && status) {
-        stopBtn.addEventListener('click', function () {
-          status.textContent = 'Alarm dismissed';
+      function dismissAlarm() {
+        if (status) status.textContent = 'Alarm dismissed';
+        if (stopIcon) stopIcon.textContent = 'check';
+        if (stopLabel) stopLabel.textContent = 'Dismissed';
+        if (stopBtn) {
+          stopBtn.classList.remove('bg-accent-red', 'ring-brand-orange/50');
+          stopBtn.classList.add('bg-dark-primary-container', 'text-dark-on-primary-container', 'ring-dark-primary/40');
+        }
+      }
+
+      if (stopBtn && track) {
+        let dragging = false;
+        let startX = 0;
+        let maxSlide = 0;
+
+        stopBtn.addEventListener('pointerdown', function (e) {
+          dragging = true;
+          startX = e.clientX;
+          maxSlide = Math.max(0, track.clientWidth - stopBtn.offsetWidth - 12);
+          stopBtn.setPointerCapture(e.pointerId);
+        });
+
+        stopBtn.addEventListener('pointermove', function (e) {
+          if (!dragging) return;
+          const dx = Math.max(0, Math.min(maxSlide, e.clientX - startX));
+          stopBtn.style.transform = 'translateX(' + dx + 'px)';
+        });
+
+        stopBtn.addEventListener('pointerup', function (e) {
+          if (!dragging) return;
+          dragging = false;
+          const dx = Math.max(0, e.clientX - startX);
+          if (dx >= maxSlide * 0.7 || dx < 4) {
+            stopBtn.style.transform = 'translateX(' + maxSlide + 'px)';
+            dismissAlarm();
+          } else {
+            stopBtn.style.transform = 'translateX(0px)';
+          }
         });
       }
+
       if (snoozeBtn && status) {
         snoozeBtn.addEventListener('click', function () {
           status.textContent = 'Snoozed for 10 min';

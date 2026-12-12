@@ -162,13 +162,15 @@ are no ads.
 
 ## 6. Screens
 
-The look comes from a Google Stitch design: its design system and mockups
-are in [stitch/](stitch/). The app uses the design's colors (pearl gray and
-slate blue; a misty slate in dark mode, following the phone's setting), its
-type scale and fonts, rounded cards and pill buttons. Every screen has its
-own header in place of an action bar. Three more color takes on the alarm
-list (Warm Sage, Midnight, Sunlit Apricot) are kept beside the mockups and
-not used.
+The look comes from the Google Stitch project *Clip Alarm Android App*: its
+design system and mockups are copied into [stitch/](stitch/), with the
+sample photos left out (gray boxes stand in for them). The app uses the
+design's colors (pearl gray and slate blue; a misty slate in dark mode,
+following the phone's setting), its type scale and fonts, rounded cards and
+pill buttons. Every screen has its own header in place of an action bar. Two
+more takes on the alarm list (Coral Dusk, a warm dark theme with large
+thumbnails, and Celestial Sketch, a light one over a drawn night sky) are
+kept beside the mockups and not used.
 
 The fonts are bundled: **Fraunces** for screen titles and alarm times,
 **Plus Jakarta Sans** for everything else. They are static cuts of the

@@ -10,6 +10,15 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- [docs/stitch/](docs/stitch/) follows the Stitch project as it is now: the
+  light palette one step deeper (pearl-gray page, silver and smoky-blue
+  cards), a slide-to-stop alarm screen, a Browse YouTube screen, a *Delete
+  alarm* button, a ring-limit pill and check marks in Settings, and two new
+  takes on the alarm list (Coral Dusk, Celestial Sketch) in place of the
+  three earlier ones, which stay in Git's history. Its sample photos are
+  left out of the copies: Stitch now exports them inside each page, 6.5 MB
+  in all.
+
 ## 5 — v0.5 (2026-12-12)
 
 `releases/clip-alarm-005-v0.5.apk`, SHA-256
