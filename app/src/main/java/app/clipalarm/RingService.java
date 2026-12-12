@@ -171,6 +171,20 @@ public class RingService extends Service {
             setMusicVolume(VolumeRamp.streamIndex(ramp.top(), audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)));
             handler.postDelayed(screenCheck, SCREEN_TIMEOUT_MILLIS);
         }
+        openScreen();
+    }
+
+    /**
+     * Opens the alarm screen straight away when Android allows it (the app is on screen, as for
+     * Test). Otherwise Android ignores this, and the full-screen intent opens it over the lock
+     * screen, or the notification shows as a heads-up while the phone is in use.
+     */
+    private void openScreen() {
+        try {
+            startActivity(new Intent(this, RingActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (RuntimeException e) {
+            Log.i(Scheduler.TAG, "alarm screen not opened directly: " + e);
+        }
     }
 
     /** Whether the video can play at all: there is one, and WebView can run (not before the first unlock). */
@@ -335,6 +349,7 @@ public class RingService extends Service {
 
     private void stopTone() {
         if (tone == null) return;
+        Log.i(Scheduler.TAG, "backup tone stopped");
         tone.stop();
         tone = null;
         if (toneFocus != null) audio.abandonAudioFocusRequest(toneFocus);

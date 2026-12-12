@@ -169,7 +169,7 @@ public class RingActivity extends Activity implements RingService.Listener {
             return;
         }
         s.onScreenShown();
-        if (web != null) web.evaluateJavascript("playVideo()", null);
+        if (web != null) callPage("playVideo()");
         handler.post(tick);
     }
 
@@ -184,7 +184,7 @@ public class RingActivity extends Activity implements RingService.Listener {
         if (s != null && s.alarm() != null) {
             // Left without stopping: the video stops (YouTube's rules: no play when not shown)
             // and the backup tone keeps ringing until Stop in the notification.
-            if (web != null) web.evaluateJavascript("pauseVideo()", null);
+            if (web != null) callPage("pauseVideo()");
             s.onScreenHidden();
         }
     }
@@ -221,11 +221,18 @@ public class RingActivity extends Activity implements RingService.Listener {
         if (web != null && s != null) {
             int v = s.playerVolume();
             if (v != lastVolume) {
+                if (v / 10 != lastVolume / 10) Log.i(Scheduler.TAG, "player volume " + v);
                 lastVolume = v;
-                web.evaluateJavascript("setVol(" + v + ")", null);
+                callPage("setVol(" + v + ")");
             }
         }
         handler.postDelayed(tick, TICK_MILLIS);
+    }
+
+    /** Calls a function of the player page, once the page has defined it. */
+    private void callPage(String call) {
+        String name = call.substring(0, call.indexOf('('));
+        web.evaluateJavascript("if (typeof " + name + " === 'function') " + call + ";", null);
     }
 
     private void onPlayerState(int state) {

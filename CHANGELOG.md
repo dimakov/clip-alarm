@@ -57,4 +57,12 @@ Changes not yet in a published APK are listed under *Unreleased*.
   which also tells when the owner does not allow playing the video in other
   apps (the editor then suggests the YouTube app player) or when the video
   is private or removed.
+- The alarm screen opens straight away when the app is on screen (as for
+  *Test*), instead of only as a heads-up. Checked on the emulator (Android
+  14, WebView 113): a booked alarm rang 31 ms after its time and woke the
+  screen; the video played within 5 s with the media volume at the top
+  level and the player volume rising; the backup tone stopped when the
+  video started, started when the alarm screen was left, and played within
+  a second with the network off; snooze rang again a minute later; Stop
+  (screen or notification) put the media volume back.
 
