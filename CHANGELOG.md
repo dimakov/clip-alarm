@@ -10,7 +10,9 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
-Nothing yet.
+- New look from a Google Stitch design: the design system and the four
+  mockups (alarms, edit alarm, ringing, settings) are kept in
+  [docs/stitch/](docs/stitch/) as Stitch exported them.
 
 ## 1 — v0.1 (2026-12-12)
 
