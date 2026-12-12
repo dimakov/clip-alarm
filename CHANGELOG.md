@@ -18,6 +18,10 @@ Changes not yet in a published APK are listed under *Unreleased*.
   three earlier ones, which stay in Git's history. Its sample photos are
   left out of the copies: Stitch now exports them inside each page, 6.5 MB
   in all.
+- The light palette is one step deeper, as in the Stitch project: a
+  pearl-gray page (#E3E5E6), silver cards (#D6DCE1), smoky-blue tonal layers
+  and softer ink (#1E242B). Body text keeps at least 7:1 contrast on every
+  layer. Dark mode is unchanged; the design keeps its colors.
 
 ## 5 — v0.5 (2026-12-12)
 
