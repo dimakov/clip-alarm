@@ -8,12 +8,10 @@
     <color name="error">#FFB4AB</color>
     <color name="success_container">#1C4D2E</color>
     <color name="on_success_container">#C8F0D6</color>
-    <color name="check_button">@color/surface_container_high</color>
     <color name="warning_card">#3B1815</color>
     <color name="on_warning_card">#FFDAD6</color>
 
     <color name="surface">#0E1418</color>
-    <color name="surface_container_lowest">#090F12</color>
     <color name="surface_container_low">#161C20</color>
     <color name="surface_container">#1A2024</color>
     <color name="surface_container_high">#252B2F</color>

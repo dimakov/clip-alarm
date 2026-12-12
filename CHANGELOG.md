@@ -24,6 +24,9 @@ Changes not yet in a published APK are listed under *Unreleased*.
   layer. Dark mode is unchanged; the design keeps its colors.
 - *Delete alarm* sits centered under the editor's last card, with a trash-can
   icon, as in the design.
+- Settings, as in the design: the ring limit shows as a tonal pill with an
+  up-and-down mark, and a check that is fine shows a check mark in place of
+  its *Open* button. A missing one still has *Fix*.
 
 ## 5 — v0.5 (2026-12-12)
 

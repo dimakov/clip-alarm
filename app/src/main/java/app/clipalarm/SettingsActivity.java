@@ -215,7 +215,7 @@ public class SettingsActivity extends Activity {
         return Uri.parse("package:" + getPackageName());
     }
 
-    /** A green row when the setting is as alarms need it, a red one with Fix when it is not. */
+    /** A green row with a check mark when the setting is as alarms need it, a red one with Fix when it is not. */
     private void addCheck(int title, boolean ok, int okState, int badState, Intent fix) {
         View row = getLayoutInflater().inflate(R.layout.item_check, checks, false);
         int color = getColor(ok ? R.color.on_success_container : R.color.on_warning_card);
@@ -229,23 +229,22 @@ public class SettingsActivity extends Activity {
         TextView state = row.findViewById(R.id.check_state);
         state.setText(ok ? okState : badState);
         state.setTextColor(color);
-        Button open = row.findViewById(R.id.check_open);
+        ImageView done = row.findViewById(R.id.check_done);
+        Button fixButton = row.findViewById(R.id.check_fix);
         if (ok) {
-            open.setText(R.string.open);
-            open.setBackgroundResource(R.drawable.btn_on_check);
+            done.setImageTintList(ColorStateList.valueOf(color));
         } else {
-            open.setText(R.string.fix);
-            open.setBackgroundResource(R.drawable.btn_tonal);
-            open.setTextColor(getColorStateList(R.color.btn_tonal_text));
+            done.setVisibility(View.GONE);
+            fixButton.setVisibility(View.VISIBLE);
+            fixButton.setContentDescription(getString(R.string.check_button_description, fixButton.getText(), name.getText()));
+            fixButton.setOnClickListener(v -> {
+                try {
+                    startActivity(fix);
+                } catch (ActivityNotFoundException e) {
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri()));
+                }
+            });
         }
-        open.setContentDescription(getString(R.string.check_button_description, open.getText(), name.getText()));
-        open.setOnClickListener(v -> {
-            try {
-                startActivity(fix);
-            } catch (ActivityNotFoundException e) {
-                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri()));
-            }
-        });
         checks.addView(row);
     }
 
