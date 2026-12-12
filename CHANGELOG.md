@@ -45,6 +45,9 @@ Changes not yet in a published APK are listed under *Unreleased*.
   sounds" and "lofi morning music". *Use this video* is now *Use this clip*,
   with a check mark. The design's list of suggested clips is not built: it
   needs the YouTube Data API and a key.
+- [docs/DESIGN.md](docs/DESIGN.md) describes the screens as they are now
+  (slide to stop, the Settings pill and check marks, *Delete alarm*, Browse
+  YouTube's search and chips) and where they differ from the mockups.
 
 ## 5 — v0.5 (2026-12-12)
 

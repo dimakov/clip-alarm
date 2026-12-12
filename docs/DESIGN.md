@@ -13,7 +13,7 @@ Written 2026-12-12. Section 9 records what is built.
   how long an alarm rings.
 - **A YouTube video as the alarm sound.** You can choose it three ways: share
   it from the YouTube app (Share → Clip Alarm), paste a link, or browse
-  YouTube inside the app and tap *Use this video*. A start time (skipping an
+  YouTube inside the app and tap *Use this clip*. A start time (skipping an
   intro, say) comes from the link's `t=` or can be typed in.
 - **Gradual volume.** Each alarm has a start level, a top level and a ramp
   time (from 15 seconds to 10 minutes). The rise is even in loudness, not in
@@ -153,7 +153,10 @@ are no ads.
   `/live/`, `/embed/`, `m.` and `music.youtube.com`, with `t=90`, `t=1m30s`
   or `start=`.
 - **Browse YouTube**: an in-app browser on `m.youtube.com`; when the page is a
-  video, *Use this video* takes it.
+  video, *Use this clip* takes it. Above the page, a search box takes words
+  (YouTube's results for them) or a link (its video, at its start time), and
+  chips search in one tap: *All* is YouTube's home page, *Piano*, *Nature*
+  and *Lo-Fi* look for wake-up piano, morning birds and morning lo-fi.
 - The title and channel come from YouTube's public oEmbed endpoint (no API
   key). *Test* plays the alarm now, with its ramp, from the editing screen.
 - The list and the editor show the video's thumbnail, YouTube's public
@@ -165,9 +168,9 @@ are no ads.
 The look comes from the Google Stitch project *Clip Alarm Android App*: its
 design system and mockups are copied into [stitch/](stitch/), with the
 sample photos left out (gray boxes stand in for them). The app uses the
-design's colors (pearl gray and slate blue; a misty slate in dark mode,
-following the phone's setting), its type scale and fonts, rounded cards and
-pill buttons. Every screen has its own header in place of an action bar. Two
+design's colors (a pearl-gray page, silver cards and smoky-blue tonal layers
+with slate-blue buttons; a misty slate in dark mode, following the phone's
+setting), its type scale and fonts, rounded cards and pill buttons. Every screen has its own header in place of an action bar. Two
 more takes on the alarm list (Coral Dusk, a warm dark theme with large
 thumbnails, and Celestial Sketch, a light one over a drawn night sky) are
 kept beside the mockups and not used.
@@ -193,25 +196,37 @@ the same, byte for byte. Text in other scripts uses the phone's fonts.
   with *Browse YouTube* and *Paste link*, and its start time; *Play in*
   (this app or the YouTube app); fade-in, start and top volume; snooze
   length and vibration. *Cancel*, *Test* and *Save* along the bottom,
-  *Delete* under the last card.
+  *Delete alarm* (red, with a trash-can icon) centered under the last card.
 - **Alarm screen**: always dark: a large clock, label and video title, the
-  video in a rounded 16:9 frame (never under 200dp), a status line, and big
-  *Stop* and *Snooze* buttons.
+  video in a rounded 16:9 frame (never under 200dp), a status line, *slide
+  to stop*, and under it *Snooze · 10 min* and *YouTube* (Continue in
+  YouTube) as pills, each shown only when it applies. Slide to stop is a red
+  handle on a dark track with *Slide to stop* and three chevrons: slid at
+  least 70% of the way and let go it stops the alarm, let go sooner it
+  slides back, and a tap only nudges it. Screen readers see a *Stop alarm*
+  button. Right to left it starts at the right and slides leftward.
 - **Settings**: YouTube account (signed in or not, sign in, switch, sign
-  out), ring limit (a list to choose from), backup tone (Android's sound
-  picker), a green or red row for each phone setting alarms need
-  (notifications, full-screen alarms, exact alarms, battery optimisation)
-  with *Open* or *Fix*, and the version.
+  out), ring limit (a tonal pill that opens a list), backup tone (Android's
+  sound picker), a row for each phone setting alarms need (notifications,
+  full-screen alarms, exact alarms, battery optimisation): green with a
+  check mark when allowed, red with *Fix* when not; and the version.
+- **Browse YouTube**: the search box and chips over YouTube's mobile site,
+  and *Use this clip* with a check mark (see 5).
 
 Where the app differs from the mockups, on purpose: the alarm screen's
 clock is twice the mockup's size; the editor's time boxes have arrows, take
 typing and step when dragged, and the box being typed in takes the
 highlight (the mockup shows only the numbers, the hour highlighted); the app
-says "video", not "clip"; touch targets are at least 48dp; there is no
-light/dark toggle in the app, it follows the phone; the account card shows
-no name or email, which the app cannot see; a green check's button reads
-*Open*, not *Fix*; when a switch is on in light mode its track takes the
-primary color, since the mockup's white on lavender is hard to see.
+says "video" where the mockups say "clip", except in Browse YouTube; touch
+targets are at least 48dp; there is no light/dark toggle in the app, it
+follows the phone; the account card shows no name or email, which the app
+cannot see; when a switch is on in light mode its track takes the primary
+color, since the mockup's white on lavender is hard to see. On the alarm
+screen, a tap on the slider does not stop the alarm (the mockup's does), so
+a hand that lands on the screen in the dark cannot end it, and Snooze reads
+"10 min", not "10m", as elsewhere in the app. Browse YouTube has no list of
+suggested clips: the mockup's list needs the YouTube Data API and a key, so
+the chips search YouTube's own site instead.
 
 Where the fonts differ: Fraunces has no tabular figures, so times keep the
 font's own digit widths (the editor's time boxes are wide enough not to
