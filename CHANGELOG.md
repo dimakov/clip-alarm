@@ -33,6 +33,13 @@ Changes not yet in a published APK are listed under *Unreleased*.
   and a weekend stays together wherever the phone's week starts.
 - [docs/DESIGN.md](docs/DESIGN.md) describes the second design: its palette,
   the bundled fonts, the Repeat line, and where the app differs.
+- Fix: the ringing notification no longer covers the alarm screen's clock.
+  When the phone is in use (as for *Test*) it pops up as a heads-up, and it
+  could stay on top of the alarm screen until swiped away. Once the alarm
+  screen is up, the notification now turns quiet and the heads-up goes; it
+  stays in the shade with *Snooze* and *Stop*. Checked on the Android 16
+  emulator: before, the heads-up stayed over a minute; now it goes as the
+  alarm screen opens.
 
 ## 3 — v0.3 (2026-12-12)
 

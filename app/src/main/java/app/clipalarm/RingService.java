@@ -242,9 +242,9 @@ public class RingService extends Service {
 
     void onScreenShown() {
         if (!screenShown && alarm != null) {
-            // The screen is up: the notification no longer needs to open it. Without the
-            // full-screen intent it stops being a heads-up over the alarm screen's clock (the
-            // case when the phone is in use, as for Test).
+            // The screen is up: the notification no longer needs to open it, and must not stay
+            // a heads-up over the alarm screen's clock (it is one when the phone is in use, as
+            // for Test). The quiet form takes the heads-up down.
             Notifications.notify(this, Notifications.ID_RINGING, notification(alarm, false));
         }
         screenShown = true;
@@ -506,6 +506,9 @@ public class RingService extends Service {
 
     // --- Notifications ------------------------------------------------------------------------
 
+    /** The group of the ringing notification once the alarm screen is up; nothing else is in it. */
+    private static final String QUIET_GROUP = "ringing_quiet";
+
     private Notification notification(Alarm alarm) {
         return notification(alarm, true);
     }
@@ -527,7 +530,14 @@ public class RingService extends Service {
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(full);
-        if (fullScreen) b.setFullScreenIntent(full, true);
+        if (fullScreen) {
+            b.setFullScreenIntent(full, true);
+        } else {
+            // Quiet: a group child that leaves alerting to its summary (there is none) is never a
+            // heads-up, and Android takes down the heads-up it was. Dropping only the full-screen
+            // intent is not enough: the heads-up stays until it is swiped away.
+            b.setGroup(QUIET_GROUP).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY);
+        }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
             b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         }
