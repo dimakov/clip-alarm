@@ -22,6 +22,13 @@ Changes not yet in a published APK are listed under *Unreleased*.
   Android 16 emulator, locked with a PIN and the screen off, with Wi-Fi and
   mobile data off as the alarm rang: the backup tone started, and the video
   took over 7 seconds after the connection came back.
+- Settings → *Last alarm*: what the last alarm did, to tell why one played
+  the backup tone after the fact. When it rang, how the phone was then
+  (screen on or off, locked, unlocked since a restart, connection working)
+  and each change, with the time into the ring: "0:02 backup tone: player
+  error -2 (no connection)", "0:22 video playing", "0:53 stopped". Test
+  rings are left out; the text can be selected and copied. Checked on the
+  Android 16 emulator after a locked, offline ring.
 
 ## 7 — v0.7 (2026-12-13)
 

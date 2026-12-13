@@ -68,6 +68,8 @@
     <string name="tone_default">Default sound</string>
     <string name="tone_picker_missing">This phone has no sound picker.</string>
     <string name="tone_unreadable">Clip Alarm cannot play that sound. Pick one of the phone\'s own alarm sounds.</string>
+    <string name="last_ring">Last alarm</string>
+    <string name="last_ring_none">No alarm has rung yet. After one rings, this says what it played, and why if it was the backup tone.</string>
     <string name="checks">Checks</string>
     <string name="check_notifications">Notifications</string>
     <string name="check_full_screen">Full-screen alarms</string>

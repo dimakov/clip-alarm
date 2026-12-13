@@ -201,6 +201,24 @@
                     android:orientation="vertical" />
             </LinearLayout>
 
+            <!-- What the last alarm did (RingReport): why it played the backup tone, say. -->
+            <LinearLayout style="@style/Section">
+
+                <TextView
+                    style="@style/CardTitle"
+                    android:text="@string/last_ring" />
+
+                <TextView
+                    android:id="@+id/last_ring"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:fontFeatureSettings="tnum"
+                    android:lineSpacingExtra="4dp"
+                    android:textAppearance="@style/Text.BodyMd.Variant"
+                    android:textIsSelectable="true" />
+            </LinearLayout>
+
             <TextView
                 android:id="@+id/version"
                 android:layout_width="match_parent"

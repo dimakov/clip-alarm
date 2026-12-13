@@ -172,6 +172,7 @@ public class RingService extends Service {
         handedOff = false;
         lastStreamIndex = -1;
         Log.i(Scheduler.TAG, "ringing alarm " + alarm.id + (test ? " (test)" : ""));
+        if (!test) RingReport.begin(this, alarm);
 
         int limitMinutes = AlarmStore.ringLimitMinutes(this);
         PowerManager pm = getSystemService(PowerManager.class);
@@ -225,6 +226,11 @@ public class RingService extends Service {
         return SystemClock.elapsedRealtime() - startedAt;
     }
 
+    /** Adds {@code what} to Settings' report of the last alarm (not for Test). */
+    void report(String what) {
+        if (alarm != null && !test) RingReport.add(this, elapsed(), what);
+    }
+
     /** The in-app player's volume (0–100) now. */
     int playerVolume() {
         return ramp == null ? 100 : ramp.playerVolume(elapsed());
@@ -241,6 +247,7 @@ public class RingService extends Service {
     // --- Reports from the alarm screen ---------------------------------------------------
 
     void onScreenShown() {
+        if (!screenShown) report("alarm screen shown");
         if (!screenShown && alarm != null) {
             // The screen is up: the notification no longer needs to open it, and must not stay
             // a heads-up over the alarm screen's clock (it is one when the phone is in use, as
@@ -269,6 +276,7 @@ public class RingService extends Service {
     void onPlayerState(int state) {
         if (handedOff) return; // the in-app player was paused for the YouTube app
         if (state == 1) {
+            if (!videoEverPlayed || tone != null) report("video playing");
             videoPlaying = true;
             videoEverPlayed = true;
             handler.removeCallbacks(videoCheck);
@@ -284,10 +292,11 @@ public class RingService extends Service {
     void onPlayerError(int code) {
         Log.w(Scheduler.TAG, "player error " + code);
         if (handedOff) return;
+        if (tone != null) report(RingReport.playerError(code));
         videoPlaying = false;
         handler.removeCallbacks(videoCheck);
         handler.removeCallbacks(stallCheck);
-        startTone("player error " + code);
+        startTone(RingReport.playerError(code));
     }
 
     // --- The YouTube app ----------------------------------------------------------------------
@@ -319,6 +328,7 @@ public class RingService extends Service {
             return false;
         }
         Log.i(Scheduler.TAG, "handing the video to the YouTube app at " + positionSeconds + " s");
+        report("video handed to the YouTube app");
         handedOff = true;
         videoPlaying = false;
         handler.removeCallbacks(screenCheck);
@@ -375,6 +385,7 @@ public class RingService extends Service {
 
     void stop() {
         if (alarm != null) Log.i(Scheduler.TAG, "alarm " + alarm.id + " stopped");
+        report("stopped");
         endRinging();
         shutDown();
     }
@@ -399,6 +410,7 @@ public class RingService extends Service {
             }
         }
         Log.i(Scheduler.TAG, "alarm " + alarm.id + " snoozed for " + alarm.snoozeMinutes + " min");
+        report("snoozed for " + alarm.snoozeMinutes + " min");
         endRinging();
         shutDown();
     }
@@ -407,6 +419,7 @@ public class RingService extends Service {
         if (alarm == null) return;
         int minutes = AlarmStore.ringLimitMinutes(this);
         Log.i(Scheduler.TAG, "alarm " + alarm.id + " reached the ring limit");
+        report("ring limit reached");
         if (!test) Notifications.stoppedByLimit(this, alarm, minutes);
         stop();
     }
@@ -456,6 +469,7 @@ public class RingService extends Service {
     private void startTone(String why) {
         if (tone != null || alarm == null) return;
         Log.i(Scheduler.TAG, "backup tone: " + why);
+        report("backup tone: " + why);
         if (!handedOff) {
             // Not after a handoff: the YouTube app pauses for a focus loss and would wait for
             // the focus to come back, which only happens once it plays again: it never would.

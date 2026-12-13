@@ -456,6 +456,7 @@ public class RingActivity extends Activity implements RingService.Listener {
         if (!unreachable || web == null || s == null || s.handedOff()) return;
         unreachable = false;
         Log.i(Scheduler.TAG, "player: loading again");
+        s.report("loading the video again");
         loadPage();
         status.setText(R.string.status_retrying);
     }

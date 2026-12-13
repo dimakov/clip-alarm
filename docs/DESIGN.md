@@ -234,7 +234,11 @@ the same, byte for byte. Text in other scripts uses the phone's fonts.
   out), ring limit (a tonal pill that opens a list), backup tone (Android's
   sound picker), a row for each phone setting alarms need (notifications,
   full-screen alarms, exact alarms, battery optimisation): green with a
-  check mark when allowed, red with *Fix* when not; and the version.
+  check mark when allowed, red with *Fix* when not; *Last alarm*, what the
+  last alarm (not a Test) did: when it rang, the phone's state then (screen,
+  lock, unlocked since a restart, connection) and each change of what
+  played, with the time into the ring and why the backup tone played, as
+  selectable text; and the version.
 - **Browse YouTube**: the search box and chips over YouTube's mobile site,
   and *Use this clip* with a check mark (see 5).
 - **Home-screen widget** (*Next alarm*, 3×1, resizable; not in the

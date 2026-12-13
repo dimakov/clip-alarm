@@ -69,6 +69,8 @@ public class SettingsActivity extends Activity {
         showAccount();
         showTone();
         showChecks();
+        String report = RingReport.read(this);
+        ((TextView) findViewById(R.id.last_ring)).setText(report.isEmpty() ? getString(R.string.last_ring_none) : report);
     }
 
     // --- YouTube account ------------------------------------------------------------------------
