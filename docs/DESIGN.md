@@ -204,7 +204,11 @@ the same, byte for byte. Text in other scripts uses the phone's fonts.
   handle on a dark track with *Slide to stop* and three chevrons: slid at
   least 70% of the way and let go it stops the alarm, let go sooner it
   slides back, and a tap only nudges it. Screen readers see a *Stop alarm*
-  button. Right to left it starts at the right and slides leftward.
+  button. Right to left it starts at the right and slides leftward. The
+  volume keys snooze, as *Snooze* does; with snooze off they nudge the
+  slider. Either way they do not change the volume here. Only this screen
+  hears them: with the screen off or another app in front, the phone's own
+  volume handling applies.
 - **Settings**: YouTube account (signed in or not, sign in, switch, sign
   out), ring limit (a tonal pill that opens a list), backup tone (Android's
   sound picker), a row for each phone setting alarms need (notifications,

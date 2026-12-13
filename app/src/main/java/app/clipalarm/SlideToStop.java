@@ -179,8 +179,12 @@ public class SlideToStop extends FrameLayout {
         handle.animate().translationX(0).setDuration(SETTLE_MILLIS);
     }
 
-    /** A tap: the handle starts along the track and comes back, to show that it slides. */
-    private void nudge() {
+    /**
+     * A tap, or a volume key while Snooze is off: the handle starts along the track and comes
+     * back, to show that it slides. Not while a finger holds it, nor once it has stopped.
+     */
+    void nudge() {
+        if (finished || handle.isPressed()) return;
         handle.animate().translationX(nudgeDistance * direction()).setDuration(NUDGE_MILLIS)
                 .withEndAction(this::settle);
     }

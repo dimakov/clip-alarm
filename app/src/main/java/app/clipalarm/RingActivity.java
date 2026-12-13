@@ -15,6 +15,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
@@ -143,11 +144,36 @@ public class RingActivity extends Activity implements RingService.Listener {
         return s != null && s.alarm() != null && s.session() == shownSession ? s : null;
     }
 
+    /**
+     * The volume keys snooze while this screen rings, as Snooze does; with Snooze off they only
+     * nudge the slider. Here, before any view, so that the player does not take them, and both
+     * presses and releases are kept from changing the volume.
+     */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        int key = event.getKeyCode();
+        if (key != KeyEvent.KEYCODE_VOLUME_UP && key != KeyEvent.KEYCODE_VOLUME_DOWN) {
+            return super.dispatchKeyEvent(event);
+        }
+        RingService s = ours();
+        if (s == null) return super.dispatchKeyEvent(event);
+        if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+            if (shownAlarm.snoozeMinutes > 0) {
+                Log.i(Scheduler.TAG, "volume key: snooze");
+                s.snooze();
+                finish();
+            } else {
+                ((SlideToStop) findViewById(R.id.ring_stop)).nudge();
+            }
+        }
+        return true;
+    }
+
     // Android 12 and older only: Android 13+ uses the callback registered in onCreate.
     @SuppressLint("GestureBackNavigation")
     @Override
-    public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && keyCode == android.view.KeyEvent.KEYCODE_BACK) {
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && keyCode == KeyEvent.KEYCODE_BACK) {
             return true;
         }
         return super.onKeyDown(keyCode, event);

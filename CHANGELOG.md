@@ -10,6 +10,12 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- The volume keys snooze a ringing alarm while its screen is shown, as
+  *Snooze* does; with snooze off they only nudge the slider, and they never
+  change the volume there. Checked on the Android 16 emulator: volume down
+  snoozed a Test ring; with snooze off, volume down and up left it ringing
+  at the same volume.
+
 ## 6 — v0.6 (2026-12-13)
 
 `releases/clip-alarm-006-v0.6.apk`, SHA-256
