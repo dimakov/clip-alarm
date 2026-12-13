@@ -10,6 +10,21 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: what made the Galaxy S23 play the default tone on a locked phone.
+  Its log showed Android denying the alarm's full-screen intent (Android 17
+  keeps "full-screen alarms" off as a *restricted setting* for an app
+  installed from a file, so the switch would not turn on), and refusing the
+  app's own attempt to open the alarm screen: the screen stayed dark and the
+  backup tone rang until the phone was unlocked. The "Full-screen alarms are
+  off" warning on the alarm list now says what that costs and how to get
+  past the restriction (App info → ⋮ → Allow restricted settings), with an
+  *App info* button; Settings' checks have the same note. The Last alarm
+  report adds "full-screen alarms off" to how the phone was, and "alarm
+  screen not shown: full-screen alarms are off" when that is why the tone
+  played. Checked on the Android 16 emulator with the permission denied: a
+  locked ring left the screen dark and played the tone, as on the S23, and
+  the report said why.
+
 ## 8 — v0.8 (2026-12-13)
 
 `releases/clip-alarm-008-v0.8.apk`, SHA-256

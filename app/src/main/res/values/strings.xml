@@ -32,7 +32,9 @@
     <string name="warn_notifications_title">Notifications are off</string>
     <string name="warn_notifications">Turn them on so alarms can show and ring reliably.</string>
     <string name="warn_full_screen_title">Full-screen alarms are off</string>
-    <string name="warn_full_screen">Allow them so the alarm screen opens over the lock screen.</string>
+    <string name="warn_full_screen">Without them the screen stays dark and you hear only the backup tone. If Android says it’s a restricted setting, open App info, tap ⋮, choose Allow restricted settings, then tap Fix again.</string>
+    <string name="app_info">App info</string>
+    <string name="full_screen_restricted">If Android says full-screen alarms are a restricted setting, open App info, tap ⋮, choose Allow restricted settings, then tap Fix again.</string>
     <string name="warn_exact_alarms_title">Exact alarms are off</string>
     <string name="warn_exact_alarms">Allow them so alarms ring on time.</string>
 

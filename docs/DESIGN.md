@@ -241,7 +241,7 @@ the same, byte for byte. Text in other scripts uses the phone's fonts.
   full-screen alarms, exact alarms, battery optimisation): green with a
   check mark when allowed, red with *Fix* when not; *Last alarm*, what the
   last alarm (not a Test) did: when it rang, the phone's state then (screen,
-  lock, unlocked since a restart, connection) and each change of what
+  lock, unlocked since a restart, full-screen alarms off, connection) and each change of what
   played, with the time into the ring and why the backup tone played, as
   selectable text; and the version.
 - **Browse YouTube**: the search box and chips over YouTube's mobile site,
@@ -291,7 +291,15 @@ phone's fonts.
 | `WAKE_LOCK`, `VIBRATE`, `RECEIVE_BOOT_COMPLETED` | wake up, vibrate, survive reboots |
 
 On Android 14+ the full-screen permission can be off for sideloaded apps; the
-app checks `canUseFullScreenIntent()` and links to the setting.
+app checks `canUseFullScreenIntent()` and links to the setting. Without it a
+ring on a locked phone is only a notification: the screen stays dark, Android
+also refuses the service's own attempt to open the alarm screen (a background
+activity start), and the backup tone rings until the phone is unlocked and the
+alarm opened. Android 17 on the Galaxy S23 had it off, and kept the switch off
+as a *restricted setting* for an app installed from a file: App info → ⋮ →
+*Allow restricted settings* lifts that once the switch has been tried. The
+warning on the alarm list and the note under Settings' checks say so and open
+App info; the Last alarm report says "full-screen alarms off".
 
 ## 8. Not done, on purpose
 

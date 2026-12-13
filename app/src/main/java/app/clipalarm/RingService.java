@@ -56,7 +56,11 @@ public class RingService extends Service {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = this::tick;
     private final Runnable screenCheck = () -> {
-        if (!this.screenShown) startTone("alarm screen not shown");
+        if (!this.screenShown) {
+            startTone(Notifications.fullScreenAllowed(this)
+                    ? "alarm screen not shown"
+                    : "alarm screen not shown: full-screen alarms are off");
+        }
     };
     private final Runnable videoCheck = () -> {
         if (!this.videoPlaying) startTone("video did not start");

@@ -199,10 +199,15 @@ public class SettingsActivity extends Activity {
         addCheck(R.string.check_notifications, nm.areNotificationsEnabled(), R.string.check_allowed,
                 R.string.check_blocked,
                 new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+        boolean fullScreen = Notifications.fullScreenAllowed(this);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            addCheck(R.string.check_full_screen, nm.canUseFullScreenIntent(), R.string.check_allowed,
+            addCheck(R.string.check_full_screen, fullScreen, R.string.check_allowed,
                     R.string.check_blocked, new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, packageUri()));
         }
+        findViewById(R.id.full_screen_note).setVisibility(fullScreen ? View.GONE : View.VISIBLE);
+        View appInfo = findViewById(R.id.full_screen_app_info);
+        appInfo.setVisibility(fullScreen ? View.GONE : View.VISIBLE);
+        appInfo.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri())));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             addCheck(R.string.check_exact, Scheduler.canScheduleExact(this), R.string.check_allowed,
                     R.string.check_blocked, new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, packageUri()));

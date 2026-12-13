@@ -38,6 +38,17 @@
             android:layout_marginTop="4dp"
             android:textAppearance="@style/Text.BodyMd"
             android:textColor="@color/on_warning_card" />
+
+        <!-- A second way to fix it, when there is one (App info, for a restricted setting). -->
+        <Button
+            android:id="@+id/warning_more"
+            style="@style/Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="-12dp"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/on_warning_card"
+            android:visibility="gone" />
     </LinearLayout>
 
     <Button

@@ -108,6 +108,7 @@ final class RingReport {
         if (!context.getSystemService(UserManager.class).isUserUnlocked()) {
             parts.add("not unlocked since the phone restarted");
         }
+        if (!Notifications.fullScreenAllowed(context)) parts.add("full-screen alarms off");
         ConnectivityManager connectivity = context.getSystemService(ConnectivityManager.class);
         NetworkCapabilities network = connectivity.getNetworkCapabilities(connectivity.getActiveNetwork());
         parts.add(network == null ? "no connection"

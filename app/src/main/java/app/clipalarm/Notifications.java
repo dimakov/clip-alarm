@@ -94,6 +94,16 @@ final class Notifications {
         return ID_SNOOZED_BASE + alarmId;
     }
 
+    /**
+     * Whether the ringing notification may open the alarm screen over the lock screen (Android
+     * 14+ asks the user). Without it a ring on a locked phone stays a notification: the screen
+     * stays dark, and the backup tone rings until the phone is unlocked and the alarm opened.
+     */
+    static boolean fullScreenAllowed(Context context) {
+        return android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                || context.getSystemService(NotificationManager.class).canUseFullScreenIntent();
+    }
+
     static void notify(Context context, int id, Notification notification) {
         try {
             context.getSystemService(NotificationManager.class).notify(id, notification);

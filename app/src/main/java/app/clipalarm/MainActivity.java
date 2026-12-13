@@ -292,9 +292,16 @@ public class MainActivity extends Activity {
             addWarning(R.string.warn_notifications_title, R.string.warn_notifications,
                     appSettings(Settings.ACTION_APP_NOTIFICATION_SETTINGS));
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && !nm.canUseFullScreenIntent()) {
-            addWarning(R.string.warn_full_screen_title, R.string.warn_full_screen,
+        if (!Notifications.fullScreenAllowed(this)) {
+            // Android may keep the switch off as a "restricted setting" for an app installed
+            // from a file; App info's ⋮ menu lifts that, once the switch has been tried.
+            View card = addWarning(R.string.warn_full_screen_title, R.string.warn_full_screen,
                     new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getPackageName())));
+            Button more = card.findViewById(R.id.warning_more);
+            more.setText(R.string.app_info);
+            more.setVisibility(View.VISIBLE);
+            more.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName()))));
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !Scheduler.canScheduleExact(this)) {
             addWarning(R.string.warn_exact_alarms_title, R.string.warn_exact_alarms,
@@ -307,7 +314,7 @@ public class MainActivity extends Activity {
         return new Intent(action).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
     }
 
-    private void addWarning(int title, int text, Intent fix) {
+    private View addWarning(int title, int text, Intent fix) {
         View view = getLayoutInflater().inflate(R.layout.item_warning, warnings, false);
         ((TextView) view.findViewById(R.id.warning_title)).setText(title);
         ((TextView) view.findViewById(R.id.warning_text)).setText(text);
@@ -321,5 +328,6 @@ public class MainActivity extends Activity {
             }
         });
         warnings.addView(view);
+        return view;
     }
 }

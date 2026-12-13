@@ -199,6 +199,25 @@
                     android:layout_marginTop="16dp"
                     android:layout_marginBottom="-8dp"
                     android:orientation="vertical" />
+
+                <!-- Full-screen alarms off: the way past Android's "restricted setting". -->
+                <TextView
+                    android:id="@+id/full_screen_note"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/full_screen_restricted"
+                    android:textAppearance="@style/Text.BodyMd.Variant"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/full_screen_app_info"
+                    style="@style/Button.Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="-12dp"
+                    android:text="@string/app_info"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <!-- What the last alarm did (RingReport): why it played the backup tone, say. -->
