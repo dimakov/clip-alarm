@@ -10,6 +10,15 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+## 10 — v0.10 (2026-12-14)
+
+`releases/clip-alarm-010-v0.10.apk`, SHA-256
+`9a17ab4d97944f1778e5f19abc205bf048a03ef24b0094f91cbe2dae98a73a95`.
+Minified with R8, signed with the local debug key. Checked on the Android 16
+emulator: installed over the debug build with an alarm booked, which rang
+with the screen off; the player was unmuted at volume 9 one second after it
+was ready, then played; Settings shows "Version 0.10 (10)".
+
 - Fix: a video playing in the app started at full volume for a moment before
   the ramp took over (heard on the Galaxy S23). YouTube's player first plays at
   the volume it stored last time, 100 after a ring that reached the top, and
