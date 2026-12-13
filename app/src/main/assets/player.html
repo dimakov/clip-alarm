@@ -19,6 +19,11 @@
   var VOLUME = {{VOLUME}};
   var player = null;
   var ready = false;
+  // The video starts muted: YouTube first plays at the volume it remembers from last time (often
+  // 100) and takes a new one only a moment later. It is unmuted once YouTube reports the ramp's
+  // volume, and only from then on is "playing" reported (the app's backup tone stops on it).
+  var audible = false;
+  var UNMUTE_ANYWAY_MILLIS = 3000;
 
   function report(name, value) {
     try { ClipAlarm[name](value); } catch (e) {}
@@ -29,14 +34,15 @@
       width: '100%',
       height: '100%',
       videoId: VIDEO_ID,
-      playerVars: { autoplay: 1, start: START, playsinline: 1, rel: 0, origin: '{{ORIGIN}}' },
+      playerVars: { autoplay: 1, mute: 1, start: START, playsinline: 1, rel: 0, origin: '{{ORIGIN}}' },
       events: {
         onReady: function (e) {
           ready = true;
-          e.target.unMute();
+          e.target.mute();
           e.target.setVolume(VOLUME);
           e.target.playVideo();
           report('onReady', 0);
+          unmuteAtVolume(Date.now());
         },
         onStateChange: function (e) {
           // Start again from the chosen start time when the video ends.
@@ -44,11 +50,26 @@
             e.target.seekTo(START, true);
             e.target.playVideo();
           }
+          if (e.data === YT.PlayerState.PLAYING && !audible) return; // reported once heard
           report('onState', e.data);
         },
         onError: function (e) { report('onError', e.data); }
       }
     });
+  }
+
+  /** Unmutes once YouTube has taken the ramp's volume (or after a while regardless: never silent). */
+  function unmuteAtVolume(since) {
+    if (Math.abs(player.getVolume() - VOLUME) > 1 && Date.now() - since < UNMUTE_ANYWAY_MILLIS) {
+      player.setVolume(VOLUME);
+      setTimeout(function () { unmuteAtVolume(since); }, 100);
+      return;
+    }
+    player.setVolume(VOLUME);
+    player.unMute();
+    audible = true;
+    report('onAudible', player.getVolume());
+    if (player.getPlayerState() === YT.PlayerState.PLAYING) report('onState', YT.PlayerState.PLAYING);
   }
 
   // Kept for onReady too: a player that becomes ready late starts at the ramp's level by then.

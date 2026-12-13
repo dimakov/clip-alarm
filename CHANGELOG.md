@@ -10,6 +10,17 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: a video playing in the app started at full volume for a moment before
+  the ramp took over (heard on the Galaxy S23). YouTube's player first plays at
+  the volume it stored last time, 100 after a ring that reached the top, and
+  takes the ramp's volume only up to 2 seconds later, while the S23 starts
+  playback 0.4 s after the player is ready. The video now starts muted and is
+  unmuted once YouTube reports the ramp's volume (after 3 seconds regardless);
+  "playing", which stops the backup tone, is reported only from then on.
+  Checked on the Android 16 emulator through WebView's DevTools protocol,
+  reading the volume of YouTube's own video element: before, it was 1.0 when
+  the player became ready; now it stays muted until it is at the ramp's 0.039,
+  is unmuted 0.75 s after ready, and rises with the ramp.
 - Docs: corrected the release 9 note below. The S23's log shows full-screen
   alarms off, but not that the switch was refused as a restricted setting:
   the "rejected" check it showed was the Settings app deciding whether to

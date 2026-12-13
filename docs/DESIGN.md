@@ -101,6 +101,14 @@ volume.
   level, and the player's own volume (`setVolume`, 0–100) ramps from the start
   level up to 100 %. The phone's media volume goes back to what it was when the
   alarm stops.
+- The video starts muted (`mute: 1`). When the player becomes ready, YouTube
+  still has the volume it stored last time (100 after a ring that reached the
+  top) and takes a new one only up to 2 seconds later; a phone that starts
+  playback sooner (the Galaxy S23: 0.4 s after ready) played that first moment
+  at full volume. The page unmutes once YouTube reports the ramp's volume (or
+  after 3 seconds regardless, so it is never left silent), and reports
+  "playing" only from then on, so the backup tone stops only on a video that
+  can be heard.
 - When the video ends, it starts again from the chosen start time.
 - With no connection at ring time (a phone just out of a long sleep may need
   a few seconds to reconnect Wi-Fi), the backup tone plays, and the player

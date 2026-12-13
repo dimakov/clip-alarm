@@ -651,6 +651,11 @@ public class RingActivity extends Activity implements RingService.Listener {
         }
 
         @JavascriptInterface
+        public void onAudible(int volume) {
+            Log.i(Scheduler.TAG, "player unmuted at volume " + volume);
+        }
+
+        @JavascriptInterface
         public void onState(int state) {
             Log.i(Scheduler.TAG, "player state " + state);
             handler.post(() -> onPlayerState(state));
