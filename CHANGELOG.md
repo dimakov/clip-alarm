@@ -10,6 +10,12 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Docs: corrected the release 9 note below. The S23's log shows full-screen
+  alarms off, but not that the switch was refused as a restricted setting:
+  the "rejected" check it showed was the Settings app deciding whether to
+  offer *Allow restricted settings*, and App info on the S23 has no such
+  menu. The switch is most likely just off.
+
 ## 9 — v0.9 (2026-12-13)
 
 `releases/clip-alarm-009-v0.9.apk`, SHA-256

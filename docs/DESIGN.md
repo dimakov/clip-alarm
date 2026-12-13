@@ -295,11 +295,13 @@ app checks `canUseFullScreenIntent()` and links to the setting. Without it a
 ring on a locked phone is only a notification: the screen stays dark, Android
 also refuses the service's own attempt to open the alarm screen (a background
 activity start), and the backup tone rings until the phone is unlocked and the
-alarm opened. Android 17 on the Galaxy S23 had it off, and kept the switch off
-as a *restricted setting* for an app installed from a file: App info → ⋮ →
-*Allow restricted settings* lifts that once the switch has been tried. The
-warning on the alarm list and the note under Settings' checks say so and open
-App info; the Last alarm report says "full-screen alarms off".
+alarm opened. Android 17 on the Galaxy S23 had it off for this app, installed
+from a file. Whether that Android also makes the switch a *restricted setting*
+for such apps is not confirmed (no "Allow restricted settings" in App info's ⋮
+menu there). If it does, App info → ⋮ → *Allow restricted settings* lifts it
+once the switch has been tried. The warning on the alarm list and the note
+under Settings' checks say so and open App info; the Last alarm report says
+"full-screen alarms off".
 
 ## 8. Not done, on purpose
 
