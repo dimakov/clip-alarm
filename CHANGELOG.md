@@ -10,6 +10,15 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+## 8 — v0.8 (2026-12-13)
+
+`releases/clip-alarm-008-v0.8.apk`, SHA-256
+`ce45bb218cbd3140f8c0eb46d7f79018f6706664edcba4d3010623f252cfb81a`.
+Minified with R8, signed with the local debug key. Checked on the Android 16
+emulator: installed over 0.7 with an alarm booked, which then rang with the
+screen off and played its video; Settings shows "Version 0.8 (8)" and the
+Last alarm report of that ring; the long press opens the options.
+
 - Fix: an alarm that rang before the phone had a working connection played
   the backup tone to the end, even once the connection came back: the page
   loaded YouTube's player only once. A phone waking from a long sleep often
