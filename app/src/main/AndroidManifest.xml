@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- To load the video again as soon as a connection works, after one was missing. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Exact alarms: alarm clocks get USE_EXACT_ALARM on Android 13+ without asking. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission

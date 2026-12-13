@@ -12,6 +12,9 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.media.AudioManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -54,6 +57,10 @@ public class RingActivity extends Activity implements RingService.Listener {
     private static final long TICK_MILLIS = 250;
     /** How long the screen, turned back on after the power button, has to bring this screen back. */
     private static final long SCREEN_BACK_MILLIS = 3_000;
+    /** How often the player page loads again while it cannot reach YouTube. */
+    private static final long RETRY_MILLIS = 15_000;
+    /** How long a loaded page has to make its player ready before it loads again. */
+    private static final long READY_TIMEOUT_MILLIS = 30_000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = this::tick;
@@ -72,6 +79,28 @@ public class RingActivity extends Activity implements RingService.Listener {
     private boolean unlockRegistered;
     /** What the status line says while the video plays (why it plays here, say), or 0. */
     private int playingNote;
+    /** The player reported ready since the page last loaded. */
+    private boolean playerReady;
+    /** The page could not reach YouTube: it loads again once a connection works. */
+    private boolean unreachable;
+    private boolean watchingNetwork;
+    private final Runnable retry = this::retryPlayer;
+    private final Runnable readyCheck = () -> {
+        if (playerReady) return;
+        Log.i(Scheduler.TAG, "player not ready");
+        unreachable = true;
+        retryPlayer();
+    };
+    /** A connection that works (validated) brings a page that could not reach YouTube back at once. */
+    private final ConnectivityManager.NetworkCallback network = new ConnectivityManager.NetworkCallback() {
+        @Override
+        public void onCapabilitiesChanged(Network n, NetworkCapabilities capabilities) {
+            if (unreachable && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                Log.i(Scheduler.TAG, "connection back");
+                retryPlayer();
+            }
+        }
+    };
     /** "Solve a sum to stop": the sum asked, once the slider has been slid; else null. */
     private SumChallenge sum;
     private final StringBuilder typed = new StringBuilder();
@@ -396,14 +425,39 @@ public class RingActivity extends Activity implements RingService.Listener {
         });
         // The bridge only receives player events; it exposes nothing.
         web.addJavascriptInterface(new PlayerBridge(), "ClipAlarm");
+        loadPage();
+        status.setText(R.string.status_loading);
+        getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(network, handler);
+        watchingNetwork = true;
+    }
+
+    private void loadPage() {
         lastVolume = service.playerVolume();
+        playerReady = false;
         String page = readAsset("player.html")
-                .replace("{{VIDEO_ID}}", alarm.videoId) // checked: [A-Za-z0-9_-]{11}
-                .replace("{{START}}", Integer.toString(alarm.startSeconds))
+                .replace("{{VIDEO_ID}}", shownAlarm.videoId) // checked: [A-Za-z0-9_-]{11}
+                .replace("{{START}}", Integer.toString(shownAlarm.startSeconds))
                 .replace("{{VOLUME}}", Integer.toString(lastVolume))
                 .replace("{{ORIGIN}}", ORIGIN);
         web.loadDataWithBaseURL(ORIGIN + "/", page, "text/html", "utf-8", null);
-        status.setText(R.string.status_loading);
+        handler.removeCallbacks(readyCheck);
+        handler.postDelayed(readyCheck, READY_TIMEOUT_MILLIS);
+    }
+
+    /**
+     * Loads the player page again after it could not reach YouTube. A phone that wakes from a
+     * long sleep often has no working connection for the first seconds (Wi-Fi reconnects), and
+     * the page loads YouTube's player only once. The backup tone plays meanwhile, until the
+     * video starts.
+     */
+    private void retryPlayer() {
+        handler.removeCallbacks(retry);
+        RingService s = ours();
+        if (!unreachable || web == null || s == null || s.handedOff()) return;
+        unreachable = false;
+        Log.i(Scheduler.TAG, "player: loading again");
+        loadPage();
+        status.setText(R.string.status_retrying);
     }
 
     /**
@@ -493,6 +547,8 @@ public class RingActivity extends Activity implements RingService.Listener {
         handler.removeCallbacksAndMessages(null);
         if (unlockRegistered) unregisterReceiver(unlockReceiver);
         unlockRegistered = false;
+        if (watchingNetwork) getSystemService(ConnectivityManager.class).unregisterNetworkCallback(network);
+        watchingNetwork = false;
         RingService s = RingService.current();
         if (s != null) s.clearListener(this);
         if (web != null) {
@@ -552,7 +608,17 @@ public class RingActivity extends Activity implements RingService.Listener {
     private void onPlayerError(int code) {
         RingService s = ours();
         if (s != null) s.onPlayerError(code);
-        status.setText(getString(R.string.status_player_error, errorText(code)));
+        if (code == -2 || code == 5) {
+            // No connection, or YouTube's player failed (5): both may pass. The others (a
+            // removed video, embedding not allowed) will not.
+            handler.removeCallbacks(readyCheck);
+            unreachable = true;
+            handler.removeCallbacks(retry);
+            handler.postDelayed(retry, RETRY_MILLIS);
+            status.setText(getString(R.string.status_player_retry, errorText(code)));
+        } else {
+            status.setText(getString(R.string.status_player_error, errorText(code)));
+        }
     }
 
     private String errorText(int code) {
@@ -577,7 +643,10 @@ public class RingActivity extends Activity implements RingService.Listener {
         public void onReady(int unused) {
             Log.i(Scheduler.TAG, "player ready");
             // The page set its first volume; the next tick sends the current one.
-            handler.post(() -> lastVolume = -1);
+            handler.post(() -> {
+                lastVolume = -1;
+                playerReady = true;
+            });
         }
 
         @JavascriptInterface

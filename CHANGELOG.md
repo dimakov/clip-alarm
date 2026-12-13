@@ -10,6 +10,19 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: an alarm that rang before the phone had a working connection played
+  the backup tone to the end, even once the connection came back: the page
+  loaded YouTube's player only once. A phone waking from a long sleep often
+  has no connection for its first seconds (Wi-Fi reconnects), which is how a
+  locked phone played the default tone. Now the player loads again as soon
+  as a connection works, and every 15 seconds meanwhile (also after
+  YouTube's own player error 5, and when a loaded page has no player 30
+  seconds on); the backup tone plays until the video starts. New permission:
+  `ACCESS_NETWORK_STATE`, to hear when a connection works. Checked on the
+  Android 16 emulator, locked with a PIN and the screen off, with Wi-Fi and
+  mobile data off as the alarm rang: the backup tone started, and the video
+  took over 7 seconds after the connection came back.
+
 ## 7 — v0.7 (2026-12-13)
 
 `releases/clip-alarm-007-v0.7.apk`, SHA-256

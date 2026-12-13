@@ -102,6 +102,13 @@ volume.
   level up to 100 %. The phone's media volume goes back to what it was when the
   alarm stops.
 - When the video ends, it starts again from the chosen start time.
+- With no connection at ring time (a phone just out of a long sleep may need
+  a few seconds to reconnect Wi-Fi), the backup tone plays, and the player
+  loads again as soon as Android reports a working connection, and every 15
+  seconds meanwhile; the video takes over when it starts. The same for
+  YouTube's player error 5, and for a page whose player is not ready 30
+  seconds after it loaded. A video that cannot play at all (removed, or not
+  allowed in other apps) is not tried again.
 - The player follows YouTube's rules for embeds: it is fully visible when it
   autoplays, and ads and player controls are left alone. If you leave the
   alarm screen without stopping the alarm, the video stops and the backup tone
@@ -267,6 +274,7 @@ phone's fonts.
 | Permission | Why |
 |---|---|
 | `INTERNET` | the video, the title lookup, thumbnails |
+| `ACCESS_NETWORK_STATE` | load the video again as soon as a connection works |
 | `USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` (≤ API 32) | ring on time |
 | `USE_FULL_SCREEN_INTENT` | the alarm screen over the lock screen |
 | `POST_NOTIFICATIONS` | the ringing and snooze notifications (asked at first start) |
