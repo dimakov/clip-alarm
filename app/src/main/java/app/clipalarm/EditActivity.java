@@ -76,6 +76,7 @@ public class EditActivity extends Activity {
     private TextView topVolumeValue;
     private Choices snooze;
     private Switch vibrate;
+    private Switch solveToStop;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -102,6 +103,7 @@ public class EditActivity extends Activity {
         startVolumeValue = findViewById(R.id.start_volume_value);
         topVolumeValue = findViewById(R.id.top_volume_value);
         vibrate = findViewById(R.id.vibrate);
+        solveToStop = findViewById(R.id.solve_to_stop);
         repeatSummary = findViewById(R.id.repeat_summary);
 
         buildTime();
@@ -471,6 +473,7 @@ public class EditActivity extends Activity {
         startVolume.setProgress(alarm.startVolume);
         showVolumeValues();
         vibrate.setChecked(alarm.vibrate);
+        solveToStop.setChecked(alarm.solveToStop);
         showVideo();
         showStart();
     }
@@ -565,6 +568,7 @@ public class EditActivity extends Activity {
         a.startVolume = startVolume.getProgress();
         a.maxVolume = topVolume.getProgress();
         a.vibrate = vibrate.isChecked();
+        a.solveToStop = solveToStop.isChecked();
         int startAt = VideoLink.parseTypedTime(start.getText().toString());
         if (startAt >= 0) a.startSeconds = startAt;
         a.clamp();

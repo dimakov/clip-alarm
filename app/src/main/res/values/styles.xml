@@ -198,6 +198,22 @@
         <item name="android:textAppearance">@style/Text.BodyLg</item>
     </style>
 
+    <!-- The alarm screen's keypad, for "solve a sum to stop". -->
+    <style name="RingKey">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_columnWeight">1</item>
+        <item name="android:layout_margin">4dp</item>
+        <item name="android:background">@drawable/ring_key</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAppearance">@style/Text.TitleLg</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:textColor">@color/ring_on_surface</item>
+    </style>
+
     <!-- Screens built from cards (editor, settings). -->
     <style name="Section">
         <item name="android:layout_width">match_parent</item>

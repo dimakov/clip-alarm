@@ -544,7 +544,10 @@ public class RingService extends Service {
         if (alarm.snoozeMinutes > 0) {
             b.addAction(new Notification.Action.Builder(null, getString(R.string.snooze), serviceAction(ACTION_SNOOZE)).build());
         }
-        b.addAction(new Notification.Action.Builder(null, getString(R.string.stop), serviceAction(ACTION_STOP)).build());
+        // A "solve a sum" alarm stops only on its screen, once the sum is solved.
+        if (!alarm.solveToStop) {
+            b.addAction(new Notification.Action.Builder(null, getString(R.string.stop), serviceAction(ACTION_STOP)).build());
+        }
         return b.build();
     }
 

@@ -15,6 +15,15 @@ Changes not yet in a published APK are listed under *Unreleased*.
   change the volume there. Checked on the Android 16 emulator: volume down
   snoozed a Test ring; with snooze off, volume down and up left it ringing
   at the same volume.
+- *Solve a sum to stop*, per alarm, for heavy sleepers: once the slider is
+  slid, a sum of two numbers from 12 to 89 and a keypad take its place, and
+  the alarm stops only when the answer is typed. A wrong answer shakes and
+  clears; Snooze and the volume keys still snooze. The ringing notification
+  then has no Stop. Checked on the Android 16 emulator: the notification
+  offered only Snooze; a wrong answer was refused, the keypad, a keyboard's
+  digits and Delete typed, the right answer stopped the ring, and a volume
+  key snoozed it; at a smaller screen setting (density 480) the player stayed
+  200dp tall, and right to left the keypad stayed 1-2-3 from the left.
 
 ## 6 — v0.6 (2026-12-13)
 

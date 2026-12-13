@@ -94,6 +94,11 @@
     <string name="stop_alarm">Stop alarm</string>
     <string name="snooze_for">Snooze · %1$d min</string>
     <string name="snooze_for_description">Snooze for %1$d min</string>
+    <!-- "Solve a sum to stop": 37 + 48 = ?, then the digits typed so far. -->
+    <string name="sum_question">%1$s + %2$s = %3$s</string>
+    <string name="sum_hint">Add them up to stop the alarm.</string>
+    <string name="sum_wrong">%1$s is not it. Try again.</string>
+    <string name="delete_digit">Delete digit</string>
     <string name="youtube">YouTube</string>
     <string name="snoozed_title">Snoozed until %1$s</string>
     <string name="cancel_snooze">Cancel snooze</string>
@@ -155,6 +160,8 @@
     <string name="snooze">Snooze</string>
     <string name="snooze_off">Off</string>
     <string name="vibrate">Vibrate</string>
+    <string name="solve_to_stop">Solve a sum to stop</string>
+    <string name="solve_to_stop_hint">For heavy sleepers: after the slide, add two numbers to stop the alarm. Snooze still works.</string>
     <string name="save">Save</string>
     <string name="delete">Delete alarm</string>
     <string name="delete_question">Delete this alarm?</string>

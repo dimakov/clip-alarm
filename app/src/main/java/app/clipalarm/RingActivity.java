@@ -1,5 +1,8 @@
 package app.clipalarm;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ObjectAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.KeyguardManager;
@@ -15,8 +18,11 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
+import android.util.TypedValue;
+import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
@@ -35,6 +41,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.DateFormat;
 import java.util.Date;
+import java.util.Random;
 
 /**
  * The alarm screen, over the lock screen: the time, the label, the video playing in YouTube's
@@ -65,6 +72,11 @@ public class RingActivity extends Activity implements RingService.Listener {
     private boolean unlockRegistered;
     /** What the status line says while the video plays (why it plays here, say), or 0. */
     private int playingNote;
+    /** "Solve a sum to stop": the sum asked, once the slider has been slid; else null. */
+    private SumChallenge sum;
+    private final StringBuilder typed = new StringBuilder();
+    /** A wrong answer is being shown (the sum shakes): keys wait. */
+    private boolean rejecting;
     private final BroadcastReceiver unlockReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -112,9 +124,11 @@ public class RingActivity extends Activity implements RingService.Listener {
             finish();
         });
         findViewById(R.id.ring_stop).setOnClickListener(v -> {
-            RingService s = ours();
-            if (s != null) s.stop();
-            finish();
+            if (shownAlarm.solveToStop) {
+                showSum();
+            } else {
+                stopRinging();
+            }
         });
 
         if (service.handedOff()) {
@@ -138,6 +152,88 @@ public class RingActivity extends Activity implements RingService.Listener {
         }
     }
 
+    private void stopRinging() {
+        RingService s = ours();
+        if (s != null) s.stop();
+        finish();
+    }
+
+    /**
+     * A "solve a sum to stop" alarm, slid: the sum and a keypad take the slider's place, and
+     * the label, video title and status line make room for them. Snooze stays.
+     */
+    private void showSum() {
+        if (sum != null) return;
+        sum = SumChallenge.random(new Random());
+        findViewById(R.id.ring_label).setVisibility(View.GONE);
+        findViewById(R.id.ring_video_title).setVisibility(View.GONE);
+        status.setVisibility(View.GONE);
+        // Smaller than while it rings, which keeps the player at least 200dp tall on small screens.
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 48);
+        findViewById(R.id.ring_stop).setVisibility(View.GONE);
+        ViewGroup keys = findViewById(R.id.sum_keys);
+        for (int i = 0; i < keys.getChildCount(); i++) {
+            View key = keys.getChildAt(i);
+            if (key instanceof Button) {
+                int digit = Integer.parseInt(((Button) key).getText().toString());
+                key.setOnClickListener(v -> typeDigit(digit));
+            }
+        }
+        findViewById(R.id.sum_delete).setOnClickListener(v -> deleteDigit());
+        // Shown first, then filled: the sum and the hint are live regions, read out when they change.
+        findViewById(R.id.ring_sum).setVisibility(View.VISIBLE);
+        TextView hint = findViewById(R.id.sum_hint);
+        hint.setText(R.string.sum_hint);
+        showTyped();
+    }
+
+    private void showTyped() {
+        TextView question = findViewById(R.id.sum_question);
+        question.setText(getString(R.string.sum_question, Integer.toString(sum.first),
+                Integer.toString(sum.second), typed.length() == 0 ? "?" : typed));
+    }
+
+    /** Typing as many digits as the answer has checks them. */
+    private void typeDigit(int digit) {
+        if (rejecting || typed.length() >= sum.digits()) return;
+        typed.append(digit);
+        showTyped();
+        if (typed.length() < sum.digits()) return;
+        View question = findViewById(R.id.sum_question);
+        if (sum.isAnswer(typed)) {
+            question.performHapticFeedback(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                    ? HapticFeedbackConstants.CONFIRM
+                    : HapticFeedbackConstants.VIRTUAL_KEY);
+            stopRinging();
+            return;
+        }
+        rejecting = true;
+        TextView hint = findViewById(R.id.sum_hint);
+        hint.setText(getString(R.string.sum_wrong, typed));
+        question.performHapticFeedback(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                ? HapticFeedbackConstants.REJECT
+                : HapticFeedbackConstants.LONG_PRESS);
+        float step = 12 * getResources().getDisplayMetrics().density;
+        ObjectAnimator shake = ObjectAnimator.ofFloat(question, View.TRANSLATION_X,
+                0, step, -step, step * 0.66f, -step * 0.66f, step * 0.33f, 0);
+        shake.setDuration(400);
+        shake.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                rejecting = false;
+                typed.setLength(0);
+                showTyped();
+            }
+        });
+        shake.start();
+    }
+
+    private void deleteDigit() {
+        if (rejecting || typed.length() == 0) return;
+        typed.setLength(typed.length() - 1);
+        showTyped();
+    }
+
     /** The ringing service while it still rings this screen's ring, else null. */
     private RingService ours() {
         RingService s = RingService.current();
@@ -152,6 +248,19 @@ public class RingActivity extends Activity implements RingService.Listener {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         int key = event.getKeyCode();
+        // The sum's keypad takes a keyboard's digits too (the player would take them otherwise).
+        if (sum != null && typedKey(key)) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                if (key == KeyEvent.KEYCODE_DEL) {
+                    deleteDigit();
+                } else if (key >= KeyEvent.KEYCODE_NUMPAD_0) {
+                    typeDigit(key - KeyEvent.KEYCODE_NUMPAD_0);
+                } else {
+                    typeDigit(key - KeyEvent.KEYCODE_0);
+                }
+            }
+            return true;
+        }
         if (key != KeyEvent.KEYCODE_VOLUME_UP && key != KeyEvent.KEYCODE_VOLUME_DOWN) {
             return super.dispatchKeyEvent(event);
         }
@@ -167,6 +276,12 @@ public class RingActivity extends Activity implements RingService.Listener {
             }
         }
         return true;
+    }
+
+    private static boolean typedKey(int key) {
+        return key == KeyEvent.KEYCODE_DEL
+                || key >= KeyEvent.KEYCODE_0 && key <= KeyEvent.KEYCODE_9
+                || key >= KeyEvent.KEYCODE_NUMPAD_0 && key <= KeyEvent.KEYCODE_NUMPAD_9;
     }
 
     // Android 12 and older only: Android 13+ uses the callback registered in onCreate.

@@ -128,6 +128,75 @@
             android:tint="@color/ring_on_stop" />
     </app.clipalarm.SlideToStop>
 
+    <!-- "Solve a sum to stop": after the slide, the sum and a keypad take the slider's place
+         (RingActivity). -->
+    <LinearLayout
+        android:id="@+id/ring_sum"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/sum_question"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:textAppearance="@style/Text.Display"
+            android:textColor="@color/ring_on_surface"
+            android:textDirection="ltr"
+            android:textSize="40sp" />
+
+        <TextView
+            android:id="@+id/sum_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:textAppearance="@style/Text.BodyMd"
+            android:textColor="@color/ring_on_surface_variant" />
+
+        <!-- A phone's keypad, left to right in every language. -->
+        <GridLayout
+            android:id="@+id/sum_keys"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="-4dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="-4dp"
+            android:columnCount="3"
+            android:layoutDirection="ltr"
+            tools:ignore="HardcodedText">
+
+            <Button style="@style/RingKey" android:text="1" />
+            <Button style="@style/RingKey" android:text="2" />
+            <Button style="@style/RingKey" android:text="3" />
+            <Button style="@style/RingKey" android:text="4" />
+            <Button style="@style/RingKey" android:text="5" />
+            <Button style="@style/RingKey" android:text="6" />
+            <Button style="@style/RingKey" android:text="7" />
+            <Button style="@style/RingKey" android:text="8" />
+            <Button style="@style/RingKey" android:text="9" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_columnWeight="1" />
+
+            <Button style="@style/RingKey" android:text="0" />
+
+            <ImageButton
+                android:id="@+id/sum_delete"
+                style="@style/RingKey"
+                android:contentDescription="@string/delete_digit"
+                android:scaleType="center"
+                android:src="@drawable/ic_backspace"
+                android:tint="@color/ring_on_surface" />
+        </GridLayout>
+    </LinearLayout>
+
     <!-- Snooze and Continue in YouTube, each shown only when it applies (RingActivity). -->
     <LinearLayout
         android:id="@+id/ring_actions"

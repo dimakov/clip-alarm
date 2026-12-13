@@ -35,6 +35,8 @@ public final class Alarm {
     /** 0 turns snooze off. */
     public int snoozeMinutes = 9;
     public boolean vibrate = true;
+    /** For heavy sleepers: the alarm stops only once a sum is solved on its screen. */
+    public boolean solveToStop;
     /** When a snoozed ring comes back, epoch milliseconds; 0 when not snoozed. */
     public long snoozedUntil;
 
@@ -100,6 +102,7 @@ public final class Alarm {
         o.put("maxVolume", maxVolume);
         o.put("snoozeMinutes", snoozeMinutes);
         o.put("vibrate", vibrate);
+        o.put("solveToStop", solveToStop);
         o.put("snoozedUntil", snoozedUntil);
         return o;
     }
@@ -122,6 +125,7 @@ public final class Alarm {
         a.maxVolume = o.optInt("maxVolume", a.maxVolume);
         a.snoozeMinutes = o.optInt("snoozeMinutes", a.snoozeMinutes);
         a.vibrate = o.optBoolean("vibrate", a.vibrate);
+        a.solveToStop = o.optBoolean("solveToStop", a.solveToStop);
         a.snoozedUntil = o.optLong("snoozedUntil", a.snoozedUntil);
         a.clamp();
         return a;

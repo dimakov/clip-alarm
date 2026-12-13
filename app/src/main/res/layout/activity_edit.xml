@@ -393,7 +393,7 @@
                     android:layout_height="40dp" />
             </LinearLayout>
 
-            <!-- Snooze and vibration. -->
+            <!-- Snooze, vibration and the sum. -->
             <LinearLayout style="@style/Section">
 
                 <TextView
@@ -418,6 +418,20 @@
                     android:layout_marginTop="16dp"
                     android:minHeight="48dp"
                     android:text="@string/vibrate" />
+
+                <Switch
+                    android:id="@+id/solve_to_stop"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:minHeight="48dp"
+                    android:text="@string/solve_to_stop" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/solve_to_stop_hint"
+                    android:textAppearance="@style/Text.BodyMd.Variant" />
             </LinearLayout>
 
             <Button

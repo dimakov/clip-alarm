@@ -21,6 +21,8 @@ Written 2026-12-12. Section 9 records what is built.
   the ear hears as a steady climb.
 - **No ads with Premium.** Two ways to play the video, chosen per alarm
   (section 4).
+- **Solve a sum to stop**, per alarm, for heavy sleepers: after the slide,
+  the alarm stops only once a sum is typed in. Snooze still works.
 - **It always makes a sound.** If the video cannot play (no network, video
   removed, embedding disabled, the phone just rebooted and is still locked),
   a backup alarm tone plays with the same ramp.
@@ -134,7 +136,10 @@ are no ads.
   ramps the phone's media volume one step at a time instead (about 15 steps on
   most phones; coarser than in-app, still gradual).
 - Snooze and Stop stay available in the notification. Stopping takes the audio
-  focus, which makes YouTube pause, then puts the media volume back.
+  focus, which makes YouTube pause, then puts the media volume back. With
+  *Solve a sum to stop* the notification has only Snooze: unlocking still
+  hands the video to YouTube, and stopping the alarm takes the sum on the
+  alarm screen (the notification opens it).
 - If no media is playing 40 seconds after the handoff (no network in the
   YouTube app, say), or for 20 seconds at any later check, the backup tone
   starts; it stops when media plays again.
@@ -195,7 +200,7 @@ the same, byte for byte. Text in other scripts uses the phone's fonts.
   the label; the video
   with *Browse YouTube* and *Paste link*, and its start time; *Play in*
   (this app or the YouTube app); fade-in, start and top volume; snooze
-  length and vibration. *Cancel*, *Test* and *Save* along the bottom,
+  length, vibration and *Solve a sum to stop*. *Cancel*, *Test* and *Save* along the bottom,
   *Delete alarm* (red, with a trash-can icon) centered under the last card.
 - **Alarm screen**: always dark: a large clock, label and video title, the
   video in a rounded 16:9 frame (never under 200dp), a status line, *slide
@@ -208,7 +213,15 @@ the same, byte for byte. Text in other scripts uses the phone's fonts.
   volume keys snooze, as *Snooze* does; with snooze off they nudge the
   slider. Either way they do not change the volume here. Only this screen
   hears them: with the screen off or another app in front, the phone's own
-  volume handling applies.
+  volume handling applies. For an alarm with *Solve a sum to stop*, the slide
+  brings up a sum of two numbers from 12 to 89 (neither a multiple of ten)
+  and a phone keypad (left to right in every language) in the slider's
+  place; the label, video title and status line make way and the clock
+  shrinks, so the player keeps its 200dp. Typing as many digits as the
+  answer has checks it: right stops the alarm, wrong shakes the sum and
+  clears it. The sum and its hint are read out by screen readers as they
+  change, and a keyboard's digits type too. Snooze stays, and the ringing
+  notification has no Stop.
 - **Settings**: YouTube account (signed in or not, sign in, switch, sign
   out), ring limit (a tonal pill that opens a list), backup tone (Android's
   sound picker), a row for each phone setting alarms need (notifications,
