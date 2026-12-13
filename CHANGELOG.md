@@ -24,6 +24,14 @@ Changes not yet in a published APK are listed under *Unreleased*.
   digits and Delete typed, the right answer stopped the ring, and a volume
   key snoozed it; at a smaller screen setting (density 480) the player stayed
   200dp tall, and right to left the keypad stayed 1-2-3 from the left.
+- A home-screen widget, *Next alarm* (3×1, resizable): the next ring's time,
+  its day of the week and label ("7:30 AM · Mon · Weekend"; "Snoozed" for a
+  snoozed ring), or "No alarm is on."; a tap opens the alarm list. It
+  updates whenever an alarm is booked or cancelled, and on a language
+  change. Checked on the Android 16 emulator's Pixel launcher: added from
+  the widget picker (with its preview), it followed turning alarms off, a
+  snooze and a delete, opened the list when tapped, and took the dark
+  colors in dark mode.
 
 ## 6 — v0.6 (2026-12-13)
 

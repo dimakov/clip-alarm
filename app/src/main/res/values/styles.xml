@@ -214,6 +214,54 @@
         <item name="android:textColor">@color/ring_on_surface</item>
     </style>
 
+    <!-- The home-screen widget. A launcher draws it with the phone's own fonts (it cannot load
+         the app's), so the time takes the phone's serif, the nearest to Fraunces. -->
+    <style name="Widget">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">@drawable/widget_background</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingBottom">8dp</item>
+    </style>
+    <style name="WidgetTime">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginEnd">12dp</item>
+        <item name="android:fontFamily">serif</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/on_surface</item>
+        <item name="android:textSize">28sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="WidgetText">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="WidgetHeading">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/on_surface_variant</item>
+        <item name="android:textFontWeight">500</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+    <style name="WidgetDetail">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/on_surface</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
     <!-- Screens built from cards (editor, settings). -->
     <style name="Section">
         <item name="android:layout_width">match_parent</item>

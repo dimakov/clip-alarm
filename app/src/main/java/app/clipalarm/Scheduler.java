@@ -10,7 +10,10 @@ import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.List;
 
-/** Puts each alarm's next ring into AlarmManager, or takes it out. */
+/**
+ * Puts each alarm's next ring into AlarmManager, or takes it out, and keeps the home-screen
+ * widget ({@link NextAlarmWidget}) showing the soonest.
+ */
 final class Scheduler {
     static final String TAG = "ClipAlarm";
     static final String ACTION_FIRE = "app.clipalarm.action.FIRE";
@@ -63,6 +66,7 @@ final class Scheduler {
     private static void book(Context context, int id, long at) {
         AlarmManager am = context.getSystemService(AlarmManager.class);
         AlarmStore.setBooked(context, id, at);
+        NextAlarmWidget.refresh(context);
         PendingIntent fire = firePending(context, id, at);
         try {
             // The one exact call that also fires in Doze and shows the alarm icon.
@@ -80,6 +84,7 @@ final class Scheduler {
     static void cancel(Context context, int id) {
         context.getSystemService(AlarmManager.class).cancel(firePending(context, id, 0));
         AlarmStore.setBooked(context, id, 0);
+        NextAlarmWidget.refresh(context);
     }
 
     static boolean canScheduleExact(Context context) {

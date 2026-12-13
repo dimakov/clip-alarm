@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home-screen widget (NextAlarmWidget): the next alarm's time, and its day and label.
+     The ids are the ones the code fills in; widget_next_alarm_preview is the same with sample
+     text, for the widget picker. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/Widget">
+
+    <TextView
+        android:id="@+id/widget_time"
+        style="@style/WidgetTime" />
+
+    <LinearLayout style="@style/WidgetText">
+
+        <TextView
+            android:id="@+id/widget_heading"
+            style="@style/WidgetHeading"
+            android:text="@string/widget_heading" />
+
+        <TextView
+            android:id="@+id/widget_detail"
+            style="@style/WidgetDetail" />
+    </LinearLayout>
+</LinearLayout>

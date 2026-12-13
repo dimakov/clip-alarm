@@ -609,8 +609,9 @@ public class EditActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setMessage(R.string.delete_question)
                 .setPositiveButton(R.string.delete, (d, w) -> {
-                    Scheduler.cancel(this, alarm.id);
+                    // Out of the store first, so the widget, updated by the cancel, drops it.
                     AlarmStore.delete(this, alarm.id);
+                    Scheduler.cancel(this, alarm.id);
                     Notifications.cancelSnoozed(this, alarm.id);
                     finish();
                 })

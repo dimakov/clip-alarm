@@ -23,6 +23,7 @@ Written 2026-12-12. Section 9 records what is built.
   (section 4).
 - **Solve a sum to stop**, per alarm, for heavy sleepers: after the slide,
   the alarm stops only once a sum is typed in. Snooze still works.
+- **A home-screen widget** with the next alarm.
 - **It always makes a sound.** If the video cannot play (no network, video
   removed, embedding disabled, the phone just rebooted and is still locked),
   a backup alarm tone plays with the same ramp.
@@ -229,6 +230,16 @@ the same, byte for byte. Text in other scripts uses the phone's fonts.
   check mark when allowed, red with *Fix* when not; and the version.
 - **Browse YouTube**: the search box and chips over YouTube's mobile site,
   and *Use this clip* with a check mark (see 5).
+- **Home-screen widget** (*Next alarm*, 3×1, resizable; not in the
+  mockups): a silver card with the next ring's time, and beside it *Next
+  alarm* over the day and label ("Mon · Weekend", with *Snoozed* for a
+  snoozed ring), or *No alarm is on.*; a tap opens the alarm list. It names
+  the day of the week, not "tomorrow" or "in 8 h", so it is never out of
+  date and needs no timed updates: the app updates it whenever it books or
+  cancels an alarm (an edit, a switch, a ring, a snooze, a reboot or a
+  clock change) and when the language changes. Launchers draw widgets in
+  the phone's fonts, not the app's, so the time is in the phone's serif,
+  the nearest to Fraunces.
 
 Where the app differs from the mockups, on purpose: the alarm screen's
 clock is twice the mockup's size; the editor's time boxes have arrows, take

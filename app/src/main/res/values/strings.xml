@@ -6,6 +6,10 @@
     <string name="add_alarm">Add alarm</string>
     <string name="empty_list">No alarms yet. Add one and choose a YouTube video to wake up to.</string>
     <string name="no_alarm_on">No alarm is on.</string>
+    <!-- The home-screen widget. -->
+    <string name="widget_heading">Next alarm</string>
+    <string name="widget_snoozed">Snoozed</string>
+    <string name="widget_description">The time, day and label of your next alarm.</string>
     <string name="next_alarm">Next alarm %1$s, %2$s</string>
     <string name="until_days">in %1$d d %2$d h</string>
     <string name="until_hours">in %1$d h %2$d min</string>

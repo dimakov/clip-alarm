@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget as the widget picker shows it (Android 12+): widget_next_alarm with sample text. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    style="@style/Widget"
+    tools:ignore="HardcodedText">
+
+    <TextView
+        style="@style/WidgetTime"
+        android:text="7:00" />
+
+    <LinearLayout style="@style/WidgetText">
+
+        <TextView
+            style="@style/WidgetHeading"
+            android:text="@string/widget_heading" />
+
+        <TextView
+            style="@style/WidgetDetail"
+            android:text="Mon · Work" />
+    </LinearLayout>
+</LinearLayout>
