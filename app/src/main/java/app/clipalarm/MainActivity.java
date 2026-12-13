@@ -2,8 +2,10 @@ package app.clipalarm;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.NotificationManager;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -12,13 +14,21 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.text.SpannableString;
+import android.text.style.ForegroundColorSpan;
+import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 import java.time.ZonedDateTime;
 import java.util.Comparator;
 import java.util.List;
@@ -27,6 +37,10 @@ import java.util.List;
 public class MainActivity extends Activity {
     private static final int REQUEST_NOTIFICATIONS = 1;
     private static final long TICK_MILLIS = 30_000;
+    private static final int OPTION_SKIP = 1;
+    private static final int OPTION_TEST = 2;
+    private static final int OPTION_DUPLICATE = 3;
+    private static final int OPTION_DELETE = 4;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
@@ -120,6 +134,10 @@ public class MainActivity extends Activity {
             when += " · " + getString(R.string.snoozed_until,
                     Format.time(this, Scheduler.atMillis(alarm.snoozedUntil)));
         }
+        if (alarm.skippedRing > System.currentTimeMillis()) {
+            when += " · " + getString(R.string.skips_day,
+                    Format.dayShort(Scheduler.atMillis(alarm.skippedRing).getDayOfWeek()));
+        }
         if (!alarm.label.isEmpty()) when += " · " + alarm.label;
         days.setText(when);
         video.setText(videoLine(alarm));
@@ -146,13 +164,107 @@ public class MainActivity extends Activity {
             if (current == null) return;
             current.enabled = checked;
             current.snoozedUntil = 0;
+            current.skippedRing = 0;
             AlarmStore.save(this, current);
             Notifications.cancelSnoozed(this, current.id);
             Scheduler.schedule(this, current, ZonedDateTime.now());
         });
         row.setOnClickListener(v -> startActivity(
                 new Intent(this, EditActivity.class).putExtra(EditActivity.EXTRA_ID, alarm.id)));
+        row.setOnLongClickListener(v -> {
+            showOptions(v, alarm.id);
+            return true;
+        });
+        // Screen readers name the long press after what it opens.
+        row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                        AccessibilityNodeInfo.ACTION_LONG_CLICK, getString(R.string.alarm_options)));
+            }
+        });
         return row;
+    }
+
+    /**
+     * The long press on an alarm: skip its next ring (repeating alarms that are on) or take the
+     * skip back, test it, duplicate it (a new alarm, in the editor), delete it.
+     */
+    private void showOptions(View anchor, int id) {
+        Alarm alarm = AlarmStore.get(this, id);
+        if (alarm == null) return;
+        PopupMenu popup = new PopupMenu(this, anchor, Gravity.END);
+        popup.setForceShowIcon(true);
+        Menu menu = popup.getMenu();
+        ZonedDateTime now = ZonedDateTime.now();
+        if (alarm.skippedRing > System.currentTimeMillis()) {
+            option(menu, OPTION_SKIP, getString(R.string.menu_unskip,
+                    Format.dayShort(Scheduler.atMillis(alarm.skippedRing).getDayOfWeek())), R.drawable.ic_skip_next);
+        } else if (alarm.enabled && alarm.repeats()) {
+            ZonedDateTime ring = Schedule.nextRegular(alarm, now);
+            if (ring != null) {
+                option(menu, OPTION_SKIP, getString(R.string.menu_skip, Format.dayShort(ring.getDayOfWeek())),
+                        R.drawable.ic_skip_next);
+            }
+        }
+        option(menu, OPTION_TEST, getString(R.string.test), R.drawable.ic_play);
+        option(menu, OPTION_DUPLICATE, getString(R.string.menu_duplicate), R.drawable.ic_content_copy);
+        SpannableString delete = new SpannableString(getString(R.string.menu_delete));
+        delete.setSpan(new ForegroundColorSpan(getColor(R.color.error)), 0, delete.length(), 0);
+        option(menu, OPTION_DELETE, delete, R.drawable.ic_delete)
+                .setIconTintList(ColorStateList.valueOf(getColor(R.color.error)));
+        popup.setOnMenuItemClickListener(item -> {
+            onOption(item.getItemId(), id);
+            return true;
+        });
+        popup.show();
+    }
+
+    private MenuItem option(Menu menu, int id, CharSequence title, int icon) {
+        MenuItem item = menu.add(Menu.NONE, id, menu.size(), title);
+        item.setIcon(icon);
+        item.setIconTintList(ColorStateList.valueOf(getColor(R.color.on_surface_variant)));
+        return item;
+    }
+
+    private void onOption(int option, int id) {
+        Alarm alarm = AlarmStore.get(this, id);
+        if (alarm == null) return;
+        ZonedDateTime now = ZonedDateTime.now();
+        switch (option) {
+            case OPTION_SKIP:
+                if (alarm.skippedRing > System.currentTimeMillis()) {
+                    alarm.skippedRing = 0;
+                } else {
+                    ZonedDateTime ring = Schedule.nextRegular(alarm, now);
+                    if (ring == null) return;
+                    alarm.skippedRing = ring.toInstant().toEpochMilli();
+                }
+                AlarmStore.save(this, alarm);
+                Scheduler.schedule(this, alarm, now);
+                ZonedDateTime next = Schedule.next(alarm, now);
+                if (next != null) {
+                    Toast.makeText(this, getString(R.string.saved_rings, Format.until(this, now, next)),
+                            Toast.LENGTH_LONG).show();
+                }
+                break;
+            case OPTION_TEST:
+                RingService.test(this, alarm);
+                break;
+            case OPTION_DUPLICATE:
+                startActivity(new Intent(this, EditActivity.class).putExtra(EditActivity.EXTRA_COPY_OF, id));
+                break;
+            case OPTION_DELETE:
+                new AlertDialog.Builder(this)
+                        .setMessage(R.string.delete_question)
+                        .setPositiveButton(R.string.delete, (d, w) -> Scheduler.delete(this, id))
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show();
+                break;
+            default:
+                break;
+        }
     }
 
     private String videoLine(Alarm alarm) {

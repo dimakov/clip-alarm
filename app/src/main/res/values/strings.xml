@@ -21,6 +21,13 @@
     <string name="no_video_backup_tone">No video: plays the backup tone</string>
     <string name="video_in_youtube_app">%1$s (YouTube app)</string>
     <string name="alarm_switch_description">Alarm at %1$s</string>
+    <!-- The long press on an alarm in the list. -->
+    <string name="alarm_options">Alarm options</string>
+    <string name="menu_skip">Skip next ring (%1$s)</string>
+    <string name="menu_unskip">Don\'t skip %1$s</string>
+    <string name="menu_duplicate">Duplicate</string>
+    <string name="menu_delete">Delete</string>
+    <string name="skips_day">skips %1$s</string>
     <string name="fix">Fix</string>
     <string name="warn_notifications_title">Notifications are off</string>
     <string name="warn_notifications">Turn them on so alarms can show and ring reliably.</string>

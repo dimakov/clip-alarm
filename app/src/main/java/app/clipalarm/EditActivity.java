@@ -37,6 +37,8 @@ import java.util.Locale;
 /** Creates or edits one alarm. Back or Cancel leaves without saving. */
 public class EditActivity extends Activity {
     static final String EXTRA_ID = "app.clipalarm.extra.ALARM_ID";
+    /** Opens a new alarm with everything copied from this one ("Duplicate" in the list). */
+    static final String EXTRA_COPY_OF = "app.clipalarm.extra.COPY_OF";
     static final String EXTRA_VIDEO_ID = "app.clipalarm.extra.VIDEO_ID";
     static final String EXTRA_VIDEO_START = "app.clipalarm.extra.VIDEO_START";
     private static final String STATE_ALARM = "alarm";
@@ -175,6 +177,15 @@ public class EditActivity extends Activity {
         int id = getIntent().getIntExtra(EXTRA_ID, 0);
         Alarm loaded = id == 0 ? null : AlarmStore.get(this, id);
         Alarm a = loaded != null ? loaded : new Alarm();
+        Alarm original = AlarmStore.get(this, getIntent().getIntExtra(EXTRA_COPY_OF, 0));
+        if (loaded == null && original != null) {
+            // A new alarm like the original, with nothing of its ringing state.
+            a = original.copy();
+            a.id = 0;
+            a.enabled = true;
+            a.snoozedUntil = 0;
+            a.skippedRing = 0;
+        }
         String sharedId = getIntent().getStringExtra(EXTRA_VIDEO_ID);
         if (VideoLink.isValidId(sharedId)) {
             a.videoId = sharedId;
@@ -589,10 +600,12 @@ public class EditActivity extends Activity {
         a.enabled = true;
         if (timeChanged) {
             a.snoozedUntil = 0;
+            a.skippedRing = 0;
             Notifications.cancelSnoozed(this, a.id);
         } else {
-            // The form's copy is from when the editor opened: a snooze since then is kept.
+            // The form's copy is from when the editor opened: a snooze or skip since then is kept.
             a.snoozedUntil = stored.snoozedUntil;
+            a.skippedRing = stored.skippedRing;
         }
         AlarmStore.save(this, a);
         ZonedDateTime now = ZonedDateTime.now();
@@ -609,10 +622,7 @@ public class EditActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setMessage(R.string.delete_question)
                 .setPositiveButton(R.string.delete, (d, w) -> {
-                    // Out of the store first, so the widget, updated by the cancel, drops it.
-                    AlarmStore.delete(this, alarm.id);
-                    Scheduler.cancel(this, alarm.id);
-                    Notifications.cancelSnoozed(this, alarm.id);
+                    Scheduler.delete(this, alarm.id);
                     finish();
                 })
                 .setNegativeButton(android.R.string.cancel, null)

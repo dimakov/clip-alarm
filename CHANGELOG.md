@@ -29,6 +29,16 @@ Changes not yet in a published APK are listed under *Unreleased*.
   error -2 (no connection)", "0:22 video playing", "0:53 stopped". Test
   rings are left out; the text can be selected and copied. Checked on the
   Android 16 emulator after a locked, offline ring.
+- A long press on an alarm in the list opens its options: *Skip next ring
+  (Mon)* for a repeating alarm that is on (the row then says "skips Mon",
+  and *Don't skip Mon* takes it back; saving a new time or days, or the
+  switch, clears it), *Test*, *Duplicate* (a new alarm with everything
+  copied, in the editor, saved only with Save) and *Delete* (red, asks
+  first). Screen readers name the long press "Alarm options". Popup menus
+  now use the app's font and rounded corners. Checked on the Android 16
+  emulator: skip moved the next alarm and the booking to the ring after,
+  and back; Duplicate saved a copy, Delete removed it and its booking; Test
+  rang; light and dark.
 
 ## 7 — v0.7 (2026-12-13)
 

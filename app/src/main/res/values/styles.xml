@@ -30,6 +30,13 @@
         <item name="android:switchStyle">@style/Switch</item>
         <item name="android:alertDialogTheme">@style/DialogTheme</item>
         <item name="android:timePickerDialogTheme">@style/DialogTheme</item>
+        <item name="android:popupMenuStyle">@style/PopupMenu</item>
+        <item name="android:textAppearanceLargePopupMenu">@style/Text.BodyLg</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/Text.BodyLg</item>
+    </style>
+
+    <style name="PopupMenu" parent="@android:style/Widget.Material.PopupMenu">
+        <item name="android:popupBackground">@drawable/bg_menu</item>
     </style>
 
     <style name="DialogTheme" parent="Base.DialogTheme">

@@ -21,7 +21,8 @@ public final class Schedule {
      * The next ring strictly after {@code now}, or null when the alarm will not ring
      * (switched off and not snoozed).
      *
-     * <p>A snoozed ring counts even for an alarm that is switched off, which is how a one-time
+     * <p>A skipped ring ({@link Alarm#skippedRing}) is passed over: the ring after it is next.
+     * A snoozed ring counts even for an alarm that is switched off, which is how a one-time
      * alarm comes back after a snooze. The wall-clock time is kept in {@code now}'s zone; a time
      * that falls in a daylight-saving gap rings later by the length of the gap (02:30 on a
      * 02:00→03:00 night rings at 03:30), and a time that occurs twice rings at the first one.
@@ -32,12 +33,16 @@ public final class Schedule {
             snooze = Instant.ofEpochMilli(alarm.snoozedUntil).atZone(now.getZone());
         }
         ZonedDateTime regular = alarm.enabled ? nextRegular(alarm, now) : null;
+        if (regular != null && regular.toInstant().toEpochMilli() == alarm.skippedRing) {
+            regular = nextRegular(alarm, regular);
+        }
         if (snooze == null) return regular;
         if (regular == null) return snooze;
         return regular.isBefore(snooze) ? regular : snooze;
     }
 
-    private static ZonedDateTime nextRegular(Alarm alarm, ZonedDateTime now) {
+    /** The next ring at the alarm's own time strictly after {@code now}: no snooze, no skip. */
+    static ZonedDateTime nextRegular(Alarm alarm, ZonedDateTime now) {
         LocalTime time = LocalTime.of(alarm.hour, alarm.minute);
         LocalDate today = now.toLocalDate();
         // Eight days: today's time may have passed, and the only repeat day may be today.

@@ -81,6 +81,13 @@ final class Scheduler {
         }
     }
 
+    /** Deletes alarm {@code id}: from the store first, so the widget (updated by the cancel) drops it. */
+    static void delete(Context context, int id) {
+        AlarmStore.delete(context, id);
+        cancel(context, id);
+        Notifications.cancelSnoozed(context, id);
+    }
+
     static void cancel(Context context, int id) {
         context.getSystemService(AlarmManager.class).cancel(firePending(context, id, 0));
         AlarmStore.setBooked(context, id, 0);

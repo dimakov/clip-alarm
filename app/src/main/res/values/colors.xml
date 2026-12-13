@@ -17,6 +17,9 @@
     <color name="on_warning_card">#8E130C</color>
 
     <color name="surface">#E3E5E6</color>
+    <!-- Popup menus: the page's color in light mode (the shadow sets them apart), a raised
+         surface in dark mode, where shadows do not show. -->
+    <color name="menu_background">#E3E5E6</color>
     <color name="surface_container_low">#D6DCE1</color>
     <color name="surface_container">#C4CFDA</color>
     <color name="surface_container_high">#B8CAE4</color>
