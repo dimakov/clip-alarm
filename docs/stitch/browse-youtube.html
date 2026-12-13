@@ -1,7 +1,7 @@
-<!DOCTYPE html><html lang="en"><head>
+<!DOCTYPE html><html lang="en" class="dark"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Clip Alarm — Browse YouTube</title>
+  <title>Clip Alarm — Browse YouTube (Dark Celestial)</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" data-stitch-original-src="4c3e52ed525fa3c7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
@@ -162,17 +162,26 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 </script>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
-  <style>
+  <style data-stitch-original-css="b3f89e1fb8c6d60d===../../images/bg_celestial_doodle.jpg|||c0fe2367df3d2800===../../images/bg_celestial_doodle_dark.jpg">
     .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
       display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
       box-sizing: content-box; overflow: hidden; white-space: nowrap;
       direction: ltr; vertical-align: middle;
     }
     [hidden] { display: none !important; }
+    .celestial-bg {
+      background-image: linear-gradient(rgba(227, 229, 230, 0.12), rgba(227, 229, 230, 0.12)), url('celestial-light.webp');
+      background-size: 360px auto;
+      background-repeat: repeat;
+      background-position: top center;
+    }
+    html.dark .celestial-bg {
+      background-image: linear-gradient(rgba(14, 20, 24, 0.12), rgba(14, 20, 24, 0.12)), url('celestial-dark.webp');
+    }
   </style>
 </head>
 <body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
-  <div class="min-h-screen w-full max-w-[430px] mx-auto bg-light-surface dark:bg-dark-surface flex flex-col relative">
+  <div class="min-h-screen w-full max-w-[430px] mx-auto bg-light-surface dark:bg-dark-surface flex flex-col relative celestial-bg">
 
     <!-- Android 16 Edge-to-Edge Status Bar -->
     <div class="px-gutter-lg pt-gutter-sm pb-gutter-xs flex items-center justify-between text-light-on-surface dark:text-dark-on-surface">
@@ -196,7 +205,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       <!-- COMPONENT: button-icon -->
       <button id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Switch light or dark theme" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
-        <span id="theme-icon" class="material-symbols-outlined text-[22px]" aria-hidden="true">dark_mode</span>
+        <span id="theme-icon" class="material-symbols-outlined text-[22px]" aria-hidden="true">light_mode</span>
       </button>
     </header>
 
@@ -230,7 +239,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <h2 id="clips-heading" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Suggested wake-up clips</h2>
 
         <!-- Clip 1: Selected -->
-        <article data-clip-item data-selected="true" class="rounded-lg bg-light-primary-container/50 dark:bg-dark-primary-container/50 border-2 border-light-primary dark:border-dark-primary p-gutter-md flex items-center gap-gutter-md transition-colors duration-state-change ease-state-change">
+        <article data-clip-item data-selected="true" class="rounded-lg bg-light-primary-container/50 dark:bg-dark-primary-container/50 border-2 border-light-primary dark:border-dark-primary p-gutter-md flex items-center gap-gutter-md transition-colors duration-state-change ease-state-change backdrop-blur-[2px]">
           <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3Crect width='16' height='9' fill='%23AEBBC8'/%3E%3C/svg%3E" alt="Gentle Morning Piano thumbnail" class="w-24 h-14 rounded-sm object-cover shrink-0" data-stitch-original-src="a96dd760f186763c===../../images/thumb_piano.jpg">
           <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
             <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface text-pretty">Gentle Morning Piano — Studio Ghibli</p>
@@ -242,7 +251,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </article>
 
         <!-- Clip 2 -->
-        <article data-clip-item data-selected="false" class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-md flex items-center gap-gutter-md transition-colors duration-state-change ease-state-change">
+        <article data-clip-item data-selected="false" class="rounded-lg bg-light-surface-container-low/65 dark:bg-dark-surface-container-low/65 p-gutter-md flex items-center gap-gutter-md transition-colors duration-state-change ease-state-change backdrop-blur-[2px]">
           <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3Crect width='16' height='9' fill='%23AEBBC8'/%3E%3C/svg%3E" alt="Kyoto Rain and Lo-Fi Beats thumbnail" class="w-24 h-14 rounded-sm object-cover shrink-0" data-stitch-original-src="0cfeb90c62170942===../../images/thumb_kyoto.jpg">
           <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
             <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface text-pretty">Kyoto Rain &amp; Lo-Fi Beats</p>
@@ -254,7 +263,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </article>
 
         <!-- Clip 3 -->
-        <article data-clip-item data-selected="false" class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-md flex items-center gap-gutter-md transition-colors duration-state-change ease-state-change">
+        <article data-clip-item data-selected="false" class="rounded-lg bg-light-surface-container-low/65 dark:bg-dark-surface-container-low/65 p-gutter-md flex items-center gap-gutter-md transition-colors duration-state-change ease-state-change backdrop-blur-[2px]">
           <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3Crect width='16' height='9' fill='%23AEBBC8'/%3E%3C/svg%3E" alt="Morning Birds in Yosemite thumbnail" class="w-24 h-14 rounded-sm object-cover shrink-0" data-stitch-original-src="ee0dc71b4e01ffda===../../images/thumb_yosemite.jpg">
           <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
             <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface text-pretty">Morning Birds in Yosemite</p>
@@ -266,7 +275,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </article>
 
         <!-- Clip 4 -->
-        <article data-clip-item data-selected="false" class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-md flex items-center gap-gutter-md transition-colors duration-state-change ease-state-change">
+        <article data-clip-item data-selected="false" class="rounded-lg bg-light-surface-container-low/65 dark:bg-dark-surface-container-low/65 p-gutter-md flex items-center gap-gutter-md transition-colors duration-state-change ease-state-change backdrop-blur-[2px]">
           <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3Crect width='16' height='9' fill='%23AEBBC8'/%3E%3C/svg%3E" alt="Sunday Jazz Coffeehouse thumbnail" class="w-24 h-14 rounded-sm object-cover shrink-0" data-stitch-original-src="b6cc8c9ce66606c2===../../images/thumb_jazz.jpg">
           <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
             <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface text-pretty">Sunday Jazz Coffeehouse</p>

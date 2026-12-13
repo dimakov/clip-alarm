@@ -2,11 +2,15 @@ package app.clipalarm;
 
 import android.app.Activity;
 import android.graphics.Canvas;
+import android.graphics.Insets;
 import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ImageSpan;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.TextView;
 
@@ -19,6 +23,27 @@ final class Ui {
         activity.setTitle(title);
         ((TextView) activity.findViewById(R.id.header_title)).setText(title);
         activity.findViewById(R.id.header_back).setOnClickListener(v -> back.run());
+    }
+
+    /**
+     * Edge to edge for a screen with a bar along its bottom (Add alarm, Save): the page, with
+     * its pattern, runs under the status bar, and the bar's own color under the navigation bar
+     * (or the keyboard), where the bar's buttons sit above.
+     */
+    @SuppressWarnings("deprecation") // the system-window insets are Android 10's only kind
+    static void bottomBar(Activity activity, View bar) {
+        View page = ((ViewGroup) activity.findViewById(android.R.id.content)).getChildAt(0);
+        int barBottom = bar.getPaddingBottom();
+        page.setOnApplyWindowInsetsListener((v, insets) -> {
+            Insets edges = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R
+                    ? insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime())
+                    : insets.getSystemWindowInsets();
+            v.setPadding(edges.left, edges.top, edges.right, 0);
+            bar.setPadding(bar.getPaddingLeft(), bar.getPaddingTop(), bar.getPaddingRight(), barBottom + edges.bottom);
+            return android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R
+                    ? WindowInsets.CONSUMED
+                    : insets.consumeSystemWindowInsets();
+        });
     }
 
     /**

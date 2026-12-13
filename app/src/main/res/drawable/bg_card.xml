@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- An alarm that is on: a tonal card. -->
+<!-- An alarm that is on: a tonal card over the page's pattern, which shows through blurred. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:color="?android:attr/colorControlHighlight">
     <item>
+        <drawable class="app.clipalarm.Frost" app:cornerRadius="@dimen/card_corner" />
+    </item>
+    <item>
         <shape android:shape="rectangle">
-            <corners android:radius="24dp" />
-            <solid android:color="@color/surface_container_low" />
+            <corners android:radius="@dimen/card_corner" />
+            <solid android:color="@color/surface_container_low_glass" />
         </shape>
     </item>
 </ripple>

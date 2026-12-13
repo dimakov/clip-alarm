@@ -10,6 +10,22 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- The list, the editor, Settings and Browse take the Stitch project's
+  "Dark Celestial" look: a pattern of moons, planets, suns and stars in fine
+  lines behind every screen but the alarm's (a light and a dark tile), headers
+  over it, and cards and groups of settings that let it show through blurred,
+  as the mockups' 2px backdrop blur does. Android has no blur for what lies
+  behind a view in the same window, so each card draws a copy of the tile
+  blurred once in advance (`tools/celestial/frost.py`) at its own place on the
+  page, and again as it scrolls. The screens now run edge to edge: the pattern
+  goes under the status bar, and the bar of buttons along the bottom keeps
+  its color under the navigation bar or rides on the keyboard. The four
+  mockups in `docs/stitch` are the new ones. Checked on the Android 16
+  emulator in light and dark: the list, editor (scrolled, flung, and with the
+  keyboard open), Settings and Browse; a frame-by-frame log of a fling showed
+  every card's blur drawn for where the card was in that frame; the R8 release
+  build opens the list and editor.
+
 ## 10 — v0.10 (2026-12-14)
 
 `releases/clip-alarm-010-v0.10.apk`, SHA-256

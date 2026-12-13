@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The page behind every screen but the alarm's own (Stitch "Dark Celestial"): moons, planets,
+     suns and stars drawn in fine lines, repeated about every 340dp, under a 12% wash of the
+     page's color. The light and dark tiles are in drawable(-night)-xxhdpi. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <bitmap
+            android:src="@drawable/celestial_tile"
+            android:tileMode="repeat" />
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/celestial_wash" />
+        </shape>
+    </item>
+</layer-list>

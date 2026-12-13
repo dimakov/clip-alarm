@@ -2,7 +2,6 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true"
     android:orientation="vertical">
 
     <include layout="@layout/header" />
@@ -96,27 +95,41 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <Button
-        android:id="@+id/browse_use"
-        style="@style/Button.Filled"
+    <View
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginEnd="20dp"
-        android:layout_marginBottom="12dp"
-        android:minHeight="56dp"
-        android:text="@string/use_this_video" />
+        android:layout_height="1dp"
+        android:background="@color/outline_variant" />
 
-    <Button
-        android:id="@+id/browse_done"
-        style="@style/Button.Filled"
+    <!-- On the page's own color, down under the navigation bar (Ui.bottomBar). -->
+    <LinearLayout
+        android:id="@+id/bottom_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginEnd="20dp"
-        android:layout_marginBottom="12dp"
-        android:minHeight="56dp"
-        android:text="@string/done" />
+        android:background="@color/surface"
+        android:orientation="vertical">
+
+        <Button
+            android:id="@+id/browse_use"
+            style="@style/Button.Filled"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="20dp"
+            android:layout_marginBottom="12dp"
+            android:minHeight="56dp"
+            android:text="@string/use_this_video" />
+
+        <Button
+            android:id="@+id/browse_done"
+            style="@style/Button.Filled"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="20dp"
+            android:layout_marginBottom="12dp"
+            android:minHeight="56dp"
+            android:text="@string/done" />
+    </LinearLayout>
 </LinearLayout>

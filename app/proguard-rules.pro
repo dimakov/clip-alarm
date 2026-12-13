@@ -3,3 +3,9 @@
 -keepclassmembers class app.clipalarm.RingActivity$PlayerBridge {
     @android.webkit.JavascriptInterface <methods>;
 }
+
+# Card backgrounds name this drawable by class in XML (<drawable class="...">); Android
+# creates it by reflection, so R8 must keep the class and its constructor.
+-keep public class app.clipalarm.Frost {
+    public <init>();
+}

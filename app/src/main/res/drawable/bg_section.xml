@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A group of settings on a screen: a tonal card. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <corners android:radius="24dp" />
-    <solid android:color="@color/surface_container_low" />
-</shape>
+<!-- A group of settings on a screen: a tonal card over the page's pattern, which shows through
+     blurred. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item>
+        <drawable class="app.clipalarm.Frost" app:cornerRadius="@dimen/card_corner" />
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/card_corner" />
+            <solid android:color="@color/surface_container_low_glass" />
+        </shape>
+    </item>
+</layer-list>

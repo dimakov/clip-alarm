@@ -51,4 +51,9 @@
     <!-- The selected number in a time box being typed in: a shade darker than the box, so the
          number stays as readable as it was. -->
     <color name="time_selection">#4D43536B</color>
+    <!-- Stitch "Dark Celestial": the wash over the page's pattern, and the cards over it, 65 %
+         of their color over the pattern blurred (Frost.java). -->
+    <color name="celestial_wash">#1FE3E5E6</color>
+    <color name="surface_glass">#A6E3E5E6</color>
+    <color name="surface_container_low_glass">#A6D6DCE1</color>
 </resources>

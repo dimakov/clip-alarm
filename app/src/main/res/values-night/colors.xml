@@ -27,4 +27,7 @@
     <color name="switch_track_on">#38485E</color>
     <color name="switch_thumb_on">#D3E3FF</color>
     <color name="time_selection">#80090F12</color>
+    <color name="celestial_wash">#1F0E1418</color>
+    <color name="surface_glass">#A60E1418</color>
+    <color name="surface_container_low_glass">#A6161C20</color>
 </resources>

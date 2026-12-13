@@ -41,6 +41,10 @@ android {
     lint {
         abortOnError = true
         warningsAsErrors = false
+        // The page's pattern tile (drawable(-night)-xxhdpi/celestial_tile) and its blurred copy
+        // (drawable(-night)-nodpi/celestial_frost, scaled by Frost.java) are the only bitmaps,
+        // not icons: in xxhdpi alone the tile keeps about the same size in dp on every phone.
+        disable += "IconMissingDensityFolder"
     }
 }
 

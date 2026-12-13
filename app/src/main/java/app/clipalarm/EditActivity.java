@@ -84,6 +84,7 @@ public class EditActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_edit);
+        Ui.bottomBar(this, findViewById(R.id.bottom_bar));
 
         alarm = loadAlarm(savedInstanceState);
         Ui.header(this, alarm.id == 0 ? R.string.title_new_alarm : R.string.title_edit_alarm, this::finish);

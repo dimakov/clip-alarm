@@ -1,7 +1,7 @@
-<!DOCTYPE html><html lang="en"><head>
+<!DOCTYPE html><html lang="en" class="dark"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Clip Alarm — Settings</title>
+  <title>Clip Alarm — Settings (Dark Celestial)</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" data-stitch-original-src="4c3e52ed525fa3c7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
@@ -162,17 +162,26 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 </script>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
-  <style>
+  <style data-stitch-original-css="b3f89e1fb8c6d60d===../../images/bg_celestial_doodle.jpg|||c0fe2367df3d2800===../../images/bg_celestial_doodle_dark.jpg">
     .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
       display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
       box-sizing: content-box; overflow: hidden; white-space: nowrap;
       direction: ltr; vertical-align: middle;
     }
     [hidden] { display: none !important; }
+    .celestial-bg {
+      background-image: linear-gradient(rgba(227, 229, 230, 0.12), rgba(227, 229, 230, 0.12)), url('celestial-light.webp');
+      background-size: 360px auto;
+      background-repeat: repeat;
+      background-position: top center;
+    }
+    html.dark .celestial-bg {
+      background-image: linear-gradient(rgba(14, 20, 24, 0.12), rgba(14, 20, 24, 0.12)), url('celestial-dark.webp');
+    }
   </style>
 </head>
 <body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
-  <div class="min-h-screen w-full max-w-[430px] mx-auto bg-light-surface dark:bg-dark-surface flex flex-col relative">
+  <div class="min-h-screen w-full max-w-[430px] mx-auto bg-light-surface dark:bg-dark-surface flex flex-col relative celestial-bg">
 
     <!-- Android 16 Edge-to-Edge Status Bar -->
     <div class="px-gutter-lg pt-gutter-sm pb-gutter-xs flex items-center justify-between text-light-on-surface dark:text-dark-on-surface">
@@ -196,7 +205,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       <!-- COMPONENT: button-icon -->
       <button id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Switch light or dark theme" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
-        <span id="theme-icon" class="material-symbols-outlined text-[22px]" aria-hidden="true">dark_mode</span>
+        <span id="theme-icon" class="material-symbols-outlined text-[22px]" aria-hidden="true">light_mode</span>
       </button>
     </header>
 
@@ -204,7 +213,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <main class="flex-1 px-page-margin pb-gutter-xl flex flex-col gap-gutter-lg">
 
       <!-- YouTube Account Section -->
-      <section class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md" aria-labelledby="yt-account-heading">
+      <section class="rounded-lg bg-light-surface-container-low/65 dark:bg-dark-surface-container-low/65 p-gutter-lg flex flex-col gap-gutter-md backdrop-blur-[2px]" aria-labelledby="yt-account-heading">
         <h2 id="yt-account-heading" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">YouTube account</h2>
 
         <div class="flex items-center gap-gutter-md">
@@ -231,7 +240,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </section>
 
       <!-- Playback & Fallback Section -->
-      <section class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md" aria-label="Alarm behavior">
+      <section class="rounded-lg bg-light-surface-container-low/65 dark:bg-dark-surface-container-low/65 p-gutter-lg flex flex-col gap-gutter-md backdrop-blur-[2px]" aria-label="Alarm behavior">
         <!-- Ring limit -->
         <div class="flex items-center justify-between gap-gutter-md">
           <div class="flex items-center gap-gutter-md">
@@ -262,7 +271,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </section>
 
       <!-- Checks List -->
-      <section class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md" aria-labelledby="checks-heading">
+      <section class="rounded-lg bg-light-surface-container-low/65 dark:bg-dark-surface-container-low/65 p-gutter-lg flex flex-col gap-gutter-md backdrop-blur-[2px]" aria-labelledby="checks-heading">
         <h2 id="checks-heading" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Checks</h2>
 
         <div class="flex flex-col gap-gutter-sm">

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The blurred page under a card (Frost.java). -->
+    <declare-styleable name="Frost">
+        <attr name="cornerRadius" format="dimension" />
+    </declare-styleable>
+</resources>

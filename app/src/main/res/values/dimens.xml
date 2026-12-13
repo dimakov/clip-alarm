@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The corners of alarm cards and settings groups, and of the blurred page under them. -->
+    <dimen name="card_corner">24dp</dimen>
+</resources>

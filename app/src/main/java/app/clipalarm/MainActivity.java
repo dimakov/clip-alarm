@@ -65,6 +65,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        Ui.bottomBar(this, findViewById(R.id.bottom_bar));
         list = findViewById(R.id.alarm_list);
         warnings = findViewById(R.id.warnings);
         next = findViewById(R.id.next_alarm);

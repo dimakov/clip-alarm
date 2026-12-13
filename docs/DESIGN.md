@@ -187,14 +187,32 @@ are no ads.
 ## 6. Screens
 
 The look comes from the Google Stitch project *Clip Alarm Android App*: its
-design system and mockups are copied into [stitch/](stitch/), with the
-sample photos left out (gray boxes stand in for them). The app uses the
-design's colors (a pearl-gray page, silver cards and smoky-blue tonal layers
-with slate-blue buttons; a misty slate in dark mode, following the phone's
-setting), its type scale and fonts, rounded cards and pill buttons. Every screen has its own header in place of an action bar. Two
-more takes on the alarm list (Coral Dusk, a warm dark theme with large
-thumbnails, and Celestial Sketch, a light one over a drawn night sky) are
-kept beside the mockups and not used.
+design system and mockups (the list, editor, settings and browse screens as
+"Dark Celestial") are copied into [stitch/](stitch/), with the sample photos
+left out (gray boxes stand in for them). The app uses the design's colors (a
+pearl-gray page, silver cards and smoky-blue tonal layers with slate-blue
+buttons; a misty slate in dark mode, following the phone's setting), its
+type scale and fonts, rounded cards and pill buttons. Every screen has its
+own header in place of an action bar. Two more takes on the alarm list
+(Coral Dusk, a warm dark theme with large thumbnails, and Celestial Sketch, a
+light one over a drawn night sky) are kept beside the mockups and not used.
+
+Behind every screen but the alarm's own is the page's pattern: moons,
+planets, suns and stars in fine lines on the page's color, a light and a
+dark tile (1024 px, in `drawable(-night)-xxhdpi`, so about 340dp) repeated
+from the window's corner and still while the content scrolls, under a 12%
+wash of the page's color. The screens run edge to edge: the pattern goes on
+under the status bar, and the bar along the bottom (*Add alarm*; *Cancel*,
+*Test*, *Save*; *Use this clip*) keeps its own color down under the
+navigation bar, or sits on the keyboard when one is open. Headers are
+transparent. Cards and groups of settings are 65% of their color over the
+pattern blurred by 2dp, as the mockups' backdrop blur has it. Android cannot
+blur what lies behind a view in its own window, so each card draws a blurred
+copy of the tile (`drawable(-night)-nodpi/celestial_frost`, made by
+[tools/celestial/frost.py](../tools/celestial/frost.py), stored at half
+size) at its own place on the page, and draws it again whenever the card
+moves, a scroll included (`Frost.java`): the same picture, with no blurring
+while the app runs.
 
 The fonts are bundled: **Fraunces** for screen titles and alarm times,
 **Plus Jakarta Sans** for everything else. They are static cuts of the
