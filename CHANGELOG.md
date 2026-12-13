@@ -10,6 +10,15 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+## 7 — v0.7 (2026-12-13)
+
+`releases/clip-alarm-007-v0.7.apk`, SHA-256
+`91295e8830deff46f9825190675c8860893c84334b2cece66ec3f79e0c5c508a`.
+Minified with R8, signed with the local debug key. Checked on the Android 16
+emulator: the release build shows "Version 0.7 (7)", the widget kept showing
+the next alarm after the update, a Test ring with *Solve a sum to stop*
+stopped once the sum was typed, and volume down snoozed a Test ring.
+
 - The volume keys snooze a ringing alarm while its screen is shown, as
   *Snooze* does; with snooze off they only nudge the slider, and they never
   change the volume there. Checked on the Android 16 emulator: volume down
