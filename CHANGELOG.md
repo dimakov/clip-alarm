@@ -10,6 +10,15 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+## 9 — v0.9 (2026-12-13)
+
+`releases/clip-alarm-009-v0.9.apk`, SHA-256
+`7ebbf7147d31ae8895286afb5dac301baf318df750d5015092046e5b5cc69a5a`.
+Minified with R8, signed with the local debug key. Checked on the Android 16
+emulator: installed over 0.8; with full-screen alarms denied the list shows
+the warning with *App info* and Settings the note, both gone once allowed;
+Settings shows "Version 0.9 (9)".
+
 - Fix: what made the Galaxy S23 play the default tone on a locked phone.
   Its log showed Android denying the alarm's full-screen intent (Android 17
   keeps "full-screen alarms" off as a *restricted setting* for an app
