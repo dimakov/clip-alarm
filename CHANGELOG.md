@@ -10,6 +10,15 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+## 11 — v0.11 (2026-12-14)
+
+`releases/clip-alarm-011-v0.11.apk`, SHA-256
+`709b7f6381843d1400cea6377856accaa6ff719cce2ae727ffe40cd469c82dc4`.
+Minified with R8, signed with the local debug key. Checked on the Android 16
+emulator: installed over the debug build with three alarms; the list (light
+and dark), the editor and Settings show the new look, the cards' blurred
+pattern included; Settings shows "Version 0.11 (11)".
+
 - The list, the editor, Settings and Browse take the Stitch project's
   "Dark Celestial" look: a pattern of moons, planets, suns and stars in fine
   lines behind every screen but the alarm's (a light and a dark tile), headers
