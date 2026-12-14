@@ -10,6 +10,15 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+## 12 — v0.12 (2026-12-14)
+
+`releases/clip-alarm-012-v0.12.apk`, SHA-256
+`0984c94874df20b36ea53dfeebda8be5b1e17f4c9c5ba0458824f48076fef00d`.
+Minified with R8, signed with the local debug key. Checked on the Android 16
+emulator, installed over the debug build: a Test in the app read the phone's
+curve, set media step 12 of 15 (5 % to 75 %) and unmuted the player at
+volume 1; a Test in the YouTube app went to step 1, then step 2 at 11 s.
+
 - Fix: the volume did not rise steadily. Played in the YouTube app (and so
   after unlocking a phone that rang locked), the app stepped the phone's media
   volume by percentages of its range, but the phone's steps are already close
