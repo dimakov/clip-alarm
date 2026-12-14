@@ -228,7 +228,9 @@ under the status bar, and the bar along the bottom (*Add alarm*; *Cancel*,
 *Test*, *Save*; *Use this clip*) keeps its own color down under the
 navigation bar, or sits on the keyboard when one is open. Headers are
 transparent. Cards and groups of settings are 65% of their color over the
-pattern blurred by 2dp, as the mockups' backdrop blur has it. Android cannot
+pattern blurred by 2dp, as the mockups' backdrop blur has it, with a 1dp edge
+in the outline color at 40% (45% in dark mode, `card_border`): the tone
+alone barely set them apart from the pattern. Android cannot
 blur what lies behind a view in its own window, so each card draws a blurred
 copy of the tile (`drawable(-night)-nodpi/celestial_frost`, made by
 [tools/celestial/frost.py](../tools/celestial/frost.py), stored at half
@@ -244,8 +246,8 @@ their OFL licenses in the APK's `assets/licenses/`;
 the same, byte for byte. Text in other scripts uses the phone's fonts.
 
 - **Alarms**: a card per alarm (time in large Fraunces figures, days and
-  label, switch, the video's thumbnail and title; an alarm that is off has
-  an outline and muted text), the time until the next alarm, a red card for
+  label, switch, the video's thumbnail and title; an alarm that is off steps
+  down to the page's color, with muted text), the time until the next alarm, a red card for
   each setting the alarms need and lack, and a full-width *Add alarm*. A
   long press on an alarm opens its options: *Skip next ring* (a repeating
   alarm that is on; the ring after it rings as usual, the row says "skips

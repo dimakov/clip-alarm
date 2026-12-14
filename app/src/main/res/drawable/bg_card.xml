@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- An alarm that is on: a tonal card over the page's pattern, which shows through blurred. -->
+<!-- An alarm that is on: a tonal card over the page's pattern, which shows through blurred, with
+     the cards' edge. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:color="?android:attr/colorControlHighlight">
@@ -10,6 +11,7 @@
         <shape android:shape="rectangle">
             <corners android:radius="@dimen/card_corner" />
             <solid android:color="@color/surface_container_low_glass" />
+            <stroke android:width="1dp" android:color="@color/card_border" />
         </shape>
     </item>
 </ripple>

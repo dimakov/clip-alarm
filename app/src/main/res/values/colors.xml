@@ -56,4 +56,7 @@
     <color name="celestial_wash">#1FE3E5E6</color>
     <color name="surface_glass">#A6E3E5E6</color>
     <color name="surface_container_low_glass">#A6D6DCE1</color>
+    <!-- The 1dp edge of every card: the outline color at 40 %, so a card stands apart from the
+         pattern around it. -->
+    <color name="card_border">#6666707D</color>
 </resources>

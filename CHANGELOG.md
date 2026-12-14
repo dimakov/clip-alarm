@@ -10,6 +10,10 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Cards and groups of settings have a clearer edge: a 1dp line in the
+  outline color at 40% (45% in dark mode) all round. Before, a card that was
+  on stood apart from the page's pattern by its tone alone, and only an
+  alarm that was off had a faint outline.
 - Code review round 3, of the volume fix in 0.12 (the app works as before).
   The player page had three ways of putting YouTube's volume right: a wait
   before unmuting, a second set after it, and a check every 0.25 s. Now one

@@ -30,4 +30,5 @@
     <color name="celestial_wash">#1F0E1418</color>
     <color name="surface_glass">#A60E1418</color>
     <color name="surface_container_low_glass">#A6161C20</color>
+    <color name="card_border">#738E9197</color>
 </resources>
