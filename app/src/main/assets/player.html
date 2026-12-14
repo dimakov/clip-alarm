@@ -19,10 +19,13 @@
   var VOLUME = {{VOLUME}};
   var player = null;
   var ready = false;
-  // The video starts muted: YouTube first plays at the volume it remembers from last time (often
-  // 100) and takes a new one only a moment later. It is unmuted once YouTube reports the ramp's
-  // volume, and only from then on is "playing" reported (the app's backup tone stops on it).
+  // YouTube changes the volume by itself: it first plays at the one it remembers from last time
+  // (often 100) and takes a new one only a moment later, and unmuting raises a volume under 5 to 5
+  // (its own floor). So the video starts muted, and from ready on the page holds YouTube at the
+  // ramp's volume. It unmutes once YouTube has it, and only from then on is "playing" reported
+  // (the app's backup tone stops on it).
   var audible = false;
+  var HOLD_MILLIS = 100;
   var UNMUTE_ANYWAY_MILLIS = 3000;
 
   function report(name, value) {
@@ -42,7 +45,9 @@
           e.target.setVolume(VOLUME);
           e.target.playVideo();
           report('onReady', 0);
-          unmuteAtVolume(Date.now());
+          var since = Date.now();
+          holdVolume(since);
+          setInterval(function () { holdVolume(since); }, HOLD_MILLIS);
         },
         onStateChange: function (e) {
           // Start again from the chosen start time when the video ends.
@@ -58,30 +63,23 @@
     });
   }
 
-  /** Unmutes once YouTube has taken the ramp's volume (or after a while regardless: never silent). */
-  function unmuteAtVolume(since) {
-    if (Math.abs(player.getVolume() - VOLUME) > 1 && Date.now() - since < UNMUTE_ANYWAY_MILLIS) {
-      player.setVolume(VOLUME);
-      setTimeout(function () { unmuteAtVolume(since); }, 100);
-      return;
-    }
-    player.setVolume(VOLUME);
+  /** Puts YouTube's volume back to the ramp's; unmutes once it is there (or after a while regardless: never silent). */
+  function holdVolume(since) {
+    var off = Math.abs(player.getVolume() - VOLUME);
+    if (off >= 1) player.setVolume(VOLUME);
+    if (!audible && (off <= 1 || Date.now() - since >= UNMUTE_ANYWAY_MILLIS)) unmute();
+  }
+
+  function unmute() {
     player.unMute();
-    // Unmuting raises a volume under 5 to 5 (YouTube's own floor): the ramp's is set again, and
-    // kept from then on against any other change YouTube makes by itself.
-    player.setVolume(VOLUME);
+    player.setVolume(VOLUME); // at once, not a hold later: unmuting raised a volume under 5 to 5
     audible = true;
-    setInterval(keepVolume, 250);
     report('onAudible', player.getVolume());
     if (player.getPlayerState() === YT.PlayerState.PLAYING) report('onState', YT.PlayerState.PLAYING);
   }
 
-  function keepVolume() {
-    if (Math.abs(player.getVolume() - VOLUME) >= 1) player.setVolume(VOLUME);
-  }
-
-  // Kept for onReady too: a player that becomes ready late starts at the ramp's level by then.
-  function setVol(v) { VOLUME = v; if (ready) player.setVolume(v); }
+  // The ramp's volume now; holdVolume applies it (from ready on, so a late player starts at it).
+  function setVol(v) { VOLUME = v; }
   function pauseVideo() { if (ready) player.pauseVideo(); }
   function playVideo() { if (ready) player.playVideo(); }
   function position() { return ready ? player.getCurrentTime() : -1; }

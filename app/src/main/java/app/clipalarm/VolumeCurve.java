@@ -19,27 +19,23 @@ final class VolumeCurve {
     /** Decibels at each step, 1 to max; [0] (silence) is unused. */
     private final double[] db;
 
-    VolumeCurve(double[] db) {
+    private VolumeCurve(double[] db) {
         this.db = db;
     }
 
     /** The phone's media curve, or Android's standard one where the phone reports none that makes sense. */
     static VolumeCurve of(AudioManager audio) {
-        int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-        if (max < 1) return standard(15);
-        VolumeCurve curve = read(audio, max, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER);
-        return curve != null ? curve : standard(max);
-    }
-
-    private static VolumeCurve read(AudioManager audio, int max, int device) {
+        int max = Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
         double[] db = new double[max + 1];
         try {
-            for (int i = 1; i <= max; i++) db[i] = audio.getStreamVolumeDb(AudioManager.STREAM_MUSIC, i, device);
+            for (int i = 1; i <= max; i++) {
+                db[i] = audio.getStreamVolumeDb(AudioManager.STREAM_MUSIC, i, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER);
+            }
+            if (usable(db)) return new VolumeCurve(db);
         } catch (RuntimeException e) {
-            Log.w(Scheduler.TAG, "no media volume curve for device type " + device, e);
-            return null;
+            Log.w(Scheduler.TAG, "no media volume curve", e);
         }
-        return usable(db) ? new VolumeCurve(db) : null;
+        return standard(max);
     }
 
     /** Finite, never quieter a step up, and rising across the range (a fixed-volume output is flat). */
@@ -56,20 +52,18 @@ final class VolumeCurve {
     /** Android's standard curve over {@code max} steps, worked out as Android works it out. */
     static VolumeCurve standard(int max) {
         double[] db = new double[max + 1];
-        for (int i = 1; i <= max; i++) {
-            int percent = 100 * i / max;
-            db[i] = STANDARD[STANDARD.length - 1][1] / 100.0;
-            for (int p = 1; p < STANDARD.length; p++) {
-                if (percent <= STANDARD[p][0]) {
-                    int[] a = STANDARD[p - 1];
-                    int[] b = STANDARD[p];
-                    double mb = a[1] + (double) (Math.max(percent, a[0]) - a[0]) * (b[1] - a[1]) / (b[0] - a[0]);
-                    db[i] = mb / 100.0;
-                    break;
-                }
-            }
-        }
+        for (int i = 1; i <= max; i++) db[i] = standardDb(100 * i / max);
         return new VolumeCurve(db);
+    }
+
+    /** The standard curve at {@code percent} (0 to 100): a straight line in millibels between its points. */
+    private static double standardDb(int percent) {
+        int p = 1;
+        while (percent > STANDARD[p][0]) p++;
+        int[] a = STANDARD[p - 1];
+        int[] b = STANDARD[p];
+        int from = Math.max(percent, a[0]);
+        return (a[1] + (double) (from - a[0]) * (b[1] - a[1]) / (b[0] - a[0])) / 100.0;
     }
 
     int max() {
@@ -82,8 +76,8 @@ final class VolumeCurve {
     }
 
     /** Decibels at {@code percent} of the range: a straight line between steps; no quieter than step 1. */
-    double atPercent(double percent) {
-        double position = percent / 100.0 * max();
+    double atPercent(int percent) {
+        double position = percent * max() / 100.0;
         if (position <= 1) return db[1];
         if (position >= max()) return db[max()];
         int below = (int) Math.floor(position);
@@ -92,8 +86,8 @@ final class VolumeCurve {
     }
 
     /** The first step at or above {@code percent} of the range (at least step 1). */
-    int stepAtOrAbove(double percent) {
-        int step = (int) Math.ceil(percent / 100.0 * max() - 1e-9);
+    int stepAtOrAbove(int percent) {
+        int step = (percent * max() + 99) / 100;
         return Math.max(1, Math.min(max(), step));
     }
 

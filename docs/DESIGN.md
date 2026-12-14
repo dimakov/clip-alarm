@@ -116,12 +116,14 @@ volume.
   still has the volume it stored last time (100 after a ring that reached the
   top) and takes a new one only up to 2 seconds later; a phone that starts
   playback sooner (the Galaxy S23: 0.4 s after ready) played that first moment
-  at full volume. The page unmutes once YouTube reports the ramp's volume (or
-  after 3 seconds regardless, so it is never left silent), and reports
-  "playing" only from then on, so the backup tone stops only on a video that
-  can be heard. Unmuting raises a volume under 5 to 5 (YouTube's own floor),
-  so the page sets the ramp's volume again straight after, and puts it back
-  whenever YouTube's differs from then on.
+  at full volume. From ready on, one loop on the page checks YouTube's volume
+  every 0.1 s and puts the ramp's back whenever they differ; the ramp's changes
+  from the app reach YouTube the same way. The page unmutes once YouTube
+  reports the ramp's volume (or after 3 seconds regardless, so it is never
+  left silent), and reports "playing" only from then on, so the backup tone
+  stops only on a video that can be heard. Unmuting raises a volume under 5
+  to 5 (YouTube's own floor), so the page sets the ramp's volume again
+  straight after, without waiting for the loop.
 - When the video ends, it starts again from the chosen start time.
 - With no connection at ring time (a phone just out of a long sleep may need
   a few seconds to reconnect Wi-Fi), the backup tone plays, and the player

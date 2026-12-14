@@ -16,8 +16,8 @@ import java.util.Locale;
  */
 public final class VolumeRamp {
     private final VolumeCurve curve;
-    private final double start;
-    private final double top;
+    private final int start;
+    private final int top;
     private final double startDb;
     private final double topDb;
     private final int topStep;
@@ -49,10 +49,6 @@ public final class VolumeRamp {
         return startDb + (topDb - startDb) * progress(elapsedMillis);
     }
 
-    public boolean done(long elapsedMillis) {
-        return elapsedMillis >= rampMillis;
-    }
-
     /** The phone's media volume step while the in-app player plays. */
     public int topStep() {
         return topStep;
@@ -75,12 +71,12 @@ public final class VolumeRamp {
      * decibels.
      */
     public float gain(long elapsedMillis) {
-        return (float) (start * Math.pow(top / start, progress(elapsedMillis)) / 100.0);
+        return (float) (start * Math.pow((double) top / start, progress(elapsedMillis)) / 100.0);
     }
 
     /** One line for the log. */
     String describe() {
-        return String.format(Locale.ROOT, "%.0f%% to %.0f%%: %.1f dB to %.1f dB over %d s; media step %d of %d (%s dB)",
+        return String.format(Locale.ROOT, "%d%% to %d%%: %.1f dB to %.1f dB over %d s; media step %d of %d (%s dB)",
                 start, top, startDb, topDb, rampMillis / 1000, topStep, curve.max(), curve.describe());
     }
 }

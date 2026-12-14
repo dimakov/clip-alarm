@@ -10,6 +10,16 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Code review round 3, of the volume fix in 0.12 (the app works as before).
+  The player page had three ways of putting YouTube's volume right: a wait
+  before unmuting, a second set after it, and a check every 0.25 s. Now one
+  loop holds it from ready on, every 0.1 s, and also carries the ramp's
+  changes. The phone's volume curve is read in one place, and the levels stay
+  whole percentages, so the step for the top level is worked out exactly,
+  with no rounding allowance. Checked on the Android 16 emulator: a Test in
+  the app unmuted at volume 1 (no rise to 5), and each new ramp volume
+  reached YouTube within 0.15 s.
+
 ## 12 — v0.12 (2026-12-14)
 
 `releases/clip-alarm-012-v0.12.apk`, SHA-256

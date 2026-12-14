@@ -15,7 +15,6 @@ public class VolumeRampTest {
         assertEquals(CURVE.atPercent(5), r.db(0), 1e-9);
         assertEquals(-17.0, r.db(60_000), 1e-9);
         assertEquals(-17.0, r.db(600_000), 1e-9);
-        assertTrue(r.done(60_000));
     }
 
     @Test
