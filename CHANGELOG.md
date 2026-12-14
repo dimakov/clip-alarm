@@ -10,6 +10,25 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: the volume did not rise steadily. Played in the YouTube app (and so
+  after unlocking a phone that rang locked), the app stepped the phone's media
+  volume by percentages of its range, but the phone's steps are already close
+  to even in decibels, so the rise crawled for the first half and rushed
+  through the rest: on the Android 16 emulator, 5 % to 60 % over two minutes
+  held step 1 for 34 s and step 2 until 59 s, then climbed seven steps in the
+  last minute. In the app's own player the same levels meant something else
+  (start/top of the top step), so moving the video to the YouTube app mid-ring
+  dropped it by as much as 18 dB. Now both read the levels on the phone's own
+  volume curve (Android reports each step's decibels) and follow one straight
+  line in decibels: the YouTube app's steps came at 11, 34, 50, 63, 76, 88, 101
+  and 114 s, and the in-app player's volume followed the line within half a
+  decibel from 10 up (measured on its video element through WebView's DevTools
+  protocol). A start level now sounds like the phone's slider at that level,
+  so 5 % starts quieter than before; in the app the quietest is YouTube's
+  volume 1, 40 dB under the top step. Also, YouTube raises a volume under 5 to
+  5 when unmuting; the player page now sets the ramp's volume again at once
+  and keeps it.
+
 ## 11 — v0.11 (2026-12-14)
 
 `releases/clip-alarm-011-v0.11.apk`, SHA-256

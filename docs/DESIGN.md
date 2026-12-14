@@ -16,9 +16,10 @@ Written 2026-12-12. Section 9 records what is built.
   YouTube inside the app and tap *Use this clip*. A start time (skipping an
   intro, say) comes from the link's `t=` or can be typed in.
 - **Gradual volume.** Each alarm has a start level, a top level and a ramp
-  time (from 15 seconds to 10 minutes). The rise is even in loudness, not in
-  raw amplitude: each second multiplies the volume by the same factor, which
-  the ear hears as a steady climb.
+  time (from 15 seconds to 10 minutes). The levels are where the phone's media
+  volume slider would sit, and the rise between them is a straight line in
+  loudness (decibels) on the phone's own volume curve, which the ear hears as
+  a steady climb.
 - **No ads with Premium.** Two ways to play the video, chosen per alarm
   (section 4).
 - **Solve a sum to stop**, per alarm, for heavy sleepers: after the slide,
@@ -97,10 +98,20 @@ volume.
 - The page is loaded with an `https://app.clipalarm/` base address, so the
   player receives a Referer identifying the app (YouTube refuses embeds with no
   Referer, error 153).
-- Volume: at ring start the phone's media volume is set to the alarm's top
-  level, and the player's own volume (`setVolume`, 0–100) ramps from the start
-  level up to 100 %. The phone's media volume goes back to what it was when the
-  alarm stops.
+- Volume: Android reports how loud each step of the media volume is on the
+  speaker (`getStreamVolumeDb`; the standard curve runs from -58 dB at 1 % of
+  the range through -40 dB at 20 % and -17 dB at 60 % to 0 at the top, so the
+  steps are already close to even in decibels). The alarm's levels are read on
+  that curve, and the ring follows a straight line in decibels from the start
+  level to the top. At ring start the media volume is set to the first step at
+  or above the top level, and the player's own volume (`setVolume`, a plain
+  gain) follows the line under it. YouTube takes whole numbers only (10.5 is
+  10, 0.5 is silence), so the quietest it plays is 1, 40 dB under that step,
+  and the lowest numbers are coarse steps (1 to 2 is 6 dB, 2 to 3 is 3.5 dB):
+  a start further down begins at 1. The phone's media volume goes back to what
+  it was when the alarm stops. Before 0.12 the media volume sat at the top step
+  and the player went from start/top to 100 %, which started louder than the
+  slider's start level and did not match the YouTube app's ramp.
 - The video starts muted (`mute: 1`). When the player becomes ready, YouTube
   still has the volume it stored last time (100 after a ring that reached the
   top) and takes a new one only up to 2 seconds later; a phone that starts
@@ -108,7 +119,9 @@ volume.
   at full volume. The page unmutes once YouTube reports the ramp's volume (or
   after 3 seconds regardless, so it is never left silent), and reports
   "playing" only from then on, so the backup tone stops only on a video that
-  can be heard.
+  can be heard. Unmuting raises a volume under 5 to 5 (YouTube's own floor),
+  so the page sets the ramp's volume again straight after, and puts it back
+  whenever YouTube's differs from then on.
 - When the video ends, it starts again from the chosen start time.
 - With no connection at ring time (a phone just out of a long sleep may need
   a few seconds to reconnect Wi-Fi), the backup tone plays, and the player
@@ -149,8 +162,15 @@ are no ads.
     (fingerprint or face, while the alarm screen is showing), the video moves
     to the YouTube app at the same position.
 - Volume: the app cannot reach the YouTube app's own player volume, so it
-  ramps the phone's media volume one step at a time instead (about 15 steps on
-  most phones; coarser than in-app, still gradual).
+  ramps the phone's media volume one step at a time instead: the step nearest
+  the same straight line in decibels, so the steps come about evenly (about
+  15 steps on most phones, 3 to 7 dB apart; coarser than in-app, still
+  steady), and a video moved from the app's player mid-ring keeps its
+  loudness to within half a step. Before 0.12 the steps followed percentages
+  of the range on a curve already counted in decibels, so they crawled for
+  the first half of the ramp and rushed through the rest (5 % to 60 % over
+  two minutes: step 2 at 34 s, step 3 at 59 s, then six steps in the last
+  minute).
 - Snooze and Stop stay available in the notification. Stopping takes the audio
   focus, which makes YouTube pause, then puts the media volume back. With
   *Solve a sum to stop* the notification has only Snooze: unlocking still

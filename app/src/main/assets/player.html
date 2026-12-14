@@ -67,9 +67,17 @@
     }
     player.setVolume(VOLUME);
     player.unMute();
+    // Unmuting raises a volume under 5 to 5 (YouTube's own floor): the ramp's is set again, and
+    // kept from then on against any other change YouTube makes by itself.
+    player.setVolume(VOLUME);
     audible = true;
+    setInterval(keepVolume, 250);
     report('onAudible', player.getVolume());
     if (player.getPlayerState() === YT.PlayerState.PLAYING) report('onState', YT.PlayerState.PLAYING);
+  }
+
+  function keepVolume() {
+    if (Math.abs(player.getVolume() - VOLUME) >= 1) player.setVolume(VOLUME);
   }
 
   // Kept for onReady too: a player that becomes ready late starts at the ramp's level by then.

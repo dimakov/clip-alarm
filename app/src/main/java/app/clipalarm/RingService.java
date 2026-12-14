@@ -169,13 +169,13 @@ public class RingService extends Service {
         session++;
         current = this;
         startedAt = SystemClock.elapsedRealtime();
-        ramp = VolumeRamp.of(alarm);
+        ramp = VolumeRamp.of(alarm, VolumeCurve.of(audio));
         screenShown = false;
         videoPlaying = false;
         videoEverPlayed = false;
         handedOff = false;
         lastStreamIndex = -1;
-        Log.i(Scheduler.TAG, "ringing alarm " + alarm.id + (test ? " (test)" : ""));
+        Log.i(Scheduler.TAG, "ringing alarm " + alarm.id + (test ? " (test)" : "") + ", volume " + ramp.describe());
         if (!test) RingReport.begin(this, alarm);
 
         int limitMinutes = AlarmStore.ringLimitMinutes(this);
@@ -193,7 +193,7 @@ public class RingService extends Service {
             startTone(alarm.hasVideo() ? "phone not unlocked since reboot" : "no video");
         } else {
             // The in-app player carries the ramp; the phone's media volume sits at the top level.
-            setMusicVolume(VolumeRamp.streamIndex(ramp.top(), audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)));
+            setMusicVolume(ramp.topStep());
             handler.postDelayed(screenCheck, SCREEN_TIMEOUT_MILLIS);
         }
         openScreen();
@@ -366,8 +366,9 @@ public class RingService extends Service {
 
     /** The ramp on the phone's media volume, step by step (the YouTube app's own volume is out of reach). */
     private void applyStreamRamp() {
-        int index = VolumeRamp.streamIndex(ramp.level(elapsed()), audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+        int index = ramp.streamStep(elapsed());
         if (index != lastStreamIndex) {
+            Log.i(Scheduler.TAG, "media volume step " + index);
             lastStreamIndex = index;
             setMusicVolume(index);
         }
