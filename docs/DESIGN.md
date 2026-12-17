@@ -129,9 +129,15 @@ volume.
   not step 1): a video moved to the YouTube app keeps its loudness. Before
   0.13 the YouTube app took the line from the start level itself, up to 13 dB
   under what the app had played. The phone's media volume goes back to what
-  it was when the alarm stops. Before 0.12 the media volume sat at the top step
-  and the player went from start/top to 100 %, which started louder than the
-  slider's start level and did not match the YouTube app's ramp.
+  it was once the ring's video is quiet (`VolumeReturn`): WebView lets its
+  sound out for up to 0.25 s after the alarm screen destroys it, and a player
+  that loses the audio focus is faded out for about 2.4 s before it is told to
+  pause, so the YouTube app gets a pause key first. The volume waits for
+  Android's list of playing media players to empty, at most 3 s; that list
+  does not say whose a player is, so another app's music makes it wait the
+  3 s. Before 0.12 the media volume sat at the top step and the player went
+  from start/top to 100 %, which started louder than the slider's start level
+  and did not match the YouTube app's ramp.
 - The video starts muted (`mute: 1`). When the player becomes ready, YouTube
   still has the volume it stored last time (100 after a ring that reached the
   top) and takes a new one only up to 2 seconds later; a phone that starts

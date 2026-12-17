@@ -18,6 +18,7 @@ import android.os.UserManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.util.Log;
+import android.view.KeyEvent;
 import java.time.ZonedDateTime;
 import java.util.List;
 
@@ -168,6 +169,7 @@ public class RingService extends Service {
     }
 
     private void begin(Alarm alarm, boolean test) {
+        VolumeReturn.finishNow(); // a ring that just ended: its volume back, before this one saves it
         this.alarm = alarm;
         this.test = test;
         session++;
@@ -397,8 +399,15 @@ public class RingService extends Service {
         }
     }
 
-    /** Takes the audio focus for good, which makes the YouTube app pause and stay paused. */
+    /**
+     * Pauses the YouTube app. The pause key reaches its media session at once. Taking the audio
+     * focus for good also pauses it, and keeps it paused, but Android first fades it out: on the
+     * Android 16 emulator it played on for 2.4 s, at the media volume put back meanwhile.
+     */
     private void pauseYouTube() {
+        long now = SystemClock.uptimeMillis();
+        audio.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
+        audio.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
         AudioFocusRequest grab = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                 .setAudioAttributes(new AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -564,19 +573,10 @@ public class RingService extends Service {
         }
     }
 
+    /** Puts the media volume back once the video is quiet ({@link VolumeReturn}). */
     private void restoreMusicVolume() {
         if (savedMusicVolume < 0) return;
-        try {
-            // Each output has its own media volume, and only the one media plays on can be set:
-            // on headphones connected since, the speaker's would land on the headphones.
-            if (MediaOutput.routeId(audio) == savedMusicRoute) {
-                audio.setStreamVolume(AudioManager.STREAM_MUSIC, savedMusicVolume, 0);
-            } else {
-                Log.w(Scheduler.TAG, "media volume not put back: media plays on another output now");
-            }
-        } catch (SecurityException e) {
-            Log.w(Scheduler.TAG, "cannot restore media volume", e);
-        }
+        VolumeReturn.start(this, savedMusicVolume, savedMusicRoute);
         savedMusicVolume = -1;
     }
 

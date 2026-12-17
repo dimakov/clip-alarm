@@ -45,10 +45,16 @@ Changes not yet in a published APK are listed under *Unreleased*.
   (the emulator cannot connect headphones).
 - Fix: after Stop or Snooze the video played on for a moment, at the phone's
   own media volume, which the app had already put back: a different volume,
-  louder when the phone's is higher than the alarm's. Android destroys a
-  closed alarm screen only once the next screen has settled, and the player
-  played until then. On the emulator it played for 1.5 to 2.5 s after the
-  stop; now it stops with the ring, and only then does the volume go back.
+  louder when the phone's is higher than the alarm's. In the app, Android
+  destroys a closed alarm screen only once the next screen has settled, and
+  the player played until then. The YouTube app was paused by taking the
+  audio focus, and Android fades a player out before it tells it to pause.
+  On the Android 16 emulator the video played for 1.5 to 2.5 s after the stop
+  in the app, and 2.4 s in the YouTube app. Now the alarm screen's player
+  stops with the ring, the YouTube app gets a pause key (it paused within
+  0.1 s), and the volume goes back only once Android lists no media playing,
+  at most 3 s later: 0.5 to 0.6 s after Stop in the app, 0.1 s in the YouTube
+  app, each time after the video was quiet.
 - Cards and groups of settings have a clearer edge: a 1dp line in the
   outline color at 40% (45% in dark mode) all round. Before, a card that was
   on stood apart from the page's pattern by its tone alone, and only an
