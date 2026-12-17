@@ -10,6 +10,19 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+## 13 — v0.13 (2026-12-18)
+
+`releases/clip-alarm-013-v0.13.apk`, SHA-256
+`bbc4083a018be5999e4eb969078dad583cdd257303467ed2728da3db7e7d0784`.
+Minified with R8, signed with the local debug key. Checked on the Android 16
+emulator, installed over the debug build: a Test in the app played the video,
+and on Stop the player was gone before the media volume went back, 231 ms
+after the screen closed it; in a Test in the YouTube app, YouTube did not
+play on the emulator this time and the backup tone rang (with the debug build
+of the same code, the YouTube app paused 0.1 s after Stop). Headphones are not
+checked: the emulator cannot connect them. Do Not Disturb, which takes the
+same path, was.
+
 - Fix: *Skip next ring* stopped working after a time-zone change, while the
   list still said "skips Mon": the skip was kept as the ring's instant, and
   Monday 7:00 in the new zone is another instant. It is kept as the ring's
