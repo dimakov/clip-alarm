@@ -17,8 +17,9 @@ public class ShareActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        String text = getIntent().getStringExtra(Intent.EXTRA_TEXT);
-        VideoLink link = VideoLink.parse(text);
+        // Some apps share styled text (a CharSequence), which getStringExtra reads as null.
+        CharSequence text = getIntent().getCharSequenceExtra(Intent.EXTRA_TEXT);
+        VideoLink link = VideoLink.parse(text == null ? null : text.toString());
         if (link == null) {
             Toast.makeText(this, R.string.share_no_video, Toast.LENGTH_LONG).show();
             finish();

@@ -10,6 +10,8 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: a YouTube link shared as styled text (some notes and chat apps share
+  it so) said "no video".
 - Fix: in a long ring, Settings' report of the last alarm dropped its
   "0:00 ringing" line (screen, lock, connection, where media played), the
   main clue to why the tone played. It keeps that line now, with the header.
