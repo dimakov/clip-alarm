@@ -10,6 +10,12 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: after Stop or Snooze the video played on for a moment, at the phone's
+  own media volume, which the app had already put back: a different volume,
+  louder when the phone's is higher than the alarm's. Android destroys a
+  closed alarm screen only once the next screen has settled, and the player
+  played until then. On the emulator it played for 1.5 to 2.5 s after the
+  stop; now it stops with the ring, and only then does the volume go back.
 - Cards and groups of settings have a clearer edge: a 1dp line in the
   outline color at 40% (45% in dark mode) all round. Before, a card that was
   on stood apart from the page's pattern by its tone alone, and only an

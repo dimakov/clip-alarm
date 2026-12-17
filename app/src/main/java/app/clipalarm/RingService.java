@@ -429,9 +429,17 @@ public class RingService extends Service {
         stop();
     }
 
-    /** Ends the current ring: sound, vibration, volume, timers. The service stays for a replacing alarm. */
+    /**
+     * Ends the current ring: sound, vibration, volume, timers. The service stays for a replacing
+     * alarm. Every sound stops before the media volume goes back: a video still playing then
+     * would play on at the phone's own volume.
+     */
     private void endRinging() {
         handler.removeCallbacksAndMessages(null);
+        Listener l = listener;
+        listener = null;
+        alarm = null;
+        if (l != null) l.onRingEnded(); // the alarm screen stops its video at once
         stopTone();
         if (handedOff) pauseYouTube();
         handedOff = false;
@@ -439,10 +447,6 @@ public class RingService extends Service {
         restoreMusicVolume();
         if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
         wakeLock = null;
-        Listener l = listener;
-        listener = null;
-        alarm = null;
-        if (l != null) l.onRingEnded();
     }
 
     private void shutDown() {

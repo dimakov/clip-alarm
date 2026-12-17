@@ -552,16 +552,26 @@ public class RingActivity extends Activity implements RingService.Listener {
         watchingNetwork = false;
         RingService s = RingService.current();
         if (s != null) s.clearListener(this);
-        if (web != null) {
-            web.destroy();
-            web = null;
-        }
+        stopPlayer();
         super.onDestroy();
     }
 
+    /**
+     * Stopped or snoozed: the video stops now, not when the screen is destroyed. Android destroys
+     * a finished screen only once the next one has settled, which can take seconds, and a
+     * WebView plays on until then, by then at the phone's own media volume.
+     */
     @Override
     public void onRingEnded() {
+        stopPlayer();
         finish();
+    }
+
+    private void stopPlayer() {
+        if (web == null) return;
+        ((ViewGroup) web.getParent()).removeView(web);
+        web.destroy();
+        web = null;
     }
 
     @Override
