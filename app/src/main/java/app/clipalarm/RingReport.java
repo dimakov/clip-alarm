@@ -85,17 +85,17 @@ final class RingReport {
     }
 
     /**
-     * {@code report} with {@code line} added. Past {@code max} lines it keeps the first (when
-     * and which alarm) and the latest ones, with "…" between.
+     * {@code report} with {@code line} added. Past {@code max} lines it keeps the first two (when
+     * and which alarm, and how the phone was when it rang: the clue to why the tone played) and
+     * the latest ones, with "…" between.
      */
     static String append(String report, String line, int max) {
         List<String> lines = new ArrayList<>(report.isEmpty() ? List.of() : Arrays.asList(report.split("\n")));
         lines.add(line);
         if (lines.size() > max) {
-            List<String> kept = new ArrayList<>();
-            kept.add(lines.get(0));
+            List<String> kept = new ArrayList<>(lines.subList(0, 2));
             kept.add("…");
-            kept.addAll(lines.subList(lines.size() - (max - 2), lines.size()));
+            kept.addAll(lines.subList(lines.size() - (max - 3), lines.size()));
             lines = kept;
         }
         return String.join("\n", lines);

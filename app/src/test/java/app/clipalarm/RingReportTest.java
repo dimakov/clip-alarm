@@ -21,10 +21,12 @@ public class RingReportTest {
     }
 
     @Test
-    public void keepsTheHeaderAndTheLatestLines() {
-        String report = "Mon · 7:00";
+    public void keepsTheHeaderThePhoneStateAndTheLatestLines() {
+        String report = "Mon · 7:00\n0:00 ringing: screen off, locked";
         for (int i = 1; i <= 6; i++) report = RingReport.append(report, "line " + i, 5);
-        assertEquals("Mon · 7:00\n…\nline 4\nline 5\nline 6", report);
+        assertEquals("Mon · 7:00\n0:00 ringing: screen off, locked\n…\nline 5\nline 6", report);
+        report = RingReport.append(report, "line 7", 5);
+        assertEquals("Mon · 7:00\n0:00 ringing: screen off, locked\n…\nline 6\nline 7", report);
         assertEquals("first", RingReport.append("", "first", 5));
     }
 }
