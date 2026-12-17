@@ -123,8 +123,12 @@ volume.
   or above the top level, and the player's own volume (`setVolume`, a plain
   gain) follows the line under it. YouTube takes whole numbers only (10.5 is
   10, 0.5 is silence), so the quietest it plays is 1, 40 dB under that step,
-  and the lowest numbers are coarse steps (1 to 2 is 6 dB, 2 to 3 is 3.5 dB):
-  a start further down begins at 1. The phone's media volume goes back to what
+  and the lowest numbers are coarse steps (1 to 2 is 6 dB, 2 to 3 is 3.5 dB).
+  The line starts no lower than that floor, so a start further down begins
+  there, in the app and in the YouTube app alike (5 % to 100 %: -40 dB, step 3,
+  not step 1): a video moved to the YouTube app keeps its loudness. Before
+  0.13 the YouTube app took the line from the start level itself, up to 13 dB
+  under what the app had played. The phone's media volume goes back to what
   it was when the alarm stops. Before 0.12 the media volume sat at the top step
   and the player went from start/top to 100 %, which started louder than the
   slider's start level and did not match the YouTube app's ramp.

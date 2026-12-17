@@ -55,10 +55,23 @@ public class VolumeRampTest {
 
     @Test
     public void inAppAStartUnderThePlayersRangeBeginsAtOne() {
-        // 1 % is 53 dB under the top step; the player reaches only 40 dB down.
+        // 1 % is 53 dB under the top step; the player reaches only 40 dB down, and the line starts there.
         VolumeRamp r = new VolumeRamp(1, 100, 60, CURVE);
         assertEquals(15, r.topStep());
         assertEquals(1, r.playerVolume(0));
+    }
+
+    @Test
+    public void bothWaysOfPlayingStartAtThePlayersFloor() {
+        // 5 % is -53.3 dB, but in the app the player plays no quieter than 1, 40 dB under the top
+        // step (15, 0 dB): the line starts at -40 dB, and the YouTube app takes step 3 (-40 dB),
+        // not step 1, so a video moved there at once keeps its loudness.
+        VolumeRamp r = new VolumeRamp(5, 100, 60, CURVE);
+        assertEquals(-40.0, r.db(0), 1e-9);
+        assertEquals(1, r.playerVolume(0));
+        assertEquals(3, r.streamStep(0));
+        // Where the floor is under the start, the start stays: 5 % to 60 % starts at -53.3 dB.
+        assertEquals(CURVE.atPercent(5), new VolumeRamp(5, 60, 60, CURVE).db(0), 1e-9);
     }
 
     @Test

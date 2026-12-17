@@ -10,11 +10,15 @@ import java.util.Locale;
  *
  * <p>Played in the app, the phone's media volume sits at the first step at or above the top
  * level, and the player's own volume (a plain gain, 0–100) carries the line. YouTube takes only
- * whole numbers there, so the quietest it plays is 1, 40 dB under that step: a start below that
- * begins at 1. Played in the YouTube app, whose own volume is out of reach, the media volume
- * takes the step nearest the line, one at a time, so the steps come about evenly.
+ * whole numbers there, so the quietest it plays is 1, 40 dB under that step: the line starts no
+ * lower than that, so that both ways of playing follow the same one. Played in the YouTube app,
+ * whose own volume is out of reach, the media volume takes the step nearest the line, one at a
+ * time, so the steps come about evenly, and a video moved there mid-ring keeps its loudness.
  */
 public final class VolumeRamp {
+    /** YouTube's quietest volume, 1 of 100, under the media step it plays at. */
+    private static final double PLAYER_FLOOR_DB = -40;
+
     private final VolumeCurve curve;
     private final int start;
     private final int top;
@@ -28,9 +32,9 @@ public final class VolumeRamp {
         this.top = Math.max(1, Math.min(100, topPercent));
         this.start = Math.max(1, Math.min(this.top, startPercent));
         this.rampMillis = Math.max(0, rampSeconds) * 1000L;
-        this.startDb = curve.atPercent(start);
-        this.topDb = curve.atPercent(top);
         this.topStep = curve.stepAtOrAbove(top);
+        this.startDb = Math.max(curve.atPercent(start), curve.db(topStep) + PLAYER_FLOOR_DB);
+        this.topDb = curve.atPercent(top);
     }
 
     public static VolumeRamp of(Alarm alarm, VolumeCurve curve) {

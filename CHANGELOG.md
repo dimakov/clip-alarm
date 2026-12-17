@@ -10,6 +10,13 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: a video moved to the YouTube app early in the ring could get up to
+  13 dB quieter at once. In the app the player plays no quieter than YouTube's
+  volume 1 (40 dB under the media step), so a low start with a high top
+  played above the line, while the YouTube app followed the line itself. The
+  line now starts no lower than that floor in both: 5 % to 100 % starts at
+  -40 dB, step 3 in the YouTube app (it was step 1, -53 dB). Starts above the
+  floor, such as 5 % to 60 %, do not change.
 - Fix: a YouTube link shared as styled text (some notes and chat apps share
   it so) said "no video".
 - Fix: in a long ring, Settings' report of the last alarm dropped its
