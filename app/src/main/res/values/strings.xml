@@ -121,6 +121,8 @@
     <string name="status_loading">Loading the video…</string>
     <string name="status_buffering">The video is loading. The backup tone plays if it does not start.</string>
     <string name="status_no_video">No video chosen: playing the backup tone.</string>
+    <string name="status_media_elsewhere">The phone\'s media sound goes to headphones or another device, where the video might not be heard: playing the backup tone, which the phone\'s speaker plays too.</string>
+    <string name="status_media_silenced">Do Not Disturb silences media, so the video could not be heard: playing the backup tone.</string>
     <string name="status_locked_since_boot">The phone has not been unlocked since it restarted, so the video cannot play: playing the backup tone.</string>
     <string name="status_player_error">%1$s Playing the backup tone.</string>
     <string name="status_player_retry">%1$s Playing the backup tone until the video can start.</string>

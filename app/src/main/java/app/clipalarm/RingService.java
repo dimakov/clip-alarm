@@ -87,6 +87,10 @@ public class RingService extends Service {
     private Vibrator vibrator;
     private PowerManager.WakeLock wakeLock;
     private int savedMusicVolume = -1;
+    /** The output the saved media volume belongs to ({@link MediaOutput#routeId}). */
+    private int savedMusicRoute;
+    /** Whether the phone's media can be heard from the phone; the video carries the ring only then. */
+    private MediaOutput.Hearing hearing = MediaOutput.Hearing.SPEAKER;
     /** The video went to the YouTube app: the ramp moves to the phone's media volume. */
     private boolean handedOff;
     private int lastStreamIndex = -1;
@@ -175,7 +179,9 @@ public class RingService extends Service {
         videoEverPlayed = false;
         handedOff = false;
         lastStreamIndex = -1;
-        Log.i(Scheduler.TAG, "ringing alarm " + alarm.id + (test ? " (test)" : "") + ", volume " + ramp.describe());
+        hearing = MediaOutput.check(this);
+        Log.i(Scheduler.TAG, "ringing alarm " + alarm.id + (test ? " (test)" : "") + ", " + MediaOutput.describe(this)
+                + ", volume " + ramp.describe());
         if (!test) RingReport.begin(this, alarm);
 
         int limitMinutes = AlarmStore.ringLimitMinutes(this);
@@ -190,7 +196,9 @@ public class RingService extends Service {
         handler.post(tick);
 
         if (!canPlayVideo()) {
-            startTone(alarm.hasVideo() ? "phone not unlocked since reboot" : "no video");
+            startTone(!alarm.hasVideo() ? "no video"
+                    : !userUnlocked() ? "phone not unlocked since reboot"
+                    : MediaOutput.describe(this));
         } else {
             // The in-app player carries the ramp; the phone's media volume sits at the top level.
             setMusicVolume(ramp.topStep());
@@ -212,9 +220,23 @@ public class RingService extends Service {
         }
     }
 
-    /** Whether the video can play at all: there is one, and WebView can run (not before the first unlock). */
+    /**
+     * Whether the video carries the ring: there is one, WebView can run (not before the first
+     * unlock), and media can be heard from the phone (not on headphones, not silenced).
+     */
     boolean canPlayVideo() {
-        return alarm != null && alarm.hasVideo() && getSystemService(UserManager.class).isUserUnlocked();
+        return alarm != null && alarm.hasVideo() && userUnlocked() && hearing == MediaOutput.Hearing.SPEAKER;
+    }
+
+    private boolean userUnlocked() {
+        return getSystemService(UserManager.class).isUserUnlocked();
+    }
+
+    /** The alarm screen's status line when the video does not play. */
+    int statusWithoutVideo() {
+        if (alarm == null || !alarm.hasVideo()) return R.string.status_no_video;
+        if (!userUnlocked()) return R.string.status_locked_since_boot;
+        return hearing == MediaOutput.Hearing.SILENCED ? R.string.status_media_silenced : R.string.status_media_elsewhere;
     }
 
     Alarm alarm() {
@@ -278,7 +300,8 @@ public class RingService extends Service {
 
     /** A YouTube player state: 1 is playing; anything else for a while brings the tone. */
     void onPlayerState(int state) {
-        if (handedOff) return; // the in-app player was paused for the YouTube app
+        // Paused for the YouTube app, or no longer heard: the tone rings whatever the player does.
+        if (handedOff || !canPlayVideo()) return;
         if (state == 1) {
             if (!videoEverPlayed || tone != null) report("video playing");
             videoPlaying = true;
@@ -318,7 +341,7 @@ public class RingService extends Service {
      * Android lets the app start the YouTube app. False when the YouTube app is missing.
      */
     boolean handOff(int positionSeconds) {
-        if (alarm == null || !alarm.hasVideo()) return false;
+        if (!canPlayVideo()) return false;
         Intent watch = new Intent(Intent.ACTION_VIEW,
                         android.net.Uri.parse(VideoLink.watchUrl(alarm.videoId, Math.max(0, positionSeconds))))
                 .setPackage(YOUTUBE_PACKAGE)
@@ -471,8 +494,29 @@ public class RingService extends Service {
 
     private void tick() {
         if (tone != null) tone.setGain(ramp.gain(elapsed()));
+        if (canPlayVideo()) checkHearing();
         if (handedOff) applyStreamRamp();
         handler.postDelayed(tick, TICK_MILLIS);
+    }
+
+    /**
+     * Headphones connected, or Do Not Disturb turned on, during the ring: the video would no
+     * longer be heard from the phone. The tone takes over for the rest of the ring; the alarm
+     * screen stops its video, and the YouTube app is paused.
+     */
+    private void checkHearing() {
+        MediaOutput.Hearing now = MediaOutput.check(this);
+        if (now == MediaOutput.Hearing.SPEAKER) return;
+        hearing = now;
+        Log.i(Scheduler.TAG, "the video no longer carries the ring: " + MediaOutput.describe(this));
+        handler.removeCallbacks(screenCheck);
+        handler.removeCallbacks(videoCheck);
+        handler.removeCallbacks(stallCheck);
+        handler.removeCallbacks(externalCheck);
+        videoPlaying = false;
+        if (handedOff) pauseYouTube();
+        handedOff = false;
+        startTone(MediaOutput.describe(this));
     }
 
     private void startTone(String why) {
@@ -510,7 +554,10 @@ public class RingService extends Service {
 
     private void setMusicVolume(int index) {
         try {
-            if (savedMusicVolume < 0) savedMusicVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+            if (savedMusicVolume < 0) {
+                savedMusicVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+                savedMusicRoute = MediaOutput.routeId(audio);
+            }
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, index, 0);
         } catch (SecurityException e) {
             Log.w(Scheduler.TAG, "cannot set media volume", e);
@@ -520,7 +567,13 @@ public class RingService extends Service {
     private void restoreMusicVolume() {
         if (savedMusicVolume < 0) return;
         try {
-            audio.setStreamVolume(AudioManager.STREAM_MUSIC, savedMusicVolume, 0);
+            // Each output has its own media volume, and only the one media plays on can be set:
+            // on headphones connected since, the speaker's would land on the headphones.
+            if (MediaOutput.routeId(audio) == savedMusicRoute) {
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, savedMusicVolume, 0);
+            } else {
+                Log.w(Scheduler.TAG, "media volume not put back: media plays on another output now");
+            }
         } catch (SecurityException e) {
             Log.w(Scheduler.TAG, "cannot restore media volume", e);
         }

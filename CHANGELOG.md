@@ -10,6 +10,18 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: with headphones or a Bluetooth device connected, the alarm's video
+  played only there, where a sleeper may not hear it (and, worn, at the
+  alarm's top level), and Android may refuse to raise a headphone volume past
+  its hearing-safety limit. When headphones connected during a ring, the
+  speaker's volume was later put back onto the headphones. Now, whenever the
+  phone's media sound goes anywhere but its own speaker, or Do Not Disturb
+  silences media, the alarm rings with the backup tone, which Android plays
+  from the speaker too. The video stops or does not start, and the media
+  volume is left alone; at the end it goes back only on the output it was set
+  on. Settings' report of the last alarm says where media played. Checked on
+  the emulator with Do Not Disturb on at ring start and turned on mid-ring
+  (the emulator cannot connect headphones).
 - Fix: after Stop or Snooze the video played on for a moment, at the phone's
   own media volume, which the app had already put back: a different volume,
   louder when the phone's is higher than the alarm's. Android destroys a

@@ -62,6 +62,22 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
   screen has not reported "video playing" within a few seconds (the heads-up
   case), or if the video fails. When the video starts, the tone stops. The tone
   uses the alarm audio stream, so it rings even with media muted.
+- **The video only where it is heard.** The video plays on the phone's media
+  sound, which goes to headphones or a Bluetooth device whenever one is
+  connected, and which Do Not Disturb silences in total silence and in
+  priority mode without media. A sleeper may not wear the headphones, and
+  Android may refuse to raise a headphone volume past its hearing-safety
+  limit. So at ring start, and every quarter second while the video carries
+  the ring, the service asks where media plays (`getAudioDevicesForAttributes`
+  on Android 13 and later; before, whether headphones or a Bluetooth or USB
+  audio device are connected) and what Do Not Disturb lets through. Media
+  anywhere but the phone's speaker, or silenced, and the backup tone rings
+  instead, for the rest of the ring: Android plays the alarm stream from the
+  speaker as well as the headphones. The video stops (or does not start), the
+  YouTube app is paused, and the media volume is left alone. Each output has
+  its own media volume, and only the one media plays on can be set, so the
+  volume set at ring start goes back only if media still plays on that output
+  at the end (otherwise the log says so).
 - **After a reboot.** Alarms are stored in device-protected storage and the
   receivers are direct-boot aware, so an alarm still rings after an overnight
   update reboot, before the first unlock. The video player (WebView) cannot run

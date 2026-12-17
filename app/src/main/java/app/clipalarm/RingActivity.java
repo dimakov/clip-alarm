@@ -163,7 +163,7 @@ public class RingActivity extends Activity implements RingService.Listener {
         if (service.handedOff()) {
             status.setText(R.string.status_in_youtube);
         } else if (!service.canPlayVideo()) {
-            status.setText(alarm.hasVideo() ? R.string.status_locked_since_boot : R.string.status_no_video);
+            status.setText(service.statusWithoutVideo());
         } else if (alarm.player == Alarm.PLAY_YOUTUBE_APP) {
             startYouTubeMode(alarm);
         } else {
@@ -378,7 +378,7 @@ public class RingActivity extends Activity implements RingService.Listener {
 
     private void handOff(int seconds) {
         RingService s = ours();
-        if (s == null || s.handedOff()) return;
+        if (s == null || s.handedOff() || !s.canPlayVideo()) return;
         if (web != null) callPage("pauseVideo()");
         if (s.handOff(seconds)) {
             finish();
@@ -586,6 +586,13 @@ public class RingActivity extends Activity implements RingService.Listener {
     private void tick() {
         clock.setText(DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date()));
         RingService s = ours();
+        if (web != null && s != null && !s.handedOff() && !s.canPlayVideo()) {
+            // Media went to headphones, or Do Not Disturb came on: the tone rings instead.
+            stopPlayer();
+            findViewById(R.id.ring_player).setVisibility(View.GONE);
+            findViewById(R.id.ring_youtube).setVisibility(View.GONE);
+            status.setText(s.statusWithoutVideo());
+        }
         if (web != null && s != null && !s.handedOff()) {
             int v = s.playerVolume();
             if (v != lastVolume) {
@@ -610,6 +617,7 @@ public class RingActivity extends Activity implements RingService.Listener {
     }
 
     private void onPlayerState(int state) {
+        if (web == null) return; // from a player already stopped: its last events still arrive
         RingService s = ours();
         if (s != null) s.onPlayerState(state);
         if (state == 1) status.setText(playingNote == 0 ? "" : getString(playingNote));
@@ -617,6 +625,7 @@ public class RingActivity extends Activity implements RingService.Listener {
     }
 
     private void onPlayerError(int code) {
+        if (web == null) return;
         RingService s = ours();
         if (s != null) s.onPlayerError(code);
         if (code == -2 || code == 5) {

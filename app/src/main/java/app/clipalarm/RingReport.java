@@ -114,6 +114,7 @@ final class RingReport {
         parts.add(network == null ? "no connection"
                 : network.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
                         ? "connected" : "connection not working yet");
+        parts.add(MediaOutput.describe(context));
         return String.join(", ", parts);
     }
 }
