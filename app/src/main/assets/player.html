@@ -27,6 +27,9 @@
   var audible = false;
   var HOLD_MILLIS = 100;
   var UNMUTE_ANYWAY_MILLIS = 3000;
+  // YouTube reports an unmute a moment late: a mute seen sooner than this after one is not a new one.
+  var UNMUTE_SETTLE_MILLIS = 1000;
+  var unmutedAt = 0;
 
   function report(name, value) {
     try { ClipAlarm[name](value); } catch (e) {}
@@ -63,19 +66,28 @@
     });
   }
 
-  /** Puts YouTube's volume back to the ramp's; unmutes once it is there (or after a while regardless: never silent). */
+  /**
+   * Puts YouTube's volume back to the ramp's. Unmutes once it is there (or after a while
+   * regardless: never silent), and again whenever the player is muted after that (its own mute
+   * button, say): the app goes on taking "playing" for sound, so a muted alarm would stay silent.
+   */
   function holdVolume(since) {
     var off = Math.abs(player.getVolume() - VOLUME);
     if (off >= 1) player.setVolume(VOLUME);
-    if (!audible && (off <= 1 || Date.now() - since >= UNMUTE_ANYWAY_MILLIS)) unmute();
+    if (audible) {
+      if (player.isMuted() && Date.now() - unmutedAt >= UNMUTE_SETTLE_MILLIS) unmute();
+    } else if (off <= 1 || Date.now() - since >= UNMUTE_ANYWAY_MILLIS) {
+      unmute();
+      audible = true;
+      report('onAudible', player.getVolume());
+      if (player.getPlayerState() === YT.PlayerState.PLAYING) report('onState', YT.PlayerState.PLAYING);
+    }
   }
 
   function unmute() {
     player.unMute();
     player.setVolume(VOLUME); // at once, not a hold later: unmuting raised a volume under 5 to 5
-    audible = true;
-    report('onAudible', player.getVolume());
-    if (player.getPlayerState() === YT.PlayerState.PLAYING) report('onState', YT.PlayerState.PLAYING);
+    unmutedAt = Date.now();
   }
 
   // The ramp's volume now; holdVolume applies it (from ready on, so a late player starts at it).

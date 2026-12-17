@@ -10,6 +10,11 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: an alarm whose player was muted after it became audible (its own mute
+  button, half asleep, or YouTube by itself) stayed silent, with the backup
+  tone off, since the app took "playing" for sound. The player page now
+  unmutes it again; on the emulator a mute was undone within 0.3 s, at the
+  ramp's volume.
 - Fix: with headphones or a Bluetooth device connected, the alarm's video
   played only there, where a sleeper may not hear it (and, worn, at the
   alarm's top level), and Android may refuse to raise a headphone volume past
