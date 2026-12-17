@@ -1,6 +1,8 @@
 package app.clipalarm;
 
 import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
@@ -39,8 +41,11 @@ public final class Alarm {
     public boolean solveToStop;
     /** When a snoozed ring comes back, epoch milliseconds; 0 when not snoozed. */
     public long snoozedUntil;
-    /** A ring left out ("Skip next ring"), epoch milliseconds; 0 when none is. */
-    public long skippedRing;
+    /**
+     * The date of a ring left out ("Skip next ring"), an epoch day; 0 when none is. A date, not
+     * an instant: after a time-zone change the same ring (Monday 7:00) is still the one skipped.
+     */
+    public long skippedDay;
 
     public boolean repeats() {
         return days != 0;
@@ -81,7 +86,7 @@ public final class Alarm {
         startVolume = clamp(startVolume, 1, maxVolume);
         snoozeMinutes = clamp(snoozeMinutes, 0, 120);
         if (snoozedUntil < 0) snoozedUntil = 0;
-        if (skippedRing < 0) skippedRing = 0;
+        if (skippedDay < 0) skippedDay = 0;
     }
 
     private static int clamp(int v, int lo, int hi) {
@@ -107,7 +112,7 @@ public final class Alarm {
         o.put("vibrate", vibrate);
         o.put("solveToStop", solveToStop);
         o.put("snoozedUntil", snoozedUntil);
-        o.put("skippedRing", skippedRing);
+        o.put("skippedDay", skippedDay);
         return o;
     }
 
@@ -131,7 +136,11 @@ public final class Alarm {
         a.vibrate = o.optBoolean("vibrate", a.vibrate);
         a.solveToStop = o.optBoolean("solveToStop", a.solveToStop);
         a.snoozedUntil = o.optLong("snoozedUntil", a.snoozedUntil);
-        a.skippedRing = o.optLong("skippedRing", a.skippedRing);
+        a.skippedDay = o.optLong("skippedDay", a.skippedDay);
+        long skippedRing = o.optLong("skippedRing", 0); // before 0.13: the ring's instant
+        if (!o.has("skippedDay") && skippedRing > 0) {
+            a.skippedDay = Instant.ofEpochMilli(skippedRing).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay();
+        }
         a.clamp();
         return a;
     }

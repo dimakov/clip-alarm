@@ -30,7 +30,7 @@ public class AlarmTest {
         a.vibrate = false;
         a.solveToStop = true;
         a.snoozedUntil = 1_800_000_000_000L;
-        a.skippedRing = 1_800_000_600_000L;
+        a.skippedDay = 20_802;
 
         List<Alarm> back = Alarm.listFromJson(Alarm.listToJson(Arrays.asList(a)));
         assertEquals(1, back.size());
@@ -67,7 +67,17 @@ public class AlarmTest {
         assertTrue(a.enabled);
         assertTrue(a.vibrate);
         assertFalse(a.solveToStop);
-        assertEquals(0, a.skippedRing);
+        assertEquals(0, a.skippedDay);
+    }
+
+    @Test
+    public void aSkipStoredAsAnInstantReadsAsItsDate() throws Exception {
+        // Before 0.13 the skip was the ring's instant: it becomes that ring's date on this phone.
+        long instant = 1_797_651_000_000L;
+        Alarm a = Alarm.listFromJson("[{\"id\":4,\"skippedRing\":" + instant + "}]").get(0);
+        assertEquals(java.time.Instant.ofEpochMilli(instant).atZone(java.time.ZoneId.systemDefault())
+                .toLocalDate().toEpochDay(), a.skippedDay);
+        assertFalse(a.toJson().toString().contains("skippedRing"));
     }
 
     @Test

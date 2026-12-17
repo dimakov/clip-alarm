@@ -185,7 +185,7 @@ public class EditActivity extends Activity {
             a.id = 0;
             a.enabled = true;
             a.snoozedUntil = 0;
-            a.skippedRing = 0;
+            a.skippedDay = 0;
         }
         String sharedId = getIntent().getStringExtra(EXTRA_VIDEO_ID);
         if (VideoLink.isValidId(sharedId)) {
@@ -601,12 +601,12 @@ public class EditActivity extends Activity {
         a.enabled = true;
         if (timeChanged) {
             a.snoozedUntil = 0;
-            a.skippedRing = 0;
+            a.skippedDay = 0;
             Notifications.cancelSnoozed(this, a.id);
         } else {
             // The form's copy is from when the editor opened: a snooze or skip since then is kept.
             a.snoozedUntil = stored.snoozedUntil;
-            a.skippedRing = stored.skippedRing;
+            a.skippedDay = stored.skippedDay;
         }
         AlarmStore.save(this, a);
         ZonedDateTime now = ZonedDateTime.now();

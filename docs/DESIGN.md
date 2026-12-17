@@ -272,7 +272,9 @@ the same, byte for byte. Text in other scripts uses the phone's fonts.
   long press on an alarm opens its options: *Skip next ring* (a repeating
   alarm that is on; the ring after it rings as usual, the row says "skips
   Mon", and *Don't skip* takes it back; a new time or days, or the switch,
-  clears it), *Test*, *Duplicate* (the editor, as a new alarm with
+  clears it; the skip is kept as the ring's date, so after a time-zone
+  change Monday's ring is still the one skipped), *Test*, *Duplicate* (the
+  editor, as a new alarm with
   everything copied) and *Delete* (asks first).
 - **Edit alarm**: cards for the time (hour and minute boxes with arrows; a
   tap on a box types the number, with only keys that keep it a time, and a

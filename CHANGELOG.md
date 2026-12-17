@@ -10,6 +10,10 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: *Skip next ring* stopped working after a time-zone change, while the
+  list still said "skips Mon": the skip was kept as the ring's instant, and
+  Monday 7:00 in the new zone is another instant. It is kept as the ring's
+  date now; a skip saved by an older version is read as its date.
 - Fix: a video moved to the YouTube app early in the ring could get up to
   13 dB quieter at once. In the app the player plays no quieter than YouTube's
   volume 1 (40 dB under the media step), so a low start with a high top

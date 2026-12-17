@@ -52,7 +52,7 @@ public class ScheduleTest {
         Alarm weekdays = alarm(6, 30, DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.TUESDAY,
                 DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY);
         ZonedDateTime sundayNight = at(2026, 12, 13, 22, 0);
-        weekdays.skippedRing = at(2026, 12, 14, 6, 30).toInstant().toEpochMilli();
+        weekdays.skippedDay = at(2026, 12, 14, 6, 30).toLocalDate().toEpochDay();
         // Monday skipped: Tuesday is next.
         assertEquals(at(2026, 12, 15, 6, 30), Schedule.next(weekdays, sundayNight));
         // Once Monday's time has passed, the skip no longer matters.
@@ -60,6 +60,19 @@ public class ScheduleTest {
         // A snooze before the skipped ring still comes back.
         weekdays.snoozedUntil = at(2026, 12, 13, 22, 9).toInstant().toEpochMilli();
         assertEquals(at(2026, 12, 13, 22, 9), Schedule.next(weekdays, sundayNight));
+    }
+
+    @Test
+    public void aSkippedRingStaysSkippedInAnotherTimeZone() {
+        // Monday 6:30 skipped in Israel, then the phone moves to London: Monday 6:30 London is
+        // still the ring skipped (as an instant it was another one), and the list still says so.
+        Alarm weekdays = alarm(6, 30, DayOfWeek.MONDAY, DayOfWeek.TUESDAY);
+        weekdays.skippedDay = at(2026, 12, 14, 6, 30).toLocalDate().toEpochDay();
+        ZonedDateTime sundayNightLondon = ZonedDateTime.of(2026, 12, 13, 22, 0, 0, 0, ZoneId.of("Europe/London"));
+        assertEquals(sundayNightLondon.withDayOfMonth(15).withHour(6).withMinute(30),
+                Schedule.next(weekdays, sundayNightLondon));
+        assertEquals(DayOfWeek.MONDAY, Schedule.skipped(weekdays, sundayNightLondon).getDayOfWeek());
+        assertNull(Schedule.skipped(weekdays, sundayNightLondon.plusDays(1).withHour(7)));
     }
 
     @Test

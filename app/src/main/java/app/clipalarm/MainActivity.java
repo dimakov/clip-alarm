@@ -135,9 +135,9 @@ public class MainActivity extends Activity {
             when += " · " + getString(R.string.snoozed_until,
                     Format.time(this, Scheduler.atMillis(alarm.snoozedUntil)));
         }
-        if (alarm.skippedRing > System.currentTimeMillis()) {
-            when += " · " + getString(R.string.skips_day,
-                    Format.dayShort(Scheduler.atMillis(alarm.skippedRing).getDayOfWeek()));
+        ZonedDateTime skipped = Schedule.skipped(alarm, ZonedDateTime.now());
+        if (skipped != null) {
+            when += " · " + getString(R.string.skips_day, Format.dayShort(skipped.getDayOfWeek()));
         }
         if (!alarm.label.isEmpty()) when += " · " + alarm.label;
         days.setText(when);
@@ -165,7 +165,7 @@ public class MainActivity extends Activity {
             if (current == null) return;
             current.enabled = checked;
             current.snoozedUntil = 0;
-            current.skippedRing = 0;
+            current.skippedDay = 0;
             AlarmStore.save(this, current);
             Notifications.cancelSnoozed(this, current.id);
             Scheduler.schedule(this, current, ZonedDateTime.now());
@@ -199,9 +199,10 @@ public class MainActivity extends Activity {
         popup.setForceShowIcon(true);
         Menu menu = popup.getMenu();
         ZonedDateTime now = ZonedDateTime.now();
-        if (alarm.skippedRing > System.currentTimeMillis()) {
-            option(menu, OPTION_SKIP, getString(R.string.menu_unskip,
-                    Format.dayShort(Scheduler.atMillis(alarm.skippedRing).getDayOfWeek())), R.drawable.ic_skip_next);
+        ZonedDateTime skipped = Schedule.skipped(alarm, now);
+        if (skipped != null) {
+            option(menu, OPTION_SKIP, getString(R.string.menu_unskip, Format.dayShort(skipped.getDayOfWeek())),
+                    R.drawable.ic_skip_next);
         } else if (alarm.enabled && alarm.repeats()) {
             ZonedDateTime ring = Schedule.nextRegular(alarm, now);
             if (ring != null) {
@@ -235,12 +236,12 @@ public class MainActivity extends Activity {
         ZonedDateTime now = ZonedDateTime.now();
         switch (option) {
             case OPTION_SKIP:
-                if (alarm.skippedRing > System.currentTimeMillis()) {
-                    alarm.skippedRing = 0;
+                if (Schedule.skipped(alarm, now) != null) {
+                    alarm.skippedDay = 0;
                 } else {
                     ZonedDateTime ring = Schedule.nextRegular(alarm, now);
                     if (ring == null) return;
-                    alarm.skippedRing = ring.toInstant().toEpochMilli();
+                    alarm.skippedDay = ring.toLocalDate().toEpochDay();
                 }
                 AlarmStore.save(this, alarm);
                 Scheduler.schedule(this, alarm, now);
