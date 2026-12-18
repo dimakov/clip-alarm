@@ -15,6 +15,8 @@ import java.util.List;
  * With headphones or a Bluetooth device connected, media goes there, where a sleeper may not
  * hear it; Do Not Disturb can silence media altogether. The backup tone rings on the alarm
  * stream instead, which Android plays from the phone's speaker as well, whatever is connected.
+ *
+ * <p>An instance is one look at where media plays ({@link #now}).
  */
 final class MediaOutput {
     enum Hearing {
@@ -35,18 +37,30 @@ final class MediaOutput {
             AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER,
             AudioDeviceInfo.TYPE_BLE_BROADCAST);
 
-    private MediaOutput() {}
+    /** Whether media can be heard from the phone. */
+    final Hearing hearing;
+    private final String description;
 
-    static Hearing check(Context context) {
-        if (silencedByDnd(context.getSystemService(NotificationManager.class))) return Hearing.SILENCED;
-        return route(context.getSystemService(AudioManager.class)) == null ? Hearing.SPEAKER : Hearing.ELSEWHERE;
+    private MediaOutput(Hearing hearing, String description) {
+        this.hearing = hearing;
+        this.description = description;
+    }
+
+    /** Where the phone's media plays now: one look, so the hearing and its description agree. */
+    static MediaOutput now(Context context) {
+        if (silencedByDnd(context.getSystemService(NotificationManager.class))) {
+            return new MediaOutput(Hearing.SILENCED, "Do Not Disturb silences media");
+        }
+        AudioDeviceInfo device = route(context.getSystemService(AudioManager.class));
+        return device == null
+                ? new MediaOutput(Hearing.SPEAKER, "media on the speaker")
+                : new MediaOutput(Hearing.ELSEWHERE, "media on " + name(device));
     }
 
     /** For the log and Settings' report of the last alarm. */
-    static String describe(Context context) {
-        if (silencedByDnd(context.getSystemService(NotificationManager.class))) return "Do Not Disturb silences media";
-        AudioDeviceInfo device = route(context.getSystemService(AudioManager.class));
-        return device == null ? "media on the speaker" : "media on " + name(device);
+    @Override
+    public String toString() {
+        return description;
     }
 
     /**

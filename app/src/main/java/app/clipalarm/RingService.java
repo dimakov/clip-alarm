@@ -47,9 +47,31 @@ public class RingService extends Service {
     private static final long TICK_MILLIS = 250;
     private static final long[] VIBRATION = {0, 600, 900};
 
-    /** The alarm screen, told when ringing ends. */
+    /** The alarm screen, told what changes during the ring. */
     interface Listener {
+        /** Stopped, snoozed, or replaced by another alarm. */
         void onRingEnded();
+
+        /** The video no longer carries the ring ({@code why}): the backup tone does. */
+        void onVideoDropped(NoVideo why);
+    }
+
+    /** Why the video does not carry the ring: the backup tone does, and the alarm screen says why. */
+    enum NoVideo {
+        NO_VIDEO("no video", R.string.status_no_video),
+        LOCKED_SINCE_BOOT("phone not unlocked since reboot", R.string.status_locked_since_boot),
+        MEDIA_SILENCED("Do Not Disturb silences media", R.string.status_media_silenced),
+        MEDIA_ELSEWHERE("media not on the phone's speaker", R.string.status_media_elsewhere);
+
+        /** For the log and Settings' report of the last alarm. */
+        final String reason;
+        /** The alarm screen's status line. */
+        final int status;
+
+        NoVideo(String reason, int status) {
+            this.reason = reason;
+            this.status = status;
+        }
     }
 
     private static RingService current;
@@ -87,11 +109,8 @@ public class RingService extends Service {
     private AudioFocusRequest toneFocus;
     private Vibrator vibrator;
     private PowerManager.WakeLock wakeLock;
-    private int savedMusicVolume = -1;
-    /** The output the saved media volume belongs to ({@link MediaOutput#routeId}). */
-    private int savedMusicRoute;
-    /** Whether the phone's media can be heard from the phone; the video carries the ring only then. */
-    private MediaOutput.Hearing hearing = MediaOutput.Hearing.SPEAKER;
+    /** Where media played at the last look: the video carries the ring only from the speaker. */
+    private MediaOutput media;
     /** The video went to the YouTube app: the ramp moves to the phone's media volume. */
     private boolean handedOff;
     private int lastStreamIndex = -1;
@@ -169,7 +188,7 @@ public class RingService extends Service {
     }
 
     private void begin(Alarm alarm, boolean test) {
-        VolumeReturn.finishNow(); // a ring that just ended: its volume back, before this one saves it
+        media = MediaOutput.now(this);
         this.alarm = alarm;
         this.test = test;
         session++;
@@ -181,8 +200,7 @@ public class RingService extends Service {
         videoEverPlayed = false;
         handedOff = false;
         lastStreamIndex = -1;
-        hearing = MediaOutput.check(this);
-        Log.i(Scheduler.TAG, "ringing alarm " + alarm.id + (test ? " (test)" : "") + ", " + MediaOutput.describe(this)
+        Log.i(Scheduler.TAG, "ringing alarm " + alarm.id + (test ? " (test)" : "") + ", " + media
                 + ", volume " + ramp.describe());
         if (!test) RingReport.begin(this, alarm);
 
@@ -197,13 +215,12 @@ public class RingService extends Service {
         handler.postDelayed(limit, limitMinutes * 60_000L);
         handler.post(tick);
 
-        if (!canPlayVideo()) {
-            startTone(!alarm.hasVideo() ? "no video"
-                    : !userUnlocked() ? "phone not unlocked since reboot"
-                    : MediaOutput.describe(this));
+        NoVideo why = noVideo();
+        if (why != null) {
+            startTone(why.reason);
         } else {
             // The in-app player carries the ramp; the phone's media volume sits at the top level.
-            setMusicVolume(ramp.topStep());
+            MediaVolume.set(this, ramp.topStep());
             handler.postDelayed(screenCheck, SCREEN_TIMEOUT_MILLIS);
         }
         openScreen();
@@ -223,22 +240,24 @@ public class RingService extends Service {
     }
 
     /**
-     * Whether the video carries the ring: there is one, WebView can run (not before the first
-     * unlock), and media can be heard from the phone (not on headphones, not silenced).
+     * Why the video does not carry the ring, or null while it does: there is one, WebView can run
+     * (not before the first unlock), and media can be heard from the phone.
      */
+    NoVideo noVideo() {
+        if (alarm == null || !alarm.hasVideo()) return NoVideo.NO_VIDEO;
+        if (!getSystemService(UserManager.class).isUserUnlocked()) return NoVideo.LOCKED_SINCE_BOOT;
+        switch (media.hearing) {
+            case SILENCED:
+                return NoVideo.MEDIA_SILENCED;
+            case ELSEWHERE:
+                return NoVideo.MEDIA_ELSEWHERE;
+            default:
+                return null;
+        }
+    }
+
     boolean canPlayVideo() {
-        return alarm != null && alarm.hasVideo() && userUnlocked() && hearing == MediaOutput.Hearing.SPEAKER;
-    }
-
-    private boolean userUnlocked() {
-        return getSystemService(UserManager.class).isUserUnlocked();
-    }
-
-    /** The alarm screen's status line when the video does not play. */
-    int statusWithoutVideo() {
-        if (alarm == null || !alarm.hasVideo()) return R.string.status_no_video;
-        if (!userUnlocked()) return R.string.status_locked_since_boot;
-        return hearing == MediaOutput.Hearing.SILENCED ? R.string.status_media_silenced : R.string.status_media_elsewhere;
+        return noVideo() == null;
     }
 
     Alarm alarm() {
@@ -294,9 +313,7 @@ public class RingService extends Service {
     void onScreenHidden() {
         screenShown = false;
         if (handedOff) return; // the YouTube app plays; the alarm screen is meant to go
-        videoPlaying = false;
-        handler.removeCallbacks(videoCheck);
-        handler.removeCallbacks(stallCheck);
+        stopVideoChecks();
         startTone("alarm screen left");
     }
 
@@ -322,9 +339,7 @@ public class RingService extends Service {
         Log.w(Scheduler.TAG, "player error " + code);
         if (handedOff) return;
         if (tone != null) report(RingReport.playerError(code));
-        videoPlaying = false;
-        handler.removeCallbacks(videoCheck);
-        handler.removeCallbacks(stallCheck);
+        stopVideoChecks();
         startTone(RingReport.playerError(code));
     }
 
@@ -359,10 +374,8 @@ public class RingService extends Service {
         Log.i(Scheduler.TAG, "handing the video to the YouTube app at " + positionSeconds + " s");
         report("video handed to the YouTube app");
         handedOff = true;
-        videoPlaying = false;
         handler.removeCallbacks(screenCheck);
-        handler.removeCallbacks(videoCheck);
-        handler.removeCallbacks(stallCheck);
+        stopVideoChecks();
         stopTone();
         applyStreamRamp();
         handler.postDelayed(externalCheck, VIDEO_START_TIMEOUT_MILLIS);
@@ -395,7 +408,7 @@ public class RingService extends Service {
         if (index != lastStreamIndex) {
             Log.i(Scheduler.TAG, "media volume step " + index);
             lastStreamIndex = index;
-            setMusicVolume(index);
+            MediaVolume.set(this, index);
         }
     }
 
@@ -473,10 +486,9 @@ public class RingService extends Service {
         alarm = null;
         if (l != null) l.onRingEnded(); // the alarm screen stops its video at once
         stopTone();
-        if (handedOff) pauseYouTube();
-        handedOff = false;
+        endHandOff();
         vibrator.cancel();
-        restoreMusicVolume();
+        MediaVolume.putBack(this);
         if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
         wakeLock = null;
     }
@@ -514,18 +526,30 @@ public class RingService extends Service {
      * screen stops its video, and the YouTube app is paused.
      */
     private void checkHearing() {
-        MediaOutput.Hearing now = MediaOutput.check(this);
-        if (now == MediaOutput.Hearing.SPEAKER) return;
-        hearing = now;
-        Log.i(Scheduler.TAG, "the video no longer carries the ring: " + MediaOutput.describe(this));
+        MediaOutput now = MediaOutput.now(this);
+        if (now.hearing == MediaOutput.Hearing.SPEAKER) return;
+        media = now;
+        Log.i(Scheduler.TAG, "the video no longer carries the ring: " + now);
         handler.removeCallbacks(screenCheck);
+        stopVideoChecks();
+        endHandOff();
+        startTone(now.toString());
+        if (listener != null) listener.onVideoDropped(noVideo());
+    }
+
+    /** The in-app video counts as not playing, and no check waits for it to. */
+    private void stopVideoChecks() {
+        videoPlaying = false;
         handler.removeCallbacks(videoCheck);
         handler.removeCallbacks(stallCheck);
-        handler.removeCallbacks(externalCheck);
-        videoPlaying = false;
-        if (handedOff) pauseYouTube();
+    }
+
+    /** The YouTube app no longer carries the ring: it is paused, and nothing checks on it. */
+    private void endHandOff() {
+        if (!handedOff) return;
         handedOff = false;
-        startTone(MediaOutput.describe(this));
+        handler.removeCallbacks(externalCheck);
+        pauseYouTube();
     }
 
     private void startTone(String why) {
@@ -559,25 +583,6 @@ public class RingService extends Service {
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
         vibrator.vibrate(VibrationEffect.createWaveform(VIBRATION, 0), attributes);
-    }
-
-    private void setMusicVolume(int index) {
-        try {
-            if (savedMusicVolume < 0) {
-                savedMusicVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
-                savedMusicRoute = MediaOutput.routeId(audio);
-            }
-            audio.setStreamVolume(AudioManager.STREAM_MUSIC, index, 0);
-        } catch (SecurityException e) {
-            Log.w(Scheduler.TAG, "cannot set media volume", e);
-        }
-    }
-
-    /** Puts the media volume back once the video is quiet ({@link VolumeReturn}). */
-    private void restoreMusicVolume() {
-        if (savedMusicVolume < 0) return;
-        VolumeReturn.start(this, savedMusicVolume, savedMusicRoute);
-        savedMusicVolume = -1;
     }
 
     // --- Notifications ------------------------------------------------------------------------

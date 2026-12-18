@@ -129,7 +129,7 @@ volume.
   not step 1): a video moved to the YouTube app keeps its loudness. Before
   0.13 the YouTube app took the line from the start level itself, up to 13 dB
   under what the app had played. The phone's media volume goes back to what
-  it was once the ring's video is quiet (`VolumeReturn`): WebView lets its
+  it was once the ring's video is quiet (`MediaVolume`): WebView lets its
   sound out for up to 0.25 s after the alarm screen destroys it, and a player
   that loses the audio focus is faded out for about 2.4 s before it is told to
   pause, so the YouTube app gets a pause key first. The volume waits for

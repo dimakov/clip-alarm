@@ -160,10 +160,11 @@ public class RingActivity extends Activity implements RingService.Listener {
             }
         });
 
+        RingService.NoVideo noVideo = service.noVideo();
         if (service.handedOff()) {
             status.setText(R.string.status_in_youtube);
-        } else if (!service.canPlayVideo()) {
-            status.setText(service.statusWithoutVideo());
+        } else if (noVideo != null) {
+            status.setText(noVideo.status);
         } else if (alarm.player == Alarm.PLAY_YOUTUBE_APP) {
             startYouTubeMode(alarm);
         } else {
@@ -424,7 +425,7 @@ public class RingActivity extends Activity implements RingService.Listener {
             }
         });
         // The bridge only receives player events; it exposes nothing.
-        web.addJavascriptInterface(new PlayerBridge(), "ClipAlarm");
+        web.addJavascriptInterface(new PlayerBridge(web), "ClipAlarm");
         loadPage();
         status.setText(R.string.status_loading);
         getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(network, handler);
@@ -567,6 +568,15 @@ public class RingActivity extends Activity implements RingService.Listener {
         finish();
     }
 
+    /** Headphones connected, or Do Not Disturb turned on: the video stops, the tone rings. */
+    @Override
+    public void onVideoDropped(RingService.NoVideo why) {
+        stopPlayer();
+        findViewById(R.id.ring_player).setVisibility(View.GONE);
+        findViewById(R.id.ring_youtube).setVisibility(View.GONE);
+        status.setText(why.status);
+    }
+
     private void stopPlayer() {
         if (web == null) return;
         ((ViewGroup) web.getParent()).removeView(web);
@@ -586,13 +596,6 @@ public class RingActivity extends Activity implements RingService.Listener {
     private void tick() {
         clock.setText(DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date()));
         RingService s = ours();
-        if (web != null && s != null && !s.handedOff() && !s.canPlayVideo()) {
-            // Media went to headphones, or Do Not Disturb came on: the tone rings instead.
-            stopPlayer();
-            findViewById(R.id.ring_player).setVisibility(View.GONE);
-            findViewById(R.id.ring_youtube).setVisibility(View.GONE);
-            status.setText(s.statusWithoutVideo());
-        }
         if (web != null && s != null && !s.handedOff()) {
             int v = s.playerVolume();
             if (v != lastVolume) {
@@ -617,7 +620,6 @@ public class RingActivity extends Activity implements RingService.Listener {
     }
 
     private void onPlayerState(int state) {
-        if (web == null) return; // from a player already stopped: its last events still arrive
         RingService s = ours();
         if (s != null) s.onPlayerState(state);
         if (state == 1) status.setText(playingNote == 0 ? "" : getString(playingNote));
@@ -625,7 +627,6 @@ public class RingActivity extends Activity implements RingService.Listener {
     }
 
     private void onPlayerError(int code) {
-        if (web == null) return;
         RingService s = ours();
         if (s != null) s.onPlayerError(code);
         if (code == -2 || code == 5) {
@@ -657,13 +658,28 @@ public class RingActivity extends Activity implements RingService.Listener {
         }
     }
 
-    /** Player events from the page. Called on a WebView thread; handled on the main thread. */
+    /**
+     * Player events from the page. Called on a WebView thread; handled on the main thread while
+     * the bridge's player is still the screen's: a stopped player's last events still arrive.
+     */
     final class PlayerBridge {
+        private final WebView player;
+
+        PlayerBridge(WebView player) {
+            this.player = player;
+        }
+
+        private void post(Runnable event) {
+            handler.post(() -> {
+                if (web == player) event.run();
+            });
+        }
+
         @JavascriptInterface
         public void onReady(int unused) {
             Log.i(Scheduler.TAG, "player ready");
             // The page set its first volume; the next tick sends the current one.
-            handler.post(() -> {
+            post(() -> {
                 lastVolume = -1;
                 playerReady = true;
             });
@@ -677,12 +693,12 @@ public class RingActivity extends Activity implements RingService.Listener {
         @JavascriptInterface
         public void onState(int state) {
             Log.i(Scheduler.TAG, "player state " + state);
-            handler.post(() -> onPlayerState(state));
+            post(() -> onPlayerState(state));
         }
 
         @JavascriptInterface
         public void onError(int code) {
-            handler.post(() -> onPlayerError(code));
+            post(() -> onPlayerError(code));
         }
     }
 }

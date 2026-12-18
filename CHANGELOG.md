@@ -10,6 +10,21 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Code review round 4, of the headphones and Stop fixes in 0.13 (the app
+  works as before). The phone's media volume has one owner, `MediaVolume`:
+  the first change saves the phone's own, and a ring that changes it while
+  the last one's wait for quiet is on keeps that saved volume, so a ring no
+  longer has to finish another object's wait before it starts. Why the video
+  does not carry a ring (no video, locked since reboot, Do Not Disturb, media
+  elsewhere) is decided in one place, for the tone, the log and the alarm
+  screen alike. The service tells the alarm screen when the video is dropped,
+  where the screen used to ask four times a second, and where media plays is
+  read in one look. In Settings' report of the last alarm, the backup tone's
+  reason at ring start says "media not on the phone's speaker"; the line
+  before it still names the device. Checked on the Android 16 emulator: Stop
+  in the app and in the YouTube app, and Do Not Disturb at ring start and
+  mid-ring.
+
 ## 13 — v0.13 (2026-12-18)
 
 `releases/clip-alarm-013-v0.13.apk`, SHA-256
