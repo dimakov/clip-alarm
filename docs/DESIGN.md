@@ -75,9 +75,12 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
   instead, for the rest of the ring: Android plays the alarm stream from the
   speaker as well as the headphones. The video stops (or does not start), the
   YouTube app is paused, and the media volume is left alone. Each output has
-  its own media volume, and only the one media plays on can be set, so the
-  volume set at ring start goes back only if media still plays on that output
-  at the end (otherwise the log says so).
+  its own media volume, and only the one media plays on can be set; and
+  while Do Not Disturb silences media, Android ignores a new media volume
+  without a word. So a volume set at ring start goes back once media plays on
+  that output again and Do Not Disturb lets it through: `MediaVolume` tries
+  again whenever an output comes or goes or Do Not Disturb changes, for as
+  long as the app runs (Android may end it; then the volume stays).
 - **After a reboot.** Alarms are stored in device-protected storage and the
   receivers are direct-boot aware, so an alarm still rings after an overnight
   update reboot, before the first unlock. The video player (WebView) cannot run

@@ -10,6 +10,15 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: when Do Not Disturb came on during a ring, or headphones connected,
+  the phone's media volume stayed at the alarm's level after it: Android
+  ignores a new media volume while Do Not Disturb silences media, and the
+  speaker's cannot be set while media plays on headphones. The app said it
+  had put the volume back. Now it puts it back once it can, when Do Not
+  Disturb lets media through or media is on the speaker again, for as long
+  as the app runs. On the Android 16 emulator: 12 stayed 12 after Stop with
+  Do Not Disturb on, and went back to 5 when it went off. Headphones are not
+  checked: the emulator cannot connect them.
 - Code review round 4, of the headphones and Stop fixes in 0.13 (the app
   works as before). The phone's media volume has one owner, `MediaVolume`:
   the first change saves the phone's own, and a ring that changes it while
