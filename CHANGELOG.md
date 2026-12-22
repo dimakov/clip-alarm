@@ -42,6 +42,24 @@ Changes not yet in a published APK are listed under *Unreleased*.
   the YouTube app, and a second alarm right behind the first, which rang at
   its own volume. The phone's own came back each time. Not checked on
   Android 17 itself.
+- Code review round 5, of the code around the ring (the app works as before,
+  but for one thing: with Snooze off, no empty row stays under the slider
+  when the backup tone takes over from the video). The alarm screen had grown
+  to 700 lines: the video player, with its reloading, and the sum keypad are
+  classes of their own now (`VideoPlayer`, `SumPad`). The ringing service
+  leaves its notification, the YouTube app and the backup tone's audio focus
+  to the classes they belong to. Saving an alarm and booking its ring is one
+  step (`Scheduler.save`); finding the soonest alarm, and the phone settings
+  alarms depend on with the pages that change them (`PhoneSetting`), are each
+  in one place. The rule that keeps the player's calls in the minified APK no
+  longer names a class, so moving that code cannot break the video there.
+  Checked on the Android 16 emulator: rings in the app, over a PIN lock, in
+  the YouTube app (also from the lock), without a video, and without a
+  connection that then came back; Do Not Disturb mid-ring; a sum, with a
+  wrong answer first; snooze with a volume key; the power button; leaving
+  the alarm screen and coming back; Test; the warnings and checks with
+  notifications and full-screen alarms off; and a ring with the minified
+  APK.
 - Code review round 4, of the headphones and Stop fixes in 0.13 (the app
   works as before). The phone's media volume has one owner, `MediaVolume`:
   the first change saves the phone's own, and a ring that changes it while

@@ -2,10 +2,12 @@ package app.clipalarm;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 
 import java.time.DayOfWeek;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.List;
 import org.junit.Test;
 
 public class ScheduleTest {
@@ -100,6 +102,21 @@ public class ScheduleTest {
         a.snoozedUntil = at(2026, 12, 14, 7, 9).toInstant().toEpochMilli();
         assertEquals(at(2026, 12, 14, 7, 9), Schedule.snoozed(a, at(2026, 12, 14, 7, 8)));
         assertNull(Schedule.snoozed(a, at(2026, 12, 14, 7, 9)));
+    }
+
+    @Test
+    public void soonestIsTheAlarmThatRingsFirst() {
+        ZonedDateTime now = at(2026, 12, 14, 6, 0);
+        Alarm late = alarm(9, 0);
+        Alarm early = alarm(7, 0);
+        Alarm off = alarm(6, 30);
+        off.enabled = false;
+        assertNull(Schedule.soonest(List.of(), now));
+        assertNull(Schedule.soonest(List.of(off), now));
+        assertSame(early, Schedule.soonest(List.of(late, off, early), now));
+        // Snoozed, a switched-off alarm counts again.
+        off.snoozedUntil = at(2026, 12, 14, 6, 40).toInstant().toEpochMilli();
+        assertSame(off, Schedule.soonest(List.of(late, off, early), now));
     }
 
     @Test

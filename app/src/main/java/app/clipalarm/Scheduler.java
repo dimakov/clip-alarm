@@ -4,11 +4,9 @@ import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 import android.util.Log;
 import java.time.Instant;
 import java.time.ZonedDateTime;
-import java.util.List;
 
 /**
  * Puts each alarm's next ring into AlarmManager, or takes it out, and keeps the home-screen
@@ -52,14 +50,21 @@ final class Scheduler {
         }
     }
 
-    /** Schedules {@code alarm}'s next ring after {@code after}, or cancels it when there is none. */
-    static void schedule(Context context, Alarm alarm, ZonedDateTime after) {
+    /** Stores {@code alarm} and books its next ring after {@code after}, which it returns: null when there is none. */
+    static ZonedDateTime save(Context context, Alarm alarm, ZonedDateTime after) {
+        AlarmStore.save(context, alarm);
+        return schedule(context, alarm, after);
+    }
+
+    /** Books {@code alarm}'s next ring after {@code after}, or cancels the one booked when there is none. */
+    private static ZonedDateTime schedule(Context context, Alarm alarm, ZonedDateTime after) {
         ZonedDateTime next = Schedule.next(alarm, after);
         if (next == null) {
             cancel(context, alarm.id);
-            return;
+        } else {
+            book(context, alarm.id, next.toInstant().toEpochMilli());
         }
-        book(context, alarm.id, next.toInstant().toEpochMilli());
+        return next;
     }
 
     /** Books alarm {@code id} to fire at {@code at} (epoch ms; one in the past fires at once). */
@@ -91,21 +96,6 @@ final class Scheduler {
         context.getSystemService(AlarmManager.class).cancel(firePending(context, id, 0));
         AlarmStore.setBooked(context, id, 0);
         NextAlarmWidget.refresh(context);
-    }
-
-    static boolean canScheduleExact(Context context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true;
-        return context.getSystemService(AlarmManager.class).canScheduleExactAlarms();
-    }
-
-    /** The soonest ring among {@code alarms}, or null. */
-    static ZonedDateTime soonest(List<Alarm> alarms, ZonedDateTime now) {
-        ZonedDateTime best = null;
-        for (Alarm a : alarms) {
-            ZonedDateTime next = Schedule.next(a, now);
-            if (next != null && (best == null || next.isBefore(best))) best = next;
-        }
-        return best;
     }
 
     static ZonedDateTime atMillis(long millis) {

@@ -46,7 +46,7 @@
         android:textAppearance="@style/Text.TitleMd"
         android:textColor="@color/ring_on_surface" />
 
-    <!-- The space for the video. RingActivity sizes the player in it: 16:9, and never under
+    <!-- The space for the video. VideoPlayer sizes the player in it: 16:9, and never under
          200dp tall, YouTube's least for autoplay; fully visible while it plays. -->
     <FrameLayout
         android:id="@+id/ring_player_area"
@@ -129,7 +129,7 @@
     </app.clipalarm.SlideToStop>
 
     <!-- "Solve a sum to stop": after the slide, the sum and a keypad take the slider's place
-         (RingActivity). -->
+         (SumPad). -->
     <LinearLayout
         android:id="@+id/ring_sum"
         android:layout_width="match_parent"

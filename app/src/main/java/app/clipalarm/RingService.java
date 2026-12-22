@@ -1,13 +1,10 @@
 package app.clipalarm;
 
 import android.app.Notification;
-import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
-import android.media.AudioAttributes;
-import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.os.Handler;
 import android.os.IBinder;
@@ -18,7 +15,6 @@ import android.os.UserManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.util.Log;
-import android.view.KeyEvent;
 import java.time.ZonedDateTime;
 import java.util.List;
 
@@ -81,7 +77,7 @@ public class RingService extends Service {
     private final Runnable tick = this::tick;
     private final Runnable screenCheck = () -> {
         if (!this.screenShown) {
-            startTone(Notifications.fullScreenAllowed(this)
+            startTone(PhoneSetting.FULL_SCREEN.ok(this)
                     ? "alarm screen not shown"
                     : "alarm screen not shown: full-screen alarms are off");
         }
@@ -107,7 +103,6 @@ public class RingService extends Service {
 
     private AudioManager audio;
     private BackupTone tone;
-    private AudioFocusRequest toneFocus;
     private Vibrator vibrator;
     private PowerManager.WakeLock wakeLock;
     private MediaVolume volume;
@@ -139,7 +134,7 @@ public class RingService extends Service {
         try {
             context.startForegroundService(new Intent(context, RingService.class).setAction(ACTION_PUT_VOLUME_BACK));
         } catch (RuntimeException e) {
-            // From an inexact booking (Android 12 with exact alarms off): the next ring takes it up.
+            // Android refused the start: the next ring takes the volume up.
             Log.w(Scheduler.TAG, "media volume not put back", e);
         }
     }
@@ -152,6 +147,7 @@ public class RingService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        Notifications.createChannels(this);
         audio = getSystemService(AudioManager.class);
         vibrator = getSystemService(Vibrator.class);
         volume = new MediaVolume(this);
@@ -165,13 +161,14 @@ public class RingService extends Service {
         lastStart = startId;
         switch (intent.getAction()) { // never null: not sticky, so nothing restarts it without an intent
             case ACTION_RING:
-                start(AlarmStore.get(this, intent.getIntExtra(Scheduler.EXTRA_ID, 0)), false);
+                ring(AlarmStore.get(this, intent.getIntExtra(Scheduler.EXTRA_ID, 0)), false);
+                Ringer.releaseAwake(); // a ring holds its own wake lock by now
                 break;
             case ACTION_TEST:
-                start(draftFrom(intent), true);
+                ring(draftFrom(intent), true);
                 break;
             case ACTION_PUT_VOLUME_BACK:
-                start(null, false);
+                nothingToRing();
                 break;
             case ACTION_STOP:
                 stop();
@@ -185,35 +182,39 @@ public class RingService extends Service {
         return START_NOT_STICKY;
     }
 
-    /**
-     * A start as a foreground service, which has to show its notification within seconds, also
-     * with nothing to ring: {@code next} is null for a media volume to put back, and when the
-     * alarm was deleted meanwhile. What rings already, if anything, then rings on.
-     */
-    private void start(Alarm next, boolean test) {
-        Notifications.createChannels(this);
-        Alarm shown = next != null ? next : alarm;
-        try {
-            startForeground(Notifications.ID_RINGING, shown != null ? notification(shown) : Notifications.unseen(this),
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-        } catch (RuntimeException e) {
-            // Android refused the foreground start: nothing can ring from here.
-            Log.w(Scheduler.TAG, "ringing service not allowed in the foreground", e);
-            if (next != null && !test) Ringer.couldNotRing(this, next);
-            Ringer.releaseAwake();
+    /** Rings {@code next}, in place of the alarm that rings now, if one does. */
+    private void ring(Alarm next, boolean test) {
+        if (next == null) { // deleted since it came due
+            nothingToRing();
+            return;
+        }
+        if (!toForeground(Notifications.ringing(this, next, false))) {
+            if (!test) Ringer.couldNotRing(this, next);
             if (alarm == null) stopSelf(lastStart);
             return;
         }
-        if (next != null) {
-            if (alarm != null) endRinging(); // a second alarm replaces the first
-            begin(next, test);
-            return;
-        }
-        Ringer.releaseAwake();
+        if (alarm != null) endRinging();
+        begin(next, test);
+    }
+
+    /** Started for a media volume to put back, or an alarm that is gone. What rings already, rings on. */
+    private void nothingToRing() {
         if (alarm != null) return;
+        toForeground(Notifications.unseen(this));
         volume.takeOver();
         volume.restore();
         shutDown();
+    }
+
+    /** Shows the service's notification, which Android asks for within seconds of its start. False when it refuses. */
+    private boolean toForeground(Notification notification) {
+        try {
+            startForeground(Notifications.ID_RINGING, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            return true;
+        } catch (RuntimeException e) {
+            Log.w(Scheduler.TAG, "ringing service not allowed in the foreground", e);
+            return false;
+        }
     }
 
     private static Alarm draftFrom(Intent intent) {
@@ -240,10 +241,9 @@ public class RingService extends Service {
 
         int limitMinutes = AlarmStore.ringLimitMinutes(this);
         wakeLock.acquire((limitMinutes + 1) * 60_000L);
-        Ringer.releaseAwake();
-
-        startForeground(Notifications.ID_RINGING, notification(alarm), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-        if (alarm.vibrate) startVibration();
+        if (alarm.vibrate) {
+            vibrator.vibrate(VibrationEffect.createWaveform(VIBRATION, 0), BackupTone.attributes());
+        }
         handler.postDelayed(limit, limitMinutes * 60_000L);
         handler.post(tick);
 
@@ -311,9 +311,9 @@ public class RingService extends Service {
         if (alarm != null && !test) RingReport.add(this, elapsed(), what);
     }
 
-    /** The in-app player's volume (0–100) now. */
+    /** The in-app player's volume (1–100) now. */
     int playerVolume() {
-        return ramp == null ? 100 : ramp.playerVolume(elapsed());
+        return ramp.playerVolume(elapsed());
     }
 
     void setListener(Listener l) {
@@ -327,12 +327,9 @@ public class RingService extends Service {
     // --- Reports from the alarm screen ---------------------------------------------------
 
     void onScreenShown() {
-        if (!screenShown) report("alarm screen shown");
-        if (!screenShown && alarm != null) {
-            // The screen is up: the notification no longer needs to open it, and must not stay
-            // a heads-up over the alarm screen's clock (it is one when the phone is in use, as
-            // for Test). The quiet form takes the heads-up down.
-            Notifications.notify(this, Notifications.ID_RINGING, notification(alarm, false));
+        if (!screenShown) {
+            report("alarm screen shown");
+            toForeground(Notifications.ringing(this, alarm, true));
         }
         screenShown = true;
         handler.removeCallbacks(screenCheck);
@@ -350,11 +347,11 @@ public class RingService extends Service {
         startTone("alarm screen left");
     }
 
-    /** A YouTube player state: 1 is playing; anything else for a while brings the tone. */
+    /** A YouTube player state: anything but playing for a while brings the tone. */
     void onPlayerState(int state) {
         // Paused for the YouTube app, or no longer heard: the tone rings whatever the player does.
         if (handedOff || !canPlayVideo()) return;
-        if (state == 1) {
+        if (state == VideoPlayer.PLAYING) {
             if (!videoEverPlayed || tone != null) report("video playing");
             videoPlaying = true;
             videoEverPlayed = true;
@@ -378,8 +375,6 @@ public class RingService extends Service {
 
     // --- The YouTube app ----------------------------------------------------------------------
 
-    static final String YOUTUBE_PACKAGE = "com.google.android.youtube";
-
     boolean handedOff() {
         return handedOff;
     }
@@ -387,23 +382,11 @@ public class RingService extends Service {
     /**
      * Moves the video to the YouTube app at {@code positionSeconds}: it plays there with the
      * account signed in to that app (Premium: no ads). The ramp goes on through the phone's
-     * media volume. Must be called while the alarm screen is on top and the phone unlocked, so
-     * Android lets the app start the YouTube app. False when the YouTube app is missing.
+     * media volume. Call it with the alarm screen on top and the phone unlocked. False, with
+     * nothing changed, when the YouTube app does not open.
      */
     boolean handOff(int positionSeconds) {
-        if (!canPlayVideo()) return false;
-        Intent watch = new Intent(Intent.ACTION_VIEW,
-                        android.net.Uri.parse(VideoLink.watchUrl(alarm.videoId, Math.max(0, positionSeconds))))
-                .setPackage(YOUTUBE_PACKAGE)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        if (watch.resolveActivity(getPackageManager()) == null) return false;
-        try {
-            startActivity(watch);
-        } catch (RuntimeException e) {
-            // Nothing changed yet: the in-app player, its volume and its checks go on.
-            Log.w(Scheduler.TAG, "YouTube app did not start", e);
-            return false;
-        }
+        if (!canPlayVideo() || !YouTubeApp.play(this, alarm.videoId, positionSeconds)) return false;
         Log.i(Scheduler.TAG, "handing the video to the YouTube app at " + positionSeconds + " s");
         report("video handed to the YouTube app");
         handedOff = true;
@@ -413,15 +396,6 @@ public class RingService extends Service {
         applyStreamRamp();
         handler.postDelayed(externalCheck, VIDEO_START_TIMEOUT_MILLIS);
         return true;
-    }
-
-    static boolean youTubeInstalled(Context context) {
-        try {
-            context.getPackageManager().getPackageInfo(YOUTUBE_PACKAGE, 0);
-            return true;
-        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
-            return false;
-        }
     }
 
     /** After the handoff: is anything playing media? If not (no network there, paused), the tone. */
@@ -445,25 +419,6 @@ public class RingService extends Service {
         }
     }
 
-    /**
-     * Pauses the YouTube app. The pause key reaches its media session at once. Taking the audio
-     * focus for good also pauses it, and keeps it paused, but Android first fades it out: on the
-     * Android 16 emulator it played on for 2.4 s, at the media volume put back meanwhile.
-     */
-    private void pauseYouTube() {
-        long now = SystemClock.uptimeMillis();
-        audio.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
-        audio.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
-        AudioFocusRequest grab = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                .setAudioAttributes(new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build())
-                .build();
-        audio.requestAudioFocus(grab);
-        audio.abandonAudioFocusRequest(grab);
-    }
-
     // --- Stop and snooze ------------------------------------------------------------------
 
     void stop() {
@@ -485,8 +440,7 @@ public class RingService extends Service {
             Alarm stored = AlarmStore.get(this, alarm.id);
             if (stored != null) {
                 stored.snoozedUntil = until;
-                AlarmStore.save(this, stored);
-                Scheduler.schedule(this, stored, ZonedDateTime.now());
+                Scheduler.save(this, stored, ZonedDateTime.now());
             }
         }
         Log.i(Scheduler.TAG, "alarm " + alarm.id + " snoozed for " + alarm.snoozeMinutes + " min");
@@ -578,23 +532,17 @@ public class RingService extends Service {
         if (!handedOff) return;
         handedOff = false;
         handler.removeCallbacks(externalCheck);
-        pauseYouTube();
+        YouTubeApp.pause(this);
     }
 
     private void startTone(String why) {
         if (tone != null || alarm == null) return;
         Log.i(Scheduler.TAG, "backup tone: " + why);
         report("backup tone: " + why);
-        if (!handedOff) {
-            // Not after a handoff: the YouTube app pauses for a focus loss and would wait for
-            // the focus to come back, which only happens once it plays again: it never would.
-            toneFocus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-                    .setAudioAttributes(BackupTone.attributes())
-                    .build();
-            audio.requestAudioFocus(toneFocus);
-        }
         tone = new BackupTone(this, AlarmStore.backupTone(this));
-        tone.start(ramp.gain(elapsed()));
+        // After a handoff without the audio focus: the YouTube app pauses for a focus loss and
+        // would wait for the focus to come back, which only happens once it plays again.
+        tone.start(ramp.gain(elapsed()), !handedOff);
     }
 
     private void stopTone() {
@@ -602,68 +550,5 @@ public class RingService extends Service {
         Log.i(Scheduler.TAG, "backup tone stopped");
         tone.stop();
         tone = null;
-        if (toneFocus != null) audio.abandonAudioFocusRequest(toneFocus);
-        toneFocus = null;
-    }
-
-    private void startVibration() {
-        AudioAttributes attributes = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build();
-        vibrator.vibrate(VibrationEffect.createWaveform(VIBRATION, 0), attributes);
-    }
-
-    // --- Notifications ------------------------------------------------------------------------
-
-    /** The group of the ringing notification once the alarm screen is up; nothing else is in it. */
-    private static final String QUIET_GROUP = "ringing_quiet";
-
-    private Notification notification(Alarm alarm) {
-        return notification(alarm, true);
-    }
-
-    private Notification notification(Alarm alarm, boolean fullScreen) {
-        Intent screen = new Intent(this, RingActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
-        PendingIntent full = PendingIntent.getActivity(this, 0, screen,
-                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        String title = alarm.label.isEmpty() ? getString(R.string.ringing_title) : alarm.label;
-        String text = Format.time(this, alarm.hour, alarm.minute)
-                + (alarm.hasVideo() && !alarm.videoTitle.isEmpty() ? " · " + alarm.videoTitle : "");
-        Notification.Builder b = new Notification.Builder(this, Notifications.CHANNEL_RINGING)
-                .setSmallIcon(R.drawable.ic_stat_alarm)
-                .setContentTitle(title)
-                .setContentText(text)
-                .setCategory(Notification.CATEGORY_ALARM)
-                .setVisibility(Notification.VISIBILITY_PUBLIC)
-                .setOngoing(true)
-                .setOnlyAlertOnce(true)
-                .setContentIntent(full);
-        if (fullScreen) {
-            b.setFullScreenIntent(full, true);
-        } else {
-            // Quiet: a group child that leaves alerting to its summary (there is none) is never a
-            // heads-up, and Android takes down the heads-up it was. Dropping only the full-screen
-            // intent is not enough: the heads-up stays until it is swiped away.
-            b.setGroup(QUIET_GROUP).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY);
-        }
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
-        }
-        if (alarm.snoozeMinutes > 0) {
-            b.addAction(new Notification.Action.Builder(null, getString(R.string.snooze_for, alarm.snoozeMinutes),
-                    serviceAction(ACTION_SNOOZE)).build());
-        }
-        // A "solve a sum" alarm stops only on its screen, once the sum is solved.
-        if (!alarm.solveToStop) {
-            b.addAction(new Notification.Action.Builder(null, getString(R.string.stop), serviceAction(ACTION_STOP)).build());
-        }
-        return b.build();
-    }
-
-    private PendingIntent serviceAction(String action) {
-        Intent intent = new Intent(this, RingService.class).setAction(action);
-        return PendingIntent.getService(this, action.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE);
     }
 }

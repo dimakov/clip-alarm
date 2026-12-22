@@ -29,7 +29,6 @@ import android.widget.Toast;
 import android.widget.ToggleButton;
 import java.text.DateFormatSymbols;
 import java.time.DayOfWeek;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -607,14 +606,7 @@ public class EditActivity extends Activity {
             a.snoozedUntil = stored.snoozedUntil;
             a.skippedDay = stored.skippedDay;
         }
-        AlarmStore.save(this, a);
-        ZonedDateTime now = ZonedDateTime.now();
-        Scheduler.schedule(this, a, now);
-        ZonedDateTime next = Schedule.next(a, now);
-        if (next != null) {
-            Toast.makeText(this, getString(R.string.saved_rings, Format.until(this, now, next)), Toast.LENGTH_LONG)
-                    .show();
-        }
+        Ui.save(this, a);
         finish();
     }
 

@@ -15,8 +15,11 @@ import android.os.Build;
  * missed one in Settings' report of the last alarm.
  */
 final class Notifications {
-    static final String CHANNEL_RINGING = "ringing";
+    private static final String CHANNEL_RINGING = "ringing";
     private static final String CHANNEL_COULD_NOT_RING = "could_not_ring";
+
+    /** The group of the ringing notification once the alarm screen is up; nothing else is in it. */
+    private static final String GROUP_QUIET = "ringing_quiet";
 
     static final int ID_RINGING = 1;
     private static final int ID_COULD_NOT_RING_BASE = 20_000;
@@ -38,6 +41,54 @@ final class Notifications {
         // Up to 0.13 there were "Snoozed until…" and "Missed alarm" notices.
         nm.deleteNotificationChannel("snoozed");
         nm.deleteNotificationChannel("missed");
+    }
+
+    /**
+     * {@code alarm} rings: opens the alarm screen, with Snooze and Stop. {@code screenShown}: that
+     * screen is up, so it need not be opened, and no heads-up may cover its clock (there is one
+     * when the phone is in use, as for Test).
+     */
+    static Notification ringing(Context context, Alarm alarm, boolean screenShown) {
+        PendingIntent screen = PendingIntent.getActivity(context, 0,
+                new Intent(context, RingActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification.Builder b = new Notification.Builder(context, CHANNEL_RINGING)
+                .setSmallIcon(R.drawable.ic_stat_alarm)
+                .setContentTitle(alarm.label.isEmpty() ? context.getString(R.string.ringing_title) : alarm.label)
+                .setContentText(Format.time(context, alarm.hour, alarm.minute)
+                        + (alarm.hasVideo() && !alarm.videoTitle.isEmpty() ? " · " + alarm.videoTitle : ""))
+                .setCategory(Notification.CATEGORY_ALARM)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(screen);
+        if (screenShown) {
+            // A group child that leaves alerting to its summary (there is none) is never a
+            // heads-up, and Android takes down the heads-up it was. Dropping only the full-screen
+            // intent is not enough: the heads-up stays until it is swiped away.
+            b.setGroup(GROUP_QUIET).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY);
+        } else {
+            b.setFullScreenIntent(screen, true);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        }
+        if (alarm.snoozeMinutes > 0) {
+            b.addAction(action(context, RingService.ACTION_SNOOZE,
+                    context.getString(R.string.snooze_for, alarm.snoozeMinutes)));
+        }
+        // A "solve a sum" alarm stops only on its screen, once the sum is solved.
+        if (!alarm.solveToStop) {
+            b.addAction(action(context, RingService.ACTION_STOP, context.getString(R.string.stop)));
+        }
+        return b.build();
+    }
+
+    private static Notification.Action action(Context context, String action, String label) {
+        PendingIntent service = PendingIntent.getService(context, action.hashCode(),
+                new Intent(context, RingService.class).setAction(action), PendingIntent.FLAG_IMMUTABLE);
+        return new Notification.Action.Builder(null, label, service).build();
     }
 
     /**
@@ -64,7 +115,7 @@ final class Notifications {
         PendingIntent open = PendingIntent.getActivity(context, 0,
                 new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE);
-        notify(context, ID_COULD_NOT_RING_BASE + alarm.id, new Notification.Builder(context, CHANNEL_COULD_NOT_RING)
+        Notification notice = new Notification.Builder(context, CHANNEL_COULD_NOT_RING)
                 .setSmallIcon(R.drawable.ic_stat_alarm)
                 .setContentTitle(context.getString(R.string.could_not_ring_title,
                         Format.time(context, alarm.hour, alarm.minute)))
@@ -73,24 +124,7 @@ final class Notifications {
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setContentIntent(open)
                 .setAutoCancel(true)
-                .build());
-    }
-
-    /**
-     * Whether the ringing notification may open the alarm screen over the lock screen (Android
-     * 14+ asks the user). Without it a ring on a locked phone stays a notification: the screen
-     * stays dark, and the backup tone rings until the phone is unlocked and the alarm opened.
-     */
-    static boolean fullScreenAllowed(Context context) {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-                || context.getSystemService(NotificationManager.class).canUseFullScreenIntent();
-    }
-
-    static void notify(Context context, int id, Notification notification) {
-        try {
-            context.getSystemService(NotificationManager.class).notify(id, notification);
-        } catch (SecurityException e) {
-            // Notifications not allowed; the alarm list shows a warning for that.
-        }
+                .build();
+        context.getSystemService(NotificationManager.class).notify(ID_COULD_NOT_RING_BASE + alarm.id, notice);
     }
 }

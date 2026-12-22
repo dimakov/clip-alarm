@@ -1,8 +1,5 @@
 package app.clipalarm;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.ObjectAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.KeyguardManager;
@@ -10,11 +7,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.graphics.Bitmap;
 import android.media.AudioManager;
-import android.net.ConnectivityManager;
-import android.net.Network;
-import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -22,45 +15,26 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
 import android.util.TypedValue;
-import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.WindowManager;
-import android.webkit.CookieManager;
-import android.webkit.JavascriptInterface;
-import android.webkit.WebChromeClient;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.window.OnBackInvokedDispatcher;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.text.DateFormat;
 import java.util.Date;
-import java.util.Random;
 
 /**
- * The alarm screen, over the lock screen: the time, the label, the video playing in YouTube's
- * IFrame player, slide to stop ({@link SlideToStop}) and Snooze. The ramp is applied to the
- * player's own volume; the service plays the backup tone whenever the video is not playing.
+ * The alarm screen, over the lock screen: the time, the label, the video ({@link VideoPlayer}),
+ * slide to stop ({@link SlideToStop}, then a sum for alarms that ask one, {@link SumPad}) and
+ * Snooze. The ramp is applied to the player's own volume; the service plays the backup tone
+ * whenever the video is not playing.
  */
-public class RingActivity extends Activity implements RingService.Listener {
-    /** The page's address: YouTube sees it as the embedding site (Referer and origin). */
-    static final String ORIGIN = "https://app.clipalarm";
+public class RingActivity extends Activity implements RingService.Listener, VideoPlayer.Listener {
     private static final long TICK_MILLIS = 250;
     /** How long the screen, turned back on after the power button, has to bring this screen back. */
     private static final long SCREEN_BACK_MILLIS = 3_000;
-    /** How often the player page loads again while it cannot reach YouTube. */
-    private static final long RETRY_MILLIS = 15_000;
-    /** How long a loaded page has to make its player ready before it loads again. */
-    private static final long READY_TIMEOUT_MILLIS = 30_000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = this::tick;
@@ -68,44 +42,18 @@ public class RingActivity extends Activity implements RingService.Listener {
         RingService s = ours();
         if (s != null) leftScreen(s);
     };
-    private RingService service;
-    private WebView web;
     private TextView clock;
     private TextView status;
-    private int lastVolume = -1;
     private Alarm shownAlarm;
     /** The ring this screen was opened for; a ring that replaced it is not this screen's to report to. */
     private int shownSession = -1;
-    private boolean unlockRegistered;
+    /** The video while it plays here, else null. */
+    private VideoPlayer player;
     /** What the status line says while the video plays (why it plays here, say), or 0. */
     private int playingNote;
-    /** The player reported ready since the page last loaded. */
-    private boolean playerReady;
-    /** The page could not reach YouTube: it loads again once a connection works. */
-    private boolean unreachable;
-    private boolean watchingNetwork;
-    private final Runnable retry = this::retryPlayer;
-    private final Runnable readyCheck = () -> {
-        if (playerReady) return;
-        Log.i(Scheduler.TAG, "player not ready");
-        unreachable = true;
-        retryPlayer();
-    };
-    /** A connection that works (validated) brings a page that could not reach YouTube back at once. */
-    private final ConnectivityManager.NetworkCallback network = new ConnectivityManager.NetworkCallback() {
-        @Override
-        public void onCapabilitiesChanged(Network n, NetworkCapabilities capabilities) {
-            if (unreachable && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
-                Log.i(Scheduler.TAG, "connection back");
-                retryPlayer();
-            }
-        }
-    };
-    /** "Solve a sum to stop": the sum asked, once the slider has been slid; else null. */
-    private SumChallenge sum;
-    private final StringBuilder typed = new StringBuilder();
-    /** A wrong answer is being shown (the sum shakes): keys wait. */
-    private boolean rejecting;
+    /** The sum of a "solve a sum to stop" alarm, once the slider has been slid; else null. */
+    private SumPad sum;
+    private boolean unlockRegistered;
     private final BroadcastReceiver unlockReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -121,7 +69,7 @@ public class RingActivity extends Activity implements RingService.Listener {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
 
-        service = RingService.current();
+        RingService service = RingService.current();
         if (service == null || service.alarm() == null) {
             // Already stopped (from the notification, or by the ring limit).
             finish();
@@ -152,6 +100,7 @@ public class RingActivity extends Activity implements RingService.Listener {
             if (s != null) s.snooze();
             finish();
         });
+        showContinueInYouTube(false);
         findViewById(R.id.ring_stop).setOnClickListener(v -> {
             if (shownAlarm.solveToStop) {
                 showSum();
@@ -166,13 +115,10 @@ public class RingActivity extends Activity implements RingService.Listener {
         } else if (noVideo != null) {
             status.setText(noVideo.status);
         } else if (alarm.player == Alarm.PLAY_YOUTUBE_APP) {
-            startYouTubeMode(alarm);
+            startYouTubeMode(service);
         } else {
-            startPlayer(alarm);
+            startPlayer(service);
         }
-        // Neither Snooze nor Continue in YouTube: no empty row under the slider.
-        findViewById(R.id.ring_actions).setVisibility(snooze.getVisibility() == View.VISIBLE
-                || youtube.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE);
         service.setListener(this);
 
         // Back does not dismiss an alarm: Stop or Snooze does.
@@ -180,6 +126,12 @@ public class RingActivity extends Activity implements RingService.Listener {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, () -> {});
         }
+    }
+
+    /** With neither this button nor Snooze, there is no empty row under the slider. */
+    private void showContinueInYouTube(boolean show) {
+        findViewById(R.id.ring_youtube).setVisibility(show ? View.VISIBLE : View.GONE);
+        findViewById(R.id.ring_actions).setVisibility(show || shownAlarm.snoozeMinutes > 0 ? View.VISIBLE : View.GONE);
     }
 
     private void stopRinging() {
@@ -194,74 +146,13 @@ public class RingActivity extends Activity implements RingService.Listener {
      */
     private void showSum() {
         if (sum != null) return;
-        sum = SumChallenge.random(new Random());
         findViewById(R.id.ring_label).setVisibility(View.GONE);
         findViewById(R.id.ring_video_title).setVisibility(View.GONE);
         status.setVisibility(View.GONE);
         // Smaller than while it rings, which keeps the player at least 200dp tall on small screens.
         clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 48);
         findViewById(R.id.ring_stop).setVisibility(View.GONE);
-        ViewGroup keys = findViewById(R.id.sum_keys);
-        for (int i = 0; i < keys.getChildCount(); i++) {
-            View key = keys.getChildAt(i);
-            if (key instanceof Button) {
-                int digit = Integer.parseInt(((Button) key).getText().toString());
-                key.setOnClickListener(v -> typeDigit(digit));
-            }
-        }
-        findViewById(R.id.sum_delete).setOnClickListener(v -> deleteDigit());
-        // Shown first, then filled: the sum and the hint are live regions, read out when they change.
-        findViewById(R.id.ring_sum).setVisibility(View.VISIBLE);
-        TextView hint = findViewById(R.id.sum_hint);
-        hint.setText(R.string.sum_hint);
-        showTyped();
-    }
-
-    private void showTyped() {
-        TextView question = findViewById(R.id.sum_question);
-        question.setText(getString(R.string.sum_question, Integer.toString(sum.first),
-                Integer.toString(sum.second), typed.length() == 0 ? "?" : typed));
-    }
-
-    /** Typing as many digits as the answer has checks them. */
-    private void typeDigit(int digit) {
-        if (rejecting || typed.length() >= sum.digits()) return;
-        typed.append(digit);
-        showTyped();
-        if (typed.length() < sum.digits()) return;
-        View question = findViewById(R.id.sum_question);
-        if (sum.isAnswer(typed)) {
-            question.performHapticFeedback(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
-                    ? HapticFeedbackConstants.CONFIRM
-                    : HapticFeedbackConstants.VIRTUAL_KEY);
-            stopRinging();
-            return;
-        }
-        rejecting = true;
-        TextView hint = findViewById(R.id.sum_hint);
-        hint.setText(getString(R.string.sum_wrong, typed));
-        question.performHapticFeedback(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
-                ? HapticFeedbackConstants.REJECT
-                : HapticFeedbackConstants.LONG_PRESS);
-        float step = 12 * getResources().getDisplayMetrics().density;
-        ObjectAnimator shake = ObjectAnimator.ofFloat(question, View.TRANSLATION_X,
-                0, step, -step, step * 0.66f, -step * 0.66f, step * 0.33f, 0);
-        shake.setDuration(400);
-        shake.addListener(new AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                rejecting = false;
-                typed.setLength(0);
-                showTyped();
-            }
-        });
-        shake.start();
-    }
-
-    private void deleteDigit() {
-        if (rejecting || typed.length() == 0) return;
-        typed.setLength(typed.length() - 1);
-        showTyped();
+        sum = new SumPad(findViewById(R.id.ring_sum), this::stopRinging);
     }
 
     /** The ringing service while it still rings this screen's ring, else null. */
@@ -277,20 +168,9 @@ public class RingActivity extends Activity implements RingService.Listener {
      */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        // The sum takes a keyboard's digits too (the player would take them otherwise).
+        if (sum != null && sum.onKey(event)) return true;
         int key = event.getKeyCode();
-        // The sum's keypad takes a keyboard's digits too (the player would take them otherwise).
-        if (sum != null && typedKey(key)) {
-            if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                if (key == KeyEvent.KEYCODE_DEL) {
-                    deleteDigit();
-                } else if (key >= KeyEvent.KEYCODE_NUMPAD_0) {
-                    typeDigit(key - KeyEvent.KEYCODE_NUMPAD_0);
-                } else {
-                    typeDigit(key - KeyEvent.KEYCODE_0);
-                }
-            }
-            return true;
-        }
         if (key != KeyEvent.KEYCODE_VOLUME_UP && key != KeyEvent.KEYCODE_VOLUME_DOWN) {
             return super.dispatchKeyEvent(event);
         }
@@ -308,12 +188,6 @@ public class RingActivity extends Activity implements RingService.Listener {
         return true;
     }
 
-    private static boolean typedKey(int key) {
-        return key == KeyEvent.KEYCODE_DEL
-                || key >= KeyEvent.KEYCODE_0 && key <= KeyEvent.KEYCODE_9
-                || key >= KeyEvent.KEYCODE_NUMPAD_0 && key <= KeyEvent.KEYCODE_NUMPAD_9;
-    }
-
     // Android 12 and older only: Android 13+ uses the callback registered in onCreate.
     @SuppressLint("GestureBackNavigation")
     @Override
@@ -329,167 +203,62 @@ public class RingActivity extends Activity implements RingService.Listener {
      * meanwhile, and moves to the YouTube app, at the same moment of the video, as soon as the
      * phone is unlocked (or with *Continue in YouTube*).
      */
-    private void startYouTubeMode(Alarm alarm) {
-        if (!RingService.youTubeInstalled(this)) {
-            startPlayer(alarm);
+    private void startYouTubeMode(RingService service) {
+        if (!YouTubeApp.installed(this)) {
+            startPlayer(service);
             note(R.string.status_no_youtube_app);
             return;
         }
         KeyguardManager keyguard = getSystemService(KeyguardManager.class);
         if (!keyguard.isKeyguardLocked()) {
-            handOff(alarm.startSeconds);
+            handOff(shownAlarm.startSeconds);
             return;
         }
-        startPlayer(alarm);
+        startPlayer(service);
         note(R.string.status_unlock_for_youtube);
-        View button = findViewById(R.id.ring_youtube);
-        button.setVisibility(View.VISIBLE);
-        button.setOnClickListener(v -> keyguard.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
+        showContinueInYouTube(true);
+        KeyguardManager.KeyguardDismissCallback unlocked = new KeyguardManager.KeyguardDismissCallback() {
             @Override
             public void onDismissSucceeded() {
                 handOffAtPosition();
             }
-        }));
-        IntentFilter unlocked = new IntentFilter(Intent.ACTION_USER_PRESENT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(unlockReceiver, unlocked, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            registerReceiver(unlockReceiver, unlocked);
-        }
+        };
+        findViewById(R.id.ring_youtube).setOnClickListener(v -> keyguard.requestDismissKeyguard(this, unlocked));
+        registerReceiver(unlockReceiver, new IntentFilter(Intent.ACTION_USER_PRESENT)); // only Android sends it
         unlockRegistered = true;
     }
 
     /** Hands off at the moment the in-app player has reached. */
     private void handOffAtPosition() {
-        if (web == null) {
+        if (player == null) {
             handOff(shownAlarm.startSeconds);
-            return;
+        } else {
+            player.position(at -> handOff(at >= 0 ? at : shownAlarm.startSeconds));
         }
-        web.evaluateJavascript("typeof position === 'function' ? position() : -1", value -> {
-            int seconds = shownAlarm.startSeconds;
-            try {
-                double at = Double.parseDouble(value);
-                if (at >= 0) seconds = (int) at;
-            } catch (NumberFormatException ignored) {
-                // Keep the start time.
-            }
-            handOff(seconds);
-        });
     }
 
     private void handOff(int seconds) {
         RingService s = ours();
         if (s == null || s.handedOff() || !s.canPlayVideo()) return;
-        if (web != null) callPage("pauseVideo()");
+        if (player != null) player.pause();
         if (s.handOff(seconds)) {
             finish();
+            return;
+        }
+        note(R.string.status_no_youtube_app);
+        if (player == null) {
+            startPlayer(s);
         } else {
-            note(R.string.status_no_youtube_app);
-            if (web == null) {
-                startPlayer(s.alarm());
-            } else {
-                callPage("playVideo()");
-            }
+            player.play();
         }
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
-    private void startPlayer(Alarm alarm) {
+    private void startPlayer(RingService service) {
         FrameLayout box = findViewById(R.id.ring_player);
         box.setVisibility(View.VISIBLE);
         box.setClipToOutline(true);
-        fitPlayer(box);
-        web = new WebView(this);
-        box.addView(web, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        WebSettings settings = web.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-        // Signed-in YouTube cookies (Settings → YouTube account) reach the embedded player
-        // only as third-party cookies; that is how Premium removes the ads here.
-        CookieManager.getInstance().setAcceptCookie(true);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
-        web.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                // Stay on the alarm: links in the player (title, logo) do not navigate away.
-                return true;
-            }
-        });
-        web.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public Bitmap getDefaultVideoPoster() {
-                // Without this, WebView draws a grey play button before the video starts.
-                return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
-            }
-        });
-        // The bridge only receives player events; it exposes nothing.
-        web.addJavascriptInterface(new PlayerBridge(web), "ClipAlarm");
-        loadPage();
+        player = new VideoPlayer(box, shownAlarm, service.playerVolume(), this);
         status.setText(R.string.status_loading);
-        getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(network, handler);
-        watchingNetwork = true;
-    }
-
-    private void loadPage() {
-        lastVolume = service.playerVolume();
-        playerReady = false;
-        String page = readAsset("player.html")
-                .replace("{{VIDEO_ID}}", shownAlarm.videoId) // checked: [A-Za-z0-9_-]{11}
-                .replace("{{START}}", Integer.toString(shownAlarm.startSeconds))
-                .replace("{{VOLUME}}", Integer.toString(lastVolume))
-                .replace("{{ORIGIN}}", ORIGIN);
-        web.loadDataWithBaseURL(ORIGIN + "/", page, "text/html", "utf-8", null);
-        handler.removeCallbacks(readyCheck);
-        handler.postDelayed(readyCheck, READY_TIMEOUT_MILLIS);
-    }
-
-    /**
-     * Loads the player page again after it could not reach YouTube. A phone that wakes from a
-     * long sleep often has no working connection for the first seconds (Wi-Fi reconnects), and
-     * the page loads YouTube's player only once. The backup tone plays meanwhile, until the
-     * video starts.
-     */
-    private void retryPlayer() {
-        handler.removeCallbacks(retry);
-        RingService s = ours();
-        if (!unreachable || web == null || s == null || s.handedOff()) return;
-        unreachable = false;
-        Log.i(Scheduler.TAG, "player: loading again");
-        s.report("loading the video again");
-        loadPage();
-        status.setText(R.string.status_retrying);
-    }
-
-    /**
-     * Keeps the player 16:9 in the space it has, and never under 200dp tall: YouTube needs a
-     * player at least 200×200 to autoplay. Wider than that the video has black bars, which
-     * the frame's black hides.
-     */
-    private void fitPlayer(FrameLayout box) {
-        View area = findViewById(R.id.ring_player_area);
-        int least = Math.round(200 * getResources().getDisplayMetrics().density);
-        area.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-            int height = Math.min(bottom - top, Math.max(least, (right - left) * 9 / 16));
-            if (box.getLayoutParams().height == height) return;
-            // Not during this layout pass: the next one takes it.
-            box.post(() -> {
-                box.getLayoutParams().height = height;
-                box.requestLayout();
-            });
-        });
-    }
-
-    private String readAsset(String name) {
-        try (InputStream in = getAssets().open(name)) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
-            return out.toString(StandardCharsets.UTF_8.name());
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     @Override
@@ -502,7 +271,7 @@ public class RingActivity extends Activity implements RingService.Listener {
         }
         handler.removeCallbacks(screenStayedOff);
         s.onScreenShown();
-        if (web != null) callPage("playVideo()");
+        if (player != null) player.play();
         handler.post(tick);
     }
 
@@ -532,7 +301,7 @@ public class RingActivity extends Activity implements RingService.Listener {
      * backup tone keeps ringing until Stop in the notification.
      */
     private void leftScreen(RingService s) {
-        if (web != null) callPage("pauseVideo()");
+        if (player != null) player.pause();
         s.onScreenHidden();
     }
 
@@ -548,9 +317,6 @@ public class RingActivity extends Activity implements RingService.Listener {
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         if (unlockRegistered) unregisterReceiver(unlockReceiver);
-        unlockRegistered = false;
-        if (watchingNetwork) getSystemService(ConnectivityManager.class).unregisterNetworkCallback(network);
-        watchingNetwork = false;
         RingService s = RingService.current();
         if (s != null) s.clearListener(this);
         stopPlayer();
@@ -573,15 +339,13 @@ public class RingActivity extends Activity implements RingService.Listener {
     public void onVideoDropped(RingService.NoVideo why) {
         stopPlayer();
         findViewById(R.id.ring_player).setVisibility(View.GONE);
-        findViewById(R.id.ring_youtube).setVisibility(View.GONE);
+        showContinueInYouTube(false);
         status.setText(why.status);
     }
 
     private void stopPlayer() {
-        if (web == null) return;
-        ((ViewGroup) web.getParent()).removeView(web);
-        web.destroy();
-        web = null;
+        if (player != null) player.release();
+        player = null;
     }
 
     @Override
@@ -596,14 +360,7 @@ public class RingActivity extends Activity implements RingService.Listener {
     private void tick() {
         clock.setText(DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date()));
         RingService s = ours();
-        if (web != null && s != null && !s.handedOff()) {
-            int v = s.playerVolume();
-            if (v != lastVolume) {
-                if (v / 10 != lastVolume / 10) Log.i(Scheduler.TAG, "player volume " + v);
-                lastVolume = v;
-                callPage("setVol(" + v + ")");
-            }
-        }
+        if (player != null && s != null && !s.handedOff()) player.setVolume(s.playerVolume());
         handler.postDelayed(tick, TICK_MILLIS);
     }
 
@@ -613,33 +370,31 @@ public class RingActivity extends Activity implements RingService.Listener {
         status.setText(text);
     }
 
-    /** Calls a function of the player page, once the page has defined it. */
-    private void callPage(String call) {
-        String name = call.substring(0, call.indexOf('('));
-        web.evaluateJavascript("if (typeof " + name + " === 'function') " + call + ";", null);
-    }
+    // --- Reports from the video ------------------------------------------------------------------
 
-    private void onPlayerState(int state) {
+    @Override
+    public void onPlayerState(int state) {
         RingService s = ours();
         if (s != null) s.onPlayerState(state);
-        if (state == 1) status.setText(playingNote == 0 ? "" : getString(playingNote));
-        else if (state == 3) status.setText(R.string.status_buffering);
+        if (state == VideoPlayer.PLAYING) {
+            status.setText(playingNote == 0 ? "" : getString(playingNote));
+        } else if (state == VideoPlayer.BUFFERING) {
+            status.setText(R.string.status_buffering);
+        }
     }
 
-    private void onPlayerError(int code) {
+    @Override
+    public void onPlayerError(int code, boolean passing) {
         RingService s = ours();
         if (s != null) s.onPlayerError(code);
-        if (code == -2 || code == 5) {
-            // No connection, or YouTube's player failed (5): both may pass. The others (a
-            // removed video, embedding not allowed) will not.
-            handler.removeCallbacks(readyCheck);
-            unreachable = true;
-            handler.removeCallbacks(retry);
-            handler.postDelayed(retry, RETRY_MILLIS);
-            status.setText(getString(R.string.status_player_retry, errorText(code)));
-        } else {
-            status.setText(getString(R.string.status_player_error, errorText(code)));
-        }
+        status.setText(getString(passing ? R.string.status_player_retry : R.string.status_player_error, errorText(code)));
+    }
+
+    @Override
+    public void onPlayerReload() {
+        RingService s = ours();
+        if (s != null) s.report("loading the video again");
+        status.setText(R.string.status_retrying);
     }
 
     private String errorText(int code) {
@@ -655,50 +410,6 @@ public class RingActivity extends Activity implements RingService.Listener {
                 return getString(R.string.error_no_embed);
             default:
                 return getString(R.string.error_code, code);
-        }
-    }
-
-    /**
-     * Player events from the page. Called on a WebView thread; handled on the main thread while
-     * the bridge's player is still the screen's: a stopped player's last events still arrive.
-     */
-    final class PlayerBridge {
-        private final WebView player;
-
-        PlayerBridge(WebView player) {
-            this.player = player;
-        }
-
-        private void post(Runnable event) {
-            handler.post(() -> {
-                if (web == player) event.run();
-            });
-        }
-
-        @JavascriptInterface
-        public void onReady(int unused) {
-            Log.i(Scheduler.TAG, "player ready");
-            // The page set its first volume; the next tick sends the current one.
-            post(() -> {
-                lastVolume = -1;
-                playerReady = true;
-            });
-        }
-
-        @JavascriptInterface
-        public void onAudible(int volume) {
-            Log.i(Scheduler.TAG, "player unmuted at volume " + volume);
-        }
-
-        @JavascriptInterface
-        public void onState(int state) {
-            Log.i(Scheduler.TAG, "player state " + state);
-            post(() -> onPlayerState(state));
-        }
-
-        @JavascriptInterface
-        public void onError(int code) {
-            post(() -> onPlayerError(code));
         }
     }
 }

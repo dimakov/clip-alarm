@@ -46,20 +46,13 @@ public class NextAlarmWidget extends AppWidgetProvider {
     private static RemoteViews views(Context context) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_next_alarm);
         ZonedDateTime now = ZonedDateTime.now();
-        Alarm soonest = null;
-        ZonedDateTime at = null;
-        for (Alarm a : AlarmStore.all(context)) {
-            ZonedDateTime next = Schedule.next(a, now);
-            if (next != null && (at == null || next.isBefore(at))) {
-                soonest = a;
-                at = next;
-            }
-        }
+        Alarm soonest = Schedule.soonest(AlarmStore.all(context), now);
         if (soonest == null) {
             views.setViewVisibility(R.id.widget_time, View.GONE);
             views.setTextViewText(R.id.widget_heading, context.getString(R.string.app_name));
             views.setTextViewText(R.id.widget_detail, context.getString(R.string.no_alarm_on));
         } else {
+            ZonedDateTime at = Schedule.next(soonest, now);
             String detail = Format.dayShort(at.getDayOfWeek());
             if (soonest.snoozedUntil == at.toInstant().toEpochMilli()) {
                 detail += " · " + context.getString(R.string.widget_snoozed);

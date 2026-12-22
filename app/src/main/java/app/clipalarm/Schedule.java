@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
+import java.util.List;
 
 /** When an alarm rings next. Pure java.time, so it is unit tested on the JVM. */
 public final class Schedule {
@@ -36,6 +37,20 @@ public final class Schedule {
         if (snooze == null) return regular;
         if (regular == null) return snooze;
         return regular.isBefore(snooze) ? regular : snooze;
+    }
+
+    /** The alarm that rings first after {@code now}, or null when none will ring. */
+    public static Alarm soonest(List<Alarm> alarms, ZonedDateTime now) {
+        Alarm soonest = null;
+        ZonedDateTime first = null;
+        for (Alarm a : alarms) {
+            ZonedDateTime ring = next(a, now);
+            if (ring != null && (first == null || ring.isBefore(first))) {
+                soonest = a;
+                first = ring;
+            }
+        }
+        return soonest;
     }
 
     /** The snoozed ring ({@link Alarm#snoozedUntil}) in {@code now}'s zone while it is still ahead, else null. */

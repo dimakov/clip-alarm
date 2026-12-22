@@ -120,8 +120,8 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
 ### 4.1 In-app player (default)
 
 `RingActivity` shows the video with YouTube's official IFrame Player API in a
-WebView. This works on the lock screen, and the app has fine control over the
-volume.
+WebView (`VideoPlayer`). This works on the lock screen, and the app has fine
+control over the volume.
 
 - The page is loaded with an `https://app.clipalarm/` base address, so the
   player receives a Referer identifying the app (YouTube refuses embeds with no

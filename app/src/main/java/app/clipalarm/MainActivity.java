@@ -3,17 +3,14 @@ package app.clipalarm;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.Settings;
 import android.text.SpannableString;
 import android.text.style.ForegroundColorSpan;
 import android.view.Gravity;
@@ -28,7 +25,6 @@ import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.Switch;
 import android.widget.TextView;
-import android.widget.Toast;
 import java.time.ZonedDateTime;
 import java.util.Comparator;
 import java.util.List;
@@ -166,8 +162,7 @@ public class MainActivity extends Activity {
             current.enabled = checked;
             current.snoozedUntil = 0;
             current.skippedDay = 0;
-            AlarmStore.save(this, current);
-            Scheduler.schedule(this, current, ZonedDateTime.now());
+            Scheduler.save(this, current, ZonedDateTime.now());
         });
         row.setOnClickListener(v -> startActivity(
                 new Intent(this, EditActivity.class).putExtra(EditActivity.EXTRA_ID, alarm.id)));
@@ -240,7 +235,7 @@ public class MainActivity extends Activity {
         switch (option) {
             case OPTION_CANCEL_SNOOZE:
                 alarm.snoozedUntil = 0;
-                book(alarm, now);
+                Ui.save(this, alarm);
                 break;
             case OPTION_SKIP:
                 if (Schedule.skipped(alarm, now) != null) {
@@ -250,7 +245,7 @@ public class MainActivity extends Activity {
                     if (ring == null) return;
                     alarm.skippedDay = ring.toLocalDate().toEpochDay();
                 }
-                book(alarm, now);
+                Ui.save(this, alarm);
                 break;
             case OPTION_TEST:
                 RingService.test(this, alarm);
@@ -270,17 +265,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Saves {@code alarm}, books its next ring and says when that is. */
-    private void book(Alarm alarm, ZonedDateTime now) {
-        AlarmStore.save(this, alarm);
-        Scheduler.schedule(this, alarm, now);
-        ZonedDateTime next = Schedule.next(alarm, now);
-        if (next != null) {
-            Toast.makeText(this, getString(R.string.saved_rings, Format.until(this, now, next)), Toast.LENGTH_LONG)
-                    .show();
-        }
-    }
-
     private String videoLine(Alarm alarm) {
         if (!alarm.hasVideo()) return getString(R.string.no_video_backup_tone);
         String title = alarm.videoTitle.isEmpty() ? alarm.videoId : alarm.videoTitle;
@@ -289,59 +273,38 @@ public class MainActivity extends Activity {
 
     private void showNext() {
         ZonedDateTime now = ZonedDateTime.now();
-        ZonedDateTime soonest = Scheduler.soonest(AlarmStore.all(this), now);
+        Alarm soonest = Schedule.soonest(AlarmStore.all(this), now);
         if (soonest == null) {
             next.setText(R.string.no_alarm_on);
         } else {
-            next.setText(getString(R.string.next_alarm,
-                    Format.time(this, soonest), Format.until(this, now, soonest)));
+            ZonedDateTime ring = Schedule.next(soonest, now);
+            next.setText(getString(R.string.next_alarm, Format.time(this, ring), Format.until(this, now, ring)));
         }
     }
 
-    /** A line and a button for each setting the alarms need and do not have. */
+    /** A line and a button for each setting that keeps an alarm from ringing as it should. */
     private void showWarnings() {
         warnings.removeAllViews();
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        if (!nm.areNotificationsEnabled()) {
-            addWarning(R.string.warn_notifications_title, R.string.warn_notifications,
-                    appSettings(Settings.ACTION_APP_NOTIFICATION_SETTINGS));
-        }
-        if (!Notifications.fullScreenAllowed(this)) {
-            // Android may keep the switch off as a "restricted setting" for an app installed
-            // from a file; App info's ⋮ menu lifts that, once the switch has been tried.
-            View card = addWarning(R.string.warn_full_screen_title, R.string.warn_full_screen,
-                    new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getPackageName())));
-            Button more = card.findViewById(R.id.warning_more);
-            more.setText(R.string.app_info);
-            more.setVisibility(View.VISIBLE);
-            more.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.parse("package:" + getPackageName()))));
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !Scheduler.canScheduleExact(this)) {
-            addWarning(R.string.warn_exact_alarms_title, R.string.warn_exact_alarms,
-                    new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName())));
-        }
+        warn(PhoneSetting.NOTIFICATIONS, R.string.warn_notifications_title, R.string.warn_notifications);
+        warn(PhoneSetting.FULL_SCREEN, R.string.warn_full_screen_title, R.string.warn_full_screen);
+        warn(PhoneSetting.EXACT_ALARMS, R.string.warn_exact_alarms_title, R.string.warn_exact_alarms);
         warnings.setVisibility(warnings.getChildCount() > 0 ? View.VISIBLE : View.GONE);
     }
 
-    private Intent appSettings(String action) {
-        return new Intent(action).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
-    }
-
-    private View addWarning(int title, int text, Intent fix) {
-        View view = getLayoutInflater().inflate(R.layout.item_warning, warnings, false);
-        ((TextView) view.findViewById(R.id.warning_title)).setText(title);
-        ((TextView) view.findViewById(R.id.warning_text)).setText(text);
-        Button button = view.findViewById(R.id.warning_fix);
-        button.setOnClickListener(v -> {
-            try {
-                startActivity(fix);
-            } catch (android.content.ActivityNotFoundException e) {
-                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.parse("package:" + getPackageName())));
-            }
-        });
-        warnings.addView(view);
-        return view;
+    private void warn(PhoneSetting setting, int title, int text) {
+        if (setting.ok(this)) return;
+        View card = getLayoutInflater().inflate(R.layout.item_warning, warnings, false);
+        ((TextView) card.findViewById(R.id.warning_title)).setText(title);
+        ((TextView) card.findViewById(R.id.warning_text)).setText(text);
+        card.findViewById(R.id.warning_fix).setOnClickListener(v -> setting.open(this));
+        if (setting == PhoneSetting.FULL_SCREEN) {
+            // Android may keep the switch off as a "restricted setting" for an app installed
+            // from a file; App info's ⋮ menu lifts that, once the switch has been tried.
+            Button more = card.findViewById(R.id.warning_more);
+            more.setText(R.string.app_info);
+            more.setVisibility(View.VISIBLE);
+            more.setOnClickListener(v -> PhoneSetting.openAppInfo(this));
+        }
+        warnings.addView(card);
     }
 }

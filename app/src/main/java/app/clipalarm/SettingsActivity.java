@@ -2,7 +2,6 @@ package app.clipalarm;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.AssetFileDescriptor;
@@ -12,10 +11,7 @@ import android.content.pm.PackageManager;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
-import android.os.PowerManager;
-import android.provider.Settings;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.WebStorage;
@@ -195,35 +191,20 @@ public class SettingsActivity extends Activity {
 
     private void showChecks() {
         checks.removeAllViews();
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        addCheck(R.string.check_notifications, nm.areNotificationsEnabled(), R.string.check_allowed,
-                R.string.check_blocked,
-                new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
-        boolean fullScreen = Notifications.fullScreenAllowed(this);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            addCheck(R.string.check_full_screen, fullScreen, R.string.check_allowed,
-                    R.string.check_blocked, new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, packageUri()));
-        }
-        findViewById(R.id.full_screen_note).setVisibility(fullScreen ? View.GONE : View.VISIBLE);
+        addCheck(PhoneSetting.NOTIFICATIONS, R.string.check_notifications, R.string.check_allowed, R.string.check_blocked);
+        addCheck(PhoneSetting.FULL_SCREEN, R.string.check_full_screen, R.string.check_allowed, R.string.check_blocked);
+        addCheck(PhoneSetting.EXACT_ALARMS, R.string.check_exact, R.string.check_allowed, R.string.check_blocked);
+        addCheck(PhoneSetting.BATTERY, R.string.check_battery, R.string.check_unrestricted, R.string.check_restricted);
+        int restricted = PhoneSetting.FULL_SCREEN.ok(this) ? View.GONE : View.VISIBLE;
+        findViewById(R.id.full_screen_note).setVisibility(restricted);
         View appInfo = findViewById(R.id.full_screen_app_info);
-        appInfo.setVisibility(fullScreen ? View.GONE : View.VISIBLE);
-        appInfo.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri())));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            addCheck(R.string.check_exact, Scheduler.canScheduleExact(this), R.string.check_allowed,
-                    R.string.check_blocked, new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, packageUri()));
-        }
-        PowerManager pm = getSystemService(PowerManager.class);
-        addCheck(R.string.check_battery, pm.isIgnoringBatteryOptimizations(getPackageName()),
-                R.string.check_unrestricted, R.string.check_restricted,
-                new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
-    }
-
-    private Uri packageUri() {
-        return Uri.parse("package:" + getPackageName());
+        appInfo.setVisibility(restricted);
+        appInfo.setOnClickListener(v -> PhoneSetting.openAppInfo(this));
     }
 
     /** A green row with a check mark when the setting is as alarms need it, a red one with Fix when it is not. */
-    private void addCheck(int title, boolean ok, int okState, int badState, Intent fix) {
+    private void addCheck(PhoneSetting setting, int title, int okState, int badState) {
+        boolean ok = setting.ok(this);
         View row = getLayoutInflater().inflate(R.layout.item_check, checks, false);
         int color = getColor(ok ? R.color.on_success_container : R.color.on_warning_card);
         row.setBackgroundResource(ok ? R.drawable.bg_check_ok : R.drawable.bg_check_missing);
@@ -237,20 +218,14 @@ public class SettingsActivity extends Activity {
         state.setText(ok ? okState : badState);
         state.setTextColor(color);
         ImageView done = row.findViewById(R.id.check_done);
-        Button fixButton = row.findViewById(R.id.check_fix);
+        Button fix = row.findViewById(R.id.check_fix);
         if (ok) {
             done.setImageTintList(ColorStateList.valueOf(color));
         } else {
             done.setVisibility(View.GONE);
-            fixButton.setVisibility(View.VISIBLE);
-            fixButton.setContentDescription(getString(R.string.check_button_description, fixButton.getText(), name.getText()));
-            fixButton.setOnClickListener(v -> {
-                try {
-                    startActivity(fix);
-                } catch (ActivityNotFoundException e) {
-                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri()));
-                }
-            });
+            fix.setVisibility(View.VISIBLE);
+            fix.setContentDescription(getString(R.string.check_button_description, fix.getText(), name.getText()));
+            fix.setOnClickListener(v -> setting.open(this));
         }
         checks.addView(row);
     }

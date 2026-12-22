@@ -3,7 +3,6 @@ package app.clipalarm;
 import android.content.Context;
 import android.os.PowerManager;
 import android.util.Log;
-import java.time.ZonedDateTime;
 
 /** What happens when a booked ring comes due: book the next one, then ring, or report it missed. */
 final class Ringer {
@@ -19,16 +18,14 @@ final class Ringer {
         if (!alarm.enabled && alarm.snoozedUntil == 0) {
             // Switched off after this ring was booked.
             Log.i(Scheduler.TAG, "alarm " + alarm.id + " is off, not ringing");
-            Scheduler.schedule(context, alarm, ZonedDateTime.now());
+            Scheduler.cancel(context, alarm.id);
             return;
         }
         alarm.snoozedUntil = 0;
         if (!alarm.repeats()) alarm.enabled = false;
-        AlarmStore.save(context, alarm);
-
-        // Book the next ring from after this one, so a ring delivered a moment early cannot
+        // The next ring is booked from after this one, so a ring delivered a moment early cannot
         // book the same minute again.
-        Scheduler.schedule(context, alarm, Scheduler.atMillis(Math.max(now, booked)).plusSeconds(1));
+        Scheduler.save(context, alarm, Scheduler.atMillis(Math.max(now, booked)).plusSeconds(1));
 
         if (Schedule.ringsLate(booked, now)) {
             Log.i(Scheduler.TAG, "alarm " + alarm.id + " rings, " + (now - booked) + " ms after its time");

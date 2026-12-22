@@ -130,13 +130,13 @@ final class MediaVolume {
 
     /** Not a wakeup: it waits for the phone to be awake, which is when its volume matters. */
     private static void bookRetry(Context context) {
-        AlarmManager alarms = context.getSystemService(AlarmManager.class);
-        long at = SystemClock.elapsedRealtime() + RETRY_MILLIS;
-        if (Scheduler.canScheduleExact(context)) {
-            // Exact, which also lets it start the service from the background.
-            alarms.setExact(AlarmManager.ELAPSED_REALTIME, at, retryIntent(context));
-        } else {
-            alarms.set(AlarmManager.ELAPSED_REALTIME, at, retryIntent(context));
+        try {
+            // Exact: only from such a booking may its receiver start the service.
+            context.getSystemService(AlarmManager.class).setExact(AlarmManager.ELAPSED_REALTIME,
+                    SystemClock.elapsedRealtime() + RETRY_MILLIS, retryIntent(context));
+        } catch (SecurityException e) {
+            // Exact alarms not allowed (Android 12): the next ring takes the volume up.
+            Log.w(Scheduler.TAG, "media volume not put back", e);
         }
     }
 

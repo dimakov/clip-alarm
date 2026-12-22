@@ -1,6 +1,7 @@
 package app.clipalarm;
 
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Insets;
 import android.graphics.Paint;
@@ -13,8 +14,10 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
+import java.time.ZonedDateTime;
 
-/** Small pieces the screens share: the header, and icons on buttons. */
+/** Small pieces the screens share: the header, icons on buttons, saving an alarm. */
 final class Ui {
     private Ui() {}
 
@@ -23,6 +26,15 @@ final class Ui {
         activity.setTitle(title);
         ((TextView) activity.findViewById(R.id.header_title)).setText(title);
         activity.findViewById(R.id.header_back).setOnClickListener(v -> back.run());
+    }
+
+    /** Stores {@code alarm}, books its next ring and says when that is. */
+    static void save(Context context, Alarm alarm) {
+        ZonedDateTime now = ZonedDateTime.now();
+        ZonedDateTime next = Scheduler.save(context, alarm, now);
+        if (next == null) return;
+        Toast.makeText(context, context.getString(R.string.saved_rings, Format.until(context, now, next)),
+                Toast.LENGTH_LONG).show();
     }
 
     /**
