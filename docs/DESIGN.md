@@ -217,8 +217,12 @@ are no ads.
   the first half of the ramp and rushed through the rest (5 % to 60 % over
   two minutes: step 2 at 34 s, step 3 at 59 s, then six steps in the last
   minute).
-- Snooze and Stop stay available in the notification. Stopping takes the audio
-  focus, which makes YouTube pause, then puts the media volume back. With
+- Snooze and Stop stay available in the notification. Either pauses YouTube
+  (`YouTubeApp`: a pause key, then the audio focus) and puts the media volume
+  back. YouTube takes neither while it still opens and loads the video, and
+  would begin to play once the alarm is over. So if no media plays yet, the
+  ringing service stays, without its notification, until media plays or 30
+  seconds have passed since YouTube was opened, and pauses it then. With
   *Solve a sum to stop* the notification has only Snooze: unlocking still
   hands the video to YouTube, and stopping the alarm takes the sum on the
   alarm screen (the notification opens it).

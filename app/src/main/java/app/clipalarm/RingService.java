@@ -106,6 +106,7 @@ public class RingService extends Service {
     private Vibrator vibrator;
     private PowerManager.WakeLock wakeLock;
     private MediaVolume volume;
+    private YouTubeApp youTube;
     /** Where media played at the last look: the video carries the ring only from the speaker. */
     private MediaOutput media;
     /** The video went to the YouTube app: the ramp moves to the phone's media volume. */
@@ -151,6 +152,7 @@ public class RingService extends Service {
         audio = getSystemService(AudioManager.class);
         vibrator = getSystemService(Vibrator.class);
         volume = new MediaVolume(this);
+        youTube = new YouTubeApp(this);
         wakeLock = getSystemService(PowerManager.class)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ClipAlarm:ring");
         wakeLock.setReferenceCounted(false);
@@ -247,6 +249,7 @@ public class RingService extends Service {
         handler.postDelayed(limit, limitMinutes * 60_000L);
         handler.post(tick);
 
+        youTube.forgetPause();
         volume.takeOver();
         NoVideo why = noVideo();
         if (why != null) {
@@ -386,7 +389,7 @@ public class RingService extends Service {
      * nothing changed, when the YouTube app does not open.
      */
     boolean handOff(int positionSeconds) {
-        if (!canPlayVideo() || !YouTubeApp.play(this, alarm.videoId, positionSeconds)) return false;
+        if (!canPlayVideo() || !youTube.play(alarm.videoId, positionSeconds)) return false;
         Log.i(Scheduler.TAG, "handing the video to the YouTube app at " + positionSeconds + " s");
         report("video handed to the YouTube app");
         handedOff = true;
@@ -473,9 +476,10 @@ public class RingService extends Service {
         volume.putBack(this::shutDown);
     }
 
+    /** The notification goes; the service too, or stays unseen while a pause waits for YouTube to start. */
     private void shutDown() {
         stopForeground(STOP_FOREGROUND_REMOVE);
-        stopSelf(lastStart);
+        youTube.whenPaused(() -> stopSelf(lastStart));
     }
 
     @Override
@@ -532,7 +536,7 @@ public class RingService extends Service {
         if (!handedOff) return;
         handedOff = false;
         handler.removeCallbacks(externalCheck);
-        YouTubeApp.pause(this);
+        youTube.pause();
     }
 
     private void startTone(String why) {

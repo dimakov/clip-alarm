@@ -10,6 +10,15 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: an alarm set to play in the YouTube app, stopped or snoozed within
+  seconds of ringing, went quiet and then YouTube began to play the video
+  after all, at the phone's own volume: YouTube takes no pause while it opens
+  and loads a video. Now the app waits for that start, at most 30 seconds from
+  opening YouTube, and pauses the video then. Checked on the Android 16
+  emulator: stopped 3 s after YouTube was opened, the video began 9 s later
+  and was paused within a second; the same with a snooze, with Do Not Disturb
+  coming on in those seconds (the backup tone rang on), and with a second
+  alarm, whose own video played undisturbed.
 - Fewer notifications. "Snoozed until…", "Missed alarm" and "Alarm stopped by
   itself" are gone. A snooze shows in the alarm list as before, and *Cancel
   snooze* is on the alarm's long press there. Settings' *Last alarm* says when

@@ -5,14 +5,9 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.media.AudioAttributes;
 import android.media.AudioManager;
-import android.media.AudioPlaybackConfiguration;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
-import java.util.List;
 
 /**
  * The phone's media volume while a ring sets it: {@link #set} keeps the phone's own the first
@@ -22,11 +17,10 @@ import java.util.List;
  * <p>The video plays on for a moment after the ring ends: WebView lets its sound out for up to
  * 0.25 s after the alarm screen destroys it (measured on the Android 16 emulator), and the YouTube
  * app pauses when it gets to the pause key. Put back at once, that moment plays at the phone's
- * own volume, which can be far above the alarm's. So putBack waits until Android lists no media
- * player playing, at most {@link #QUIET_WAIT_MILLIS}: long enough for the YouTube app to fade out
- * and pause on losing the audio focus (2.4 s on the emulator), should it miss the key. Android
- * lists only playing players to an app, and does not say whose they are: music from another app
- * makes it wait the most.
+ * own volume, which can be far above the alarm's. So putBack waits until no media plays, at most
+ * {@link #QUIET_WAIT_MILLIS}: long enough for the YouTube app to fade out and pause on losing the
+ * audio focus (2.4 s on the emulator), should it miss the key. Music from another app makes it
+ * wait the most ({@link MediaWatch} cannot tell it apart).
  *
  * <p>Some rings end where the volume cannot be set. Each output has its own media volume, and
  * only the one media plays on can be set: headphones connected mid-ring put the speaker's out of
@@ -53,8 +47,8 @@ final class MediaVolume {
     private final Context context;
     private final AudioManager audio;
     private final SharedPreferences store;
-    /** Waiting for the ring's video to go quiet; null when not. */
-    private QuietWait quietWait;
+    /** Waits for the ring's video to go quiet; null when nothing does. */
+    private MediaWatch quiet;
 
     MediaVolume(Context context) {
         this.context = context;
@@ -68,7 +62,8 @@ final class MediaVolume {
      * what that ring set: then it was chosen since.
      */
     void takeOver() {
-        if (quietWait != null) quietWait.cancel();
+        if (quiet != null) quiet.cancel();
+        quiet = null;
         context.getSystemService(AlarmManager.class).cancel(retryIntent(context));
         if (store.contains(KEY_OWN) && settable(MediaOutput.now(context)) && step() != store.getInt(KEY_RING, -1)) {
             Log.i(Scheduler.TAG, "media volume changed since the last ring: step " + step() + " stays");
@@ -90,13 +85,18 @@ final class MediaVolume {
      * try if it cannot be set, then runs {@code then}. Asked again meanwhile, the first goes on.
      */
     void putBack(Runnable then) {
-        if (quietWait != null) return;
-        if (store.contains(KEY_OWN) && mediaPlaying(audio.getActivePlaybackConfigurations())) {
-            quietWait = new QuietWait(then);
-        } else {
+        if (quiet != null) return;
+        if (!store.contains(KEY_OWN)) {
+            then.run();
+            return;
+        }
+        long since = SystemClock.elapsedRealtime();
+        quiet = new MediaWatch(audio, false, QUIET_WAIT_MILLIS, () -> {
+            quiet = null;
+            Log.i(Scheduler.TAG, "media quiet after " + (SystemClock.elapsedRealtime() - since) + " ms");
             restore();
             then.run();
-        }
+        });
     }
 
     /** Puts back the volume a ring kept, if one did, or books another try if it cannot be set. */
@@ -154,46 +154,6 @@ final class MediaVolume {
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, index, 0);
         } catch (SecurityException e) {
             Log.w(Scheduler.TAG, "cannot set media volume", e);
-        }
-    }
-
-    /** Whether a media player plays: an app is shown only the players that play. */
-    private static boolean mediaPlaying(List<AudioPlaybackConfiguration> configs) {
-        for (AudioPlaybackConfiguration c : configs) {
-            if (c.getAudioAttributes().getUsage() == AudioAttributes.USAGE_MEDIA) return true;
-        }
-        return false;
-    }
-
-    /** Restores the volume when the media players stop, or after {@link #QUIET_WAIT_MILLIS}. */
-    private final class QuietWait extends AudioManager.AudioPlaybackCallback {
-        private final Runnable then;
-        private final long since = SystemClock.elapsedRealtime();
-        private final Handler handler = new Handler(Looper.getMainLooper());
-
-        QuietWait(Runnable then) {
-            this.then = then;
-            audio.registerAudioPlaybackCallback(this, handler);
-            handler.postDelayed(this::done, QUIET_WAIT_MILLIS);
-        }
-
-        @Override
-        public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> configs) {
-            if (!mediaPlaying(configs)) done();
-        }
-
-        private void done() {
-            if (quietWait != this) return;
-            cancel();
-            Log.i(Scheduler.TAG, "media quiet after " + (SystemClock.elapsedRealtime() - since) + " ms");
-            restore();
-            then.run();
-        }
-
-        void cancel() {
-            quietWait = null;
-            audio.unregisterAudioPlaybackCallback(this);
-            handler.removeCallbacksAndMessages(null);
         }
     }
 }
