@@ -5,14 +5,14 @@ import android.os.PowerManager;
 import android.util.Log;
 import java.time.ZonedDateTime;
 
-/** What happens when a booked ring comes due: book the next one, then ring or leave a notice. */
+/** What happens when a booked ring comes due: book the next one, then ring, or report it missed. */
 final class Ringer {
     private Ringer() {}
 
     /**
      * Handles the booked ring of {@code alarm} at {@code booked} (epoch ms), delivered by
      * AlarmManager or found passed after a reboot. Rings when it is at most
-     * {@link Schedule#CATCH_UP_MILLIS} late, otherwise posts a "missed" notice.
+     * {@link Schedule#CATCH_UP_MILLIS} late, otherwise Settings' last alarm says it was missed.
      */
     static void onDue(Context context, Alarm alarm, long booked) {
         long now = System.currentTimeMillis();
@@ -25,7 +25,6 @@ final class Ringer {
         alarm.snoozedUntil = 0;
         if (!alarm.repeats()) alarm.enabled = false;
         AlarmStore.save(context, alarm);
-        Notifications.cancelSnoozed(context, alarm.id);
 
         // Book the next ring from after this one, so a ring delivered a moment early cannot
         // book the same minute again.
@@ -36,7 +35,7 @@ final class Ringer {
             ring(context, alarm);
         } else {
             Log.i(Scheduler.TAG, "alarm " + alarm.id + " missed by " + (now - booked) + " ms");
-            Notifications.missed(context, alarm, booked);
+            RingReport.missed(context, alarm, booked);
         }
     }
 
@@ -53,9 +52,15 @@ final class Ringer {
         } catch (RuntimeException e) {
             // Android refused to start the ringing service (from an inexact delivery, say).
             Log.w(Scheduler.TAG, "alarm " + alarm.id + " could not start ringing", e);
+            couldNotRing(context, alarm);
             releaseAwake();
-            Notifications.couldNotRing(context, alarm);
         }
+    }
+
+    /** Android did not let {@code alarm} ring: a notice in its place, which at least makes a sound. */
+    static void couldNotRing(Context context, Alarm alarm) {
+        RingReport.couldNotRing(context, alarm);
+        Notifications.couldNotRing(context, alarm);
     }
 
     private static synchronized void holdAwake(Context context) {

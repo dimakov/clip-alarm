@@ -602,7 +602,6 @@ public class EditActivity extends Activity {
         if (timeChanged) {
             a.snoozedUntil = 0;
             a.skippedDay = 0;
-            Notifications.cancelSnoozed(this, a.id);
         } else {
             // The form's copy is from when the editor opened: a snooze or skip since then is kept.
             a.snoozedUntil = stored.snoozedUntil;

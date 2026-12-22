@@ -32,7 +32,7 @@ final class Scheduler {
      * a media foreground service from the background (Android 15 refuses one from the boot
      * broadcast), and a delivery still on its way is replaced rather than doubled: the same
      * PendingIntent holds one booking. A passed ring too old to catch up goes to {@link
-     * Ringer#onDue} directly, which leaves a "missed" notice and books the next one.
+     * Ringer#onDue} directly, which reports it as missed and books the next one.
      */
     static void scheduleAll(Context context) {
         ZonedDateTime now = ZonedDateTime.now();
@@ -85,7 +85,6 @@ final class Scheduler {
     static void delete(Context context, int id) {
         AlarmStore.delete(context, id);
         cancel(context, id);
-        Notifications.cancelSnoozed(context, id);
     }
 
     static void cancel(Context context, int id) {

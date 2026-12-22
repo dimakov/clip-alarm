@@ -7,7 +7,7 @@ import java.time.ZonedDateTime;
 
 /** When an alarm rings next. Pure java.time, so it is unit tested on the JVM. */
 public final class Schedule {
-    /** A ring found this late (after a reboot, say) still rings; later than this it is "missed". */
+    /** A ring found this late (after a reboot, say) still rings; later than this it was missed. */
     public static final long CATCH_UP_MILLIS = 30 * 60_000L;
 
     private Schedule() {}
@@ -28,10 +28,7 @@ public final class Schedule {
      * 02:00→03:00 night rings at 03:30), and a time that occurs twice rings at the first one.
      */
     public static ZonedDateTime next(Alarm alarm, ZonedDateTime now) {
-        ZonedDateTime snooze = null;
-        if (alarm.snoozedUntil > now.toInstant().toEpochMilli()) {
-            snooze = Instant.ofEpochMilli(alarm.snoozedUntil).atZone(now.getZone());
-        }
+        ZonedDateTime snooze = snoozed(alarm, now);
         ZonedDateTime regular = alarm.enabled ? nextRegular(alarm, now) : null;
         if (regular != null && regular.toLocalDate().toEpochDay() == alarm.skippedDay) {
             regular = nextRegular(alarm, regular);
@@ -39,6 +36,12 @@ public final class Schedule {
         if (snooze == null) return regular;
         if (regular == null) return snooze;
         return regular.isBefore(snooze) ? regular : snooze;
+    }
+
+    /** The snoozed ring ({@link Alarm#snoozedUntil}) in {@code now}'s zone while it is still ahead, else null. */
+    public static ZonedDateTime snoozed(Alarm alarm, ZonedDateTime now) {
+        ZonedDateTime ring = Instant.ofEpochMilli(alarm.snoozedUntil).atZone(now.getZone());
+        return ring.isAfter(now) ? ring : null;
     }
 
     /** The skipped ring ({@link Alarm#skippedDay}) in {@code now}'s zone while it is still ahead, else null. */

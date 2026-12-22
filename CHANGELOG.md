@@ -10,6 +10,18 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fewer notifications. "Snoozed until…", "Missed alarm" and "Alarm stopped by
+  itself" are gone. A snooze shows in the alarm list as before, and *Cancel
+  snooze* is on the alarm's long press there. Settings' *Last alarm* says when
+  an alarm was missed or could not ring, and, as before, when it reached the
+  ring limit. Two are left. The ringing notification has to stay: Android lets
+  an app ring in the background only with one, and it is what opens the alarm
+  screen on a locked phone; its *Snooze* now says for how long. "Could not
+  ring" stays for an alarm Android refuses to start: its sound is all the app
+  can do then. Checked on the Android 16 emulator: updating from 0.13 takes a
+  "Snoozed until…" notification away and keeps the snooze; *Cancel snooze*
+  cancels it; a snooze from the pop-up, a missed alarm and the ring limit post
+  nothing; an alarm Android refused posts "could not ring".
 - Fix: when Do Not Disturb came on during a ring, or headphones connected,
   the phone's media volume stayed at the alarm's level after it: Android
   ignores a new media volume while Do Not Disturb silences media, and the

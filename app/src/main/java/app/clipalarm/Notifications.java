@@ -7,15 +7,18 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 
-/** The app's notification channels and its simple notices. */
+/**
+ * The app's two notifications: the ringing one, which Android asks of a service that rings from
+ * the background and which opens the alarm screen, and "could not ring", for when Android refuses
+ * that service. Everything else is on the app's own screens: a snoozed ring in the alarm list, a
+ * missed one in Settings' report of the last alarm.
+ */
 final class Notifications {
     static final String CHANNEL_RINGING = "ringing";
-    static final String CHANNEL_SNOOZED = "snoozed";
-    static final String CHANNEL_MISSED = "missed";
+    private static final String CHANNEL_COULD_NOT_RING = "could_not_ring";
 
     static final int ID_RINGING = 1;
-    private static final int ID_SNOOZED_BASE = 10_000;
-    private static final int ID_MISSED_BASE = 20_000;
+    private static final int ID_COULD_NOT_RING_BASE = 20_000;
 
     private Notifications() {}
 
@@ -28,70 +31,34 @@ final class Notifications {
         ringing.enableVibration(false);
         ringing.setBypassDnd(true);
         ringing.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        NotificationChannel snoozed = new NotificationChannel(
-                CHANNEL_SNOOZED, context.getString(R.string.channel_snoozed), NotificationManager.IMPORTANCE_LOW);
-        NotificationChannel missed = new NotificationChannel(
-                CHANNEL_MISSED, context.getString(R.string.channel_missed), NotificationManager.IMPORTANCE_DEFAULT);
         nm.createNotificationChannel(ringing);
-        nm.createNotificationChannel(snoozed);
-        nm.createNotificationChannel(missed);
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL_COULD_NOT_RING,
+                context.getString(R.string.channel_could_not_ring), NotificationManager.IMPORTANCE_DEFAULT));
+        // Up to 0.13 there were "Snoozed until…" and "Missed alarm" notices.
+        nm.deleteNotificationChannel("snoozed");
+        nm.deleteNotificationChannel("missed");
     }
 
-    static PendingIntent openApp(Context context) {
-        Intent intent = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE);
-    }
-
-    /** "Missed alarm 07:00": a ring that was due while the phone was off or could not ring. */
-    static void missed(Context context, Alarm alarm, long booked) {
-        createChannels(context);
-        String time = Format.time(context, Scheduler.atMillis(booked));
-        String text = alarm.label.isEmpty() ? context.getString(R.string.missed_text) : alarm.label;
-        notify(context, ID_MISSED_BASE + alarm.id, new Notification.Builder(context, CHANNEL_MISSED)
-                .setSmallIcon(R.drawable.ic_stat_alarm)
-                .setContentTitle(context.getString(R.string.missed_title, time))
-                .setContentText(text)
-                .setCategory(Notification.CATEGORY_REMINDER)
-                .setContentIntent(openApp(context))
-                .setAutoCancel(true)
-                .build());
-    }
-
-    /** "Alarm 07:00 could not ring": Android did not let the app start ringing. */
+    /**
+     * "Alarm 07:00 could not ring": Android did not let the app start ringing. Its sound is the
+     * only one the app can still make then.
+     */
     static void couldNotRing(Context context, Alarm alarm) {
         createChannels(context);
-        notify(context, ID_MISSED_BASE + alarm.id, new Notification.Builder(context, CHANNEL_MISSED)
+        String text = context.getString(R.string.could_not_ring_text);
+        PendingIntent open = PendingIntent.getActivity(context, 0,
+                new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE);
+        notify(context, ID_COULD_NOT_RING_BASE + alarm.id, new Notification.Builder(context, CHANNEL_COULD_NOT_RING)
                 .setSmallIcon(R.drawable.ic_stat_alarm)
                 .setContentTitle(context.getString(R.string.could_not_ring_title,
                         Format.time(context, alarm.hour, alarm.minute)))
-                .setContentText(context.getString(R.string.could_not_ring_text))
-                .setStyle(new Notification.BigTextStyle().bigText(context.getString(R.string.could_not_ring_text)))
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setCategory(Notification.CATEGORY_ALARM)
-                .setContentIntent(openApp(context))
+                .setContentIntent(open)
                 .setAutoCancel(true)
                 .build());
-    }
-
-    /** "Stopped after 10 minutes": the ring limit ended an alarm nobody stopped. */
-    static void stoppedByLimit(Context context, Alarm alarm, int minutes) {
-        createChannels(context);
-        notify(context, ID_MISSED_BASE + alarm.id, new Notification.Builder(context, CHANNEL_MISSED)
-                .setSmallIcon(R.drawable.ic_stat_alarm)
-                .setContentTitle(context.getString(R.string.limit_title,
-                        Format.time(context, alarm.hour, alarm.minute)))
-                .setContentText(context.getString(R.string.limit_text, minutes))
-                .setCategory(Notification.CATEGORY_REMINDER)
-                .setContentIntent(openApp(context))
-                .setAutoCancel(true)
-                .build());
-    }
-
-    static void cancelSnoozed(Context context, int alarmId) {
-        context.getSystemService(NotificationManager.class).cancel(ID_SNOOZED_BASE + alarmId);
-    }
-
-    static int snoozedId(int alarmId) {
-        return ID_SNOOZED_BASE + alarmId;
     }
 
     /**

@@ -15,9 +15,10 @@ import java.util.Locale;
 /**
  * What the last alarm did, for Settings → Last alarm: when it rang, how the phone was at that
  * moment (screen, lock, connection), and each change of what played, with the time into the
- * ring ("0:13 video playing"). It says why a ring played the backup tone, after the fact. Test
- * rings are left out. Written as it happens, to the device-protected store, so a ring before
- * the first unlock is reported too. In English, like the log it mirrors.
+ * ring ("0:13 video playing"). It says why a ring played the backup tone, after the fact, and
+ * is where an alarm that did not ring at all is found. Test rings are left out. Written as it
+ * happens, to the device-protected store, so a ring before the first unlock is reported too.
+ * In English, like the log it mirrors.
  */
 final class RingReport {
     private static final String KEY = "lastRing";
@@ -25,15 +26,30 @@ final class RingReport {
 
     private RingReport() {}
 
+    /** {@code alarm} starts ringing: {@link #add} goes on from here. */
     static void begin(Context context, Alarm alarm) {
-        String when = DateUtils.formatDateTime(context, System.currentTimeMillis(),
+        report(context, alarm, System.currentTimeMillis(), line(0, "ringing: " + phoneState(context)));
+    }
+
+    /** The ring booked for {@code booked} (epoch ms) was found too late to ring. */
+    static void missed(Context context, Alarm alarm, long booked) {
+        long late = (System.currentTimeMillis() - booked) / 60_000;
+        report(context, alarm, booked, "missed: the phone was off or could not ring, until " + late + " min later");
+    }
+
+    /** Android did not let {@code alarm} start ringing. */
+    static void couldNotRing(Context context, Alarm alarm) {
+        report(context, alarm, System.currentTimeMillis(), "could not ring: Android did not let the app start");
+    }
+
+    private static void report(Context context, Alarm alarm, long at, String what) {
+        String when = DateUtils.formatDateTime(context, at,
                 DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_ABBREV_WEEKDAY | DateUtils.FORMAT_SHOW_DATE
                         | DateUtils.FORMAT_ABBREV_MONTH | DateUtils.FORMAT_SHOW_TIME);
         String player = !alarm.hasVideo() ? "no video"
                 : alarm.player == Alarm.PLAY_YOUTUBE_APP ? "plays in the YouTube app" : "plays in this app";
         save(context, when + " · " + (alarm.label.isEmpty() ? "Alarm" : alarm.label)
-                + " (" + Format.time(context, alarm.hour, alarm.minute) + ", " + player + ")\n"
-                + line(0, "ringing: " + phoneState(context)));
+                + " (" + Format.time(context, alarm.hour, alarm.minute) + ", " + player + ")\n" + what);
     }
 
     static void add(Context context, long elapsedMillis, String what) {

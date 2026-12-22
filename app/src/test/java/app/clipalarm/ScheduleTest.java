@@ -94,6 +94,15 @@ public class ScheduleTest {
     }
 
     @Test
+    public void snoozedOnlyWhileTheRingIsAhead() {
+        Alarm a = alarm(7, 0);
+        assertNull(Schedule.snoozed(a, at(2026, 12, 14, 7, 0)));
+        a.snoozedUntil = at(2026, 12, 14, 7, 9).toInstant().toEpochMilli();
+        assertEquals(at(2026, 12, 14, 7, 9), Schedule.snoozed(a, at(2026, 12, 14, 7, 8)));
+        assertNull(Schedule.snoozed(a, at(2026, 12, 14, 7, 9)));
+    }
+
+    @Test
     public void earlierOfSnoozeAndRegular() {
         Alarm a = alarm(7, 0);
         a.snoozedUntil = at(2026, 12, 14, 7, 9).toInstant().toEpochMilli();

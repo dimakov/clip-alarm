@@ -158,8 +158,8 @@ public class RingService extends Service {
             } catch (RuntimeException e) {
                 // Android refused the foreground start: nothing can ring from here.
                 Log.w(Scheduler.TAG, "ringing service not allowed in the foreground", e);
+                if (next != null && ACTION_RING.equals(action)) Ringer.couldNotRing(this, next);
                 Ringer.releaseAwake();
-                if (next != null && ACTION_RING.equals(action)) Notifications.couldNotRing(this, next);
                 if (alarm == null) stopSelf();
                 return START_NOT_STICKY;
             }
@@ -456,7 +456,6 @@ public class RingService extends Service {
                 stored.snoozedUntil = until;
                 AlarmStore.save(this, stored);
                 Scheduler.schedule(this, stored, ZonedDateTime.now());
-                postSnoozed(stored, until);
             }
         }
         Log.i(Scheduler.TAG, "alarm " + alarm.id + " snoozed for " + alarm.snoozeMinutes + " min");
@@ -467,10 +466,8 @@ public class RingService extends Service {
 
     private void stopByLimit() {
         if (alarm == null) return;
-        int minutes = AlarmStore.ringLimitMinutes(this);
         Log.i(Scheduler.TAG, "alarm " + alarm.id + " reached the ring limit");
         report("ring limit reached");
-        if (!test) Notifications.stoppedByLimit(this, alarm, minutes);
         stop();
     }
 
@@ -623,7 +620,8 @@ public class RingService extends Service {
             b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         }
         if (alarm.snoozeMinutes > 0) {
-            b.addAction(new Notification.Action.Builder(null, getString(R.string.snooze), serviceAction(ACTION_SNOOZE)).build());
+            b.addAction(new Notification.Action.Builder(null, getString(R.string.snooze_for, alarm.snoozeMinutes),
+                    serviceAction(ACTION_SNOOZE)).build());
         }
         // A "solve a sum" alarm stops only on its screen, once the sum is solved.
         if (!alarm.solveToStop) {
@@ -635,25 +633,5 @@ public class RingService extends Service {
     private PendingIntent serviceAction(String action) {
         Intent intent = new Intent(this, RingService.class).setAction(action);
         return PendingIntent.getService(this, action.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE);
-    }
-
-    private void postSnoozed(Alarm alarm, long until) {
-        Intent cancel = new Intent(this, AlarmReceiver.class)
-                .setAction(AlarmReceiver.ACTION_CANCEL_SNOOZE)
-                .putExtra(Scheduler.EXTRA_ID, alarm.id);
-        PendingIntent cancelPending = PendingIntent.getBroadcast(this, alarm.id, cancel,
-                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        String time = Format.time(this, Scheduler.atMillis(until));
-        Notifications.notify(this, Notifications.snoozedId(alarm.id),
-                new Notification.Builder(this, Notifications.CHANNEL_SNOOZED)
-                        .setSmallIcon(R.drawable.ic_stat_alarm)
-                        .setContentTitle(getString(R.string.snoozed_title, time))
-                        .setContentText(alarm.label.isEmpty() ? alarm.videoTitle : alarm.label)
-                        .setCategory(Notification.CATEGORY_ALARM)
-                        .setOngoing(true)
-                        .setContentIntent(Notifications.openApp(this))
-                        .addAction(new Notification.Action.Builder(null, getString(R.string.cancel_snooze), cancelPending)
-                                .build())
-                        .build());
     }
 }

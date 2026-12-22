@@ -37,10 +37,11 @@ import java.util.List;
 public class MainActivity extends Activity {
     private static final int REQUEST_NOTIFICATIONS = 1;
     private static final long TICK_MILLIS = 30_000;
-    private static final int OPTION_SKIP = 1;
-    private static final int OPTION_TEST = 2;
-    private static final int OPTION_DUPLICATE = 3;
-    private static final int OPTION_DELETE = 4;
+    private static final int OPTION_CANCEL_SNOOZE = 1;
+    private static final int OPTION_SKIP = 2;
+    private static final int OPTION_TEST = 3;
+    private static final int OPTION_DUPLICATE = 4;
+    private static final int OPTION_DELETE = 5;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
@@ -131,11 +132,10 @@ public class MainActivity extends Activity {
 
         time.setText(Format.time(this, alarm.hour, alarm.minute));
         String when = Format.days(this, alarm.days);
-        if (alarm.snoozedUntil > System.currentTimeMillis()) {
-            when += " · " + getString(R.string.snoozed_until,
-                    Format.time(this, Scheduler.atMillis(alarm.snoozedUntil)));
-        }
-        ZonedDateTime skipped = Schedule.skipped(alarm, ZonedDateTime.now());
+        ZonedDateTime now = ZonedDateTime.now();
+        ZonedDateTime snoozed = Schedule.snoozed(alarm, now);
+        if (snoozed != null) when += " · " + getString(R.string.snoozed_until, Format.time(this, snoozed));
+        ZonedDateTime skipped = Schedule.skipped(alarm, now);
         if (skipped != null) {
             when += " · " + getString(R.string.skips_day, Format.dayShort(skipped.getDayOfWeek()));
         }
@@ -167,7 +167,6 @@ public class MainActivity extends Activity {
             current.snoozedUntil = 0;
             current.skippedDay = 0;
             AlarmStore.save(this, current);
-            Notifications.cancelSnoozed(this, current.id);
             Scheduler.schedule(this, current, ZonedDateTime.now());
         });
         row.setOnClickListener(v -> startActivity(
@@ -189,8 +188,9 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * The long press on an alarm: skip its next ring (repeating alarms that are on) or take the
-     * skip back, test it, duplicate it (a new alarm, in the editor), delete it.
+     * The long press on an alarm: cancel its snooze while it is snoozed, skip its next ring
+     * (repeating alarms that are on) or take the skip back, test it, duplicate it (a new alarm,
+     * in the editor), delete it.
      */
     private void showOptions(View anchor, int id) {
         Alarm alarm = AlarmStore.get(this, id);
@@ -199,6 +199,9 @@ public class MainActivity extends Activity {
         popup.setForceShowIcon(true);
         Menu menu = popup.getMenu();
         ZonedDateTime now = ZonedDateTime.now();
+        if (Schedule.snoozed(alarm, now) != null) {
+            option(menu, OPTION_CANCEL_SNOOZE, getString(R.string.menu_cancel_snooze), R.drawable.ic_snooze);
+        }
         ZonedDateTime skipped = Schedule.skipped(alarm, now);
         if (skipped != null) {
             option(menu, OPTION_SKIP, getString(R.string.menu_unskip, Format.dayShort(skipped.getDayOfWeek())),
@@ -235,6 +238,10 @@ public class MainActivity extends Activity {
         if (alarm == null) return;
         ZonedDateTime now = ZonedDateTime.now();
         switch (option) {
+            case OPTION_CANCEL_SNOOZE:
+                alarm.snoozedUntil = 0;
+                book(alarm, now);
+                break;
             case OPTION_SKIP:
                 if (Schedule.skipped(alarm, now) != null) {
                     alarm.skippedDay = 0;
@@ -243,13 +250,7 @@ public class MainActivity extends Activity {
                     if (ring == null) return;
                     alarm.skippedDay = ring.toLocalDate().toEpochDay();
                 }
-                AlarmStore.save(this, alarm);
-                Scheduler.schedule(this, alarm, now);
-                ZonedDateTime next = Schedule.next(alarm, now);
-                if (next != null) {
-                    Toast.makeText(this, getString(R.string.saved_rings, Format.until(this, now, next)),
-                            Toast.LENGTH_LONG).show();
-                }
+                book(alarm, now);
                 break;
             case OPTION_TEST:
                 RingService.test(this, alarm);
@@ -266,6 +267,17 @@ public class MainActivity extends Activity {
                 break;
             default:
                 break;
+        }
+    }
+
+    /** Saves {@code alarm}, books its next ring and says when that is. */
+    private void book(Alarm alarm, ZonedDateTime now) {
+        AlarmStore.save(this, alarm);
+        Scheduler.schedule(this, alarm, now);
+        ZonedDateTime next = Schedule.next(alarm, now);
+        if (next != null) {
+            Toast.makeText(this, getString(R.string.saved_rings, Format.until(this, now, next)), Toast.LENGTH_LONG)
+                    .show();
         }
     }
 

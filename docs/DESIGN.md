@@ -57,7 +57,7 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
 - `RingService` is a foreground service of type `mediaPlayback`. Its
   notification carries a full-screen intent: with the screen off it opens
   `RingActivity` over the lock screen and turns the screen on; while you are
-  using the phone it shows as a heads-up with Snooze and Stop.
+  using the phone it shows as a heads-up with *Snooze · 10 min* and *Stop*.
 - **The backup tone is the safety net.** The service starts it if the alarm
   screen has not reported "video playing" within a few seconds (the heads-up
   case), or if the video fails. When the video starts, the tone stops. The tone
@@ -90,17 +90,24 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
   again for its own time, which AlarmManager fires at once. The ring then
   starts from an alarm broadcast: Android 15 and later refuse a media
   foreground service started from the boot broadcast, and a delivery that was
-  still on its way is replaced, not doubled. Older than 30 minutes, it leaves
-  a "missed" notification instead.
+  still on its way is replaced, not doubled. Older than 30 minutes, it does
+  not ring, and Settings' *Last alarm* says it was missed.
 - Between the alarm broadcast and the ringing service holding its own wake
   lock, a short wake lock keeps the phone from falling back asleep. If Android
   refuses to start the service at all (Android 12 with exact alarms switched
-  off, say), a "could not ring" notification says so.
+  off, say), a "could not ring" notification says so, with the one sound the
+  app can still make.
 - **Notifications switched off** hide the ringing notification and its
   full-screen intent. Opening Clip Alarm while an alarm rings always goes to
   the alarm screen, so Stop and Snooze stay within reach.
 - **Ring limit.** After a set time (default 10 minutes) the alarm stops by
-  itself and leaves a "missed" notification.
+  itself, and Settings' *Last alarm* says so.
+- **Two notifications, no more.** The ringing one has to be there: Android
+  runs a service in the background only with its notification, whose
+  full-screen intent is also what opens the alarm screen on a locked phone.
+  "Could not ring" replaces an alarm that Android refuses. Notices for a
+  snoozed, a missed and a timed-out alarm went after 0.13: the alarm list
+  shows and cancels a snooze, and *Last alarm* tells the rest.
 - Times are kept as hour and minute in the phone's time zone, and the next
   ring is recomputed after a time change, a time zone change, a reboot, and an
   app update. A time that falls in a daylight-saving gap rings later by the
@@ -278,7 +285,8 @@ the same, byte for byte. Text in other scripts uses the phone's fonts.
   label, switch, the video's thumbnail and title; an alarm that is off steps
   down to the page's color, with muted text), the time until the next alarm, a red card for
   each setting the alarms need and lack, and a full-width *Add alarm*. A
-  long press on an alarm opens its options: *Skip next ring* (a repeating
+  long press on an alarm opens its options: *Cancel snooze* while it is
+  snoozed, *Skip next ring* (a repeating
   alarm that is on; the ring after it rings as usual, the row says "skips
   Mon", and *Don't skip* takes it back; a new time or days, or the switch,
   clears it; the skip is kept as the ring's date, so after a time-zone
@@ -323,8 +331,8 @@ the same, byte for byte. Text in other scripts uses the phone's fonts.
   check mark when allowed, red with *Fix* when not; *Last alarm*, what the
   last alarm (not a Test) did: when it rang, the phone's state then (screen,
   lock, unlocked since a restart, full-screen alarms off, connection) and each change of what
-  played, with the time into the ring and why the backup tone played, as
-  selectable text; and the version.
+  played, with the time into the ring and why the backup tone played, or
+  that it was missed or could not ring, as selectable text; and the version.
 - **Browse YouTube**: the search box and chips over YouTube's mobile site,
   and *Use this clip* with a check mark (see 5).
 - **Home-screen widget** (*Next alarm*, 3×1, resizable; not in the
@@ -367,7 +375,7 @@ phone's fonts.
 | `ACCESS_NETWORK_STATE` | load the video again as soon as a connection works |
 | `USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` (≤ API 32) | ring on time |
 | `USE_FULL_SCREEN_INTENT` | the alarm screen over the lock screen |
-| `POST_NOTIFICATIONS` | the ringing and snooze notifications (asked at first start) |
+| `POST_NOTIFICATIONS` | the ringing notification, which opens the alarm screen (asked at first start) |
 | `FOREGROUND_SERVICE`, `…_MEDIA_PLAYBACK` | keep ringing in the background |
 | `WAKE_LOCK`, `VIBRATE`, `RECEIVE_BOOT_COMPLETED` | wake up, vibrate, survive reboots |
 
