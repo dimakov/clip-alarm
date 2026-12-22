@@ -63,15 +63,6 @@ final class MediaOutput {
         return description;
     }
 
-    /**
-     * Where media plays, as a number that changes when the output does: the media volume is
-     * one per output, and is put back only on the output it was set on.
-     */
-    static int routeId(AudioManager audio) {
-        AudioDeviceInfo device = route(audio);
-        return device == null ? 0 : device.getId();
-    }
-
     /** The output media plays on, or null for the phone's speaker. */
     private static AudioDeviceInfo route(AudioManager audio) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

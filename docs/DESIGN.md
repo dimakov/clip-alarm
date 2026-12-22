@@ -78,9 +78,11 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
   its own media volume, and only the one media plays on can be set; and
   while Do Not Disturb silences media, Android ignores a new media volume
   without a word. So a volume set at ring start goes back once media plays on
-  that output again and Do Not Disturb lets it through: `MediaVolume` tries
-  again whenever an output comes or goes or Do Not Disturb changes, for as
-  long as the app runs (Android may end it; then the volume stays).
+  the speaker again and Do Not Disturb lets it through: `MediaVolume` keeps
+  it in the store and looks again every 30 seconds the phone is awake, from
+  an AlarmManager booking, since Android freezes an app within seconds of its
+  leaving the screen and no callback reaches it then. A volume changed in the
+  meantime stays as it is.
 - **After a reboot.** Alarms are stored in device-protected storage and the
   receivers are direct-boot aware, so an alarm still rings after an overnight
   update reboot, before the first unlock. The video player (WebView) cannot run
@@ -145,7 +147,13 @@ volume.
   pause, so the YouTube app gets a pause key first. The volume waits for
   Android's list of playing media players to empty, at most 3 s; that list
   does not say whose a player is, so another app's music makes it wait the
-  3 s. Before 0.12 the media volume sat at the top step and the player went
+  3 s. The ringing service stays until the volume is back: Android 17 ignores,
+  without a word, a volume set by an app with nothing on screen and no
+  foreground service (Android 16 only logs it: `dumpsys audio`, "AudioHardening
+  … would be ignored"). A volume that goes back later starts the service again
+  for that moment. For apps that target Android 17 a service started by an
+  alarm no longer counts, so this app targets 16: targeting 17 would take the
+  volume at ring start, and the YouTube app's ramp, out of its hands. Before 0.12 the media volume sat at the top step and the player went
   from start/top to 100 %, which started louder than the slider's start level
   and did not match the YouTube app's ramp.
 - The video starts muted (`mute: 1`). When the player becomes ready, YouTube

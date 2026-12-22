@@ -36,6 +36,7 @@ public class RingService extends Service {
     static final String ACTION_TEST = "app.clipalarm.action.TEST";
     static final String ACTION_STOP = "app.clipalarm.action.STOP";
     static final String ACTION_SNOOZE = "app.clipalarm.action.SNOOZE";
+    private static final String ACTION_PUT_VOLUME_BACK = "app.clipalarm.action.PUT_VOLUME_BACK";
     static final String EXTRA_ALARM = "app.clipalarm.extra.ALARM";
 
     /** Without the alarm screen on top by then (the phone was in use: a heads-up instead), the tone. */
@@ -109,12 +110,15 @@ public class RingService extends Service {
     private AudioFocusRequest toneFocus;
     private Vibrator vibrator;
     private PowerManager.WakeLock wakeLock;
+    private MediaVolume volume;
     /** Where media played at the last look: the video carries the ring only from the speaker. */
     private MediaOutput media;
     /** The video went to the YouTube app: the ramp moves to the phone's media volume. */
     private boolean handedOff;
     private int lastStreamIndex = -1;
     private final Runnable externalCheck = this::checkExternal;
+    /** The latest start: stopping by it leaves alone an alarm that started the service a moment ago. */
+    private int lastStart;
 
     /** Rings the stored alarm {@code id} now. Called from the alarm broadcast. */
     static void ring(Context context, int id) {
@@ -130,6 +134,16 @@ public class RingService extends Service {
         context.startForegroundService(intent);
     }
 
+    /** Puts back a media volume that could not go back as its ring ended. Called from its booked retry. */
+    static void putVolumeBack(Context context) {
+        try {
+            context.startForegroundService(new Intent(context, RingService.class).setAction(ACTION_PUT_VOLUME_BACK));
+        } catch (RuntimeException e) {
+            // From an inexact booking (Android 12 with exact alarms off): the next ring takes it up.
+            Log.w(Scheduler.TAG, "media volume not put back", e);
+        }
+    }
+
     /** The ringing service, or null when nothing rings. Main thread only. */
     static RingService current() {
         return current;
@@ -140,46 +154,66 @@ public class RingService extends Service {
         super.onCreate();
         audio = getSystemService(AudioManager.class);
         vibrator = getSystemService(Vibrator.class);
+        volume = new MediaVolume(this);
+        wakeLock = getSystemService(PowerManager.class)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ClipAlarm:ring");
+        wakeLock.setReferenceCounted(false);
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        String action = intent == null ? null : intent.getAction();
-        if (ACTION_RING.equals(action) || ACTION_TEST.equals(action)) {
-            Alarm next = ACTION_RING.equals(action)
-                    ? AlarmStore.get(this, intent.getIntExtra(Scheduler.EXTRA_ID, 0))
-                    : draftFrom(intent);
-            // startForeground first: a foreground-service start must reach it within seconds,
-            // even when there turns out to be nothing to ring.
-            Notifications.createChannels(this);
-            Alarm shown = next != null ? next : alarm != null ? alarm : new Alarm();
-            try {
-                startForeground(Notifications.ID_RINGING, notification(shown), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-            } catch (RuntimeException e) {
-                // Android refused the foreground start: nothing can ring from here.
-                Log.w(Scheduler.TAG, "ringing service not allowed in the foreground", e);
-                if (next != null && ACTION_RING.equals(action)) Ringer.couldNotRing(this, next);
-                Ringer.releaseAwake();
-                if (alarm == null) stopSelf();
-                return START_NOT_STICKY;
-            }
-            if (next == null) {
-                Ringer.releaseAwake();
-                // The alarm was deleted meanwhile: keep ringing what rings, if anything.
-                if (alarm == null) shutDown();
-                return START_NOT_STICKY;
-            }
-            if (alarm != null) endRinging(); // a second alarm replaces the first
-            begin(next, ACTION_TEST.equals(action));
-        } else if (ACTION_STOP.equals(action)) {
-            stop();
-        } else if (ACTION_SNOOZE.equals(action)) {
-            snooze();
-        } else if (alarm == null) {
-            // Restarted by the system with nothing to ring.
-            stopSelf();
+        lastStart = startId;
+        switch (intent.getAction()) { // never null: not sticky, so nothing restarts it without an intent
+            case ACTION_RING:
+                start(AlarmStore.get(this, intent.getIntExtra(Scheduler.EXTRA_ID, 0)), false);
+                break;
+            case ACTION_TEST:
+                start(draftFrom(intent), true);
+                break;
+            case ACTION_PUT_VOLUME_BACK:
+                start(null, false);
+                break;
+            case ACTION_STOP:
+                stop();
+                break;
+            case ACTION_SNOOZE:
+                snooze();
+                break;
+            default:
+                throw new IllegalArgumentException(intent.getAction());
         }
         return START_NOT_STICKY;
+    }
+
+    /**
+     * A start as a foreground service, which has to show its notification within seconds, also
+     * with nothing to ring: {@code next} is null for a media volume to put back, and when the
+     * alarm was deleted meanwhile. What rings already, if anything, then rings on.
+     */
+    private void start(Alarm next, boolean test) {
+        Notifications.createChannels(this);
+        Alarm shown = next != null ? next : alarm;
+        try {
+            startForeground(Notifications.ID_RINGING, shown != null ? notification(shown) : Notifications.unseen(this),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        } catch (RuntimeException e) {
+            // Android refused the foreground start: nothing can ring from here.
+            Log.w(Scheduler.TAG, "ringing service not allowed in the foreground", e);
+            if (next != null && !test) Ringer.couldNotRing(this, next);
+            Ringer.releaseAwake();
+            if (alarm == null) stopSelf(lastStart);
+            return;
+        }
+        if (next != null) {
+            if (alarm != null) endRinging(); // a second alarm replaces the first
+            begin(next, test);
+            return;
+        }
+        Ringer.releaseAwake();
+        if (alarm != null) return;
+        volume.takeOver();
+        volume.restore();
+        shutDown();
     }
 
     private static Alarm draftFrom(Intent intent) {
@@ -205,8 +239,6 @@ public class RingService extends Service {
         if (!test) RingReport.begin(this, alarm);
 
         int limitMinutes = AlarmStore.ringLimitMinutes(this);
-        PowerManager pm = getSystemService(PowerManager.class);
-        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ClipAlarm:ring");
         wakeLock.acquire((limitMinutes + 1) * 60_000L);
         Ringer.releaseAwake();
 
@@ -215,12 +247,13 @@ public class RingService extends Service {
         handler.postDelayed(limit, limitMinutes * 60_000L);
         handler.post(tick);
 
+        volume.takeOver();
         NoVideo why = noVideo();
         if (why != null) {
             startTone(why.reason);
         } else {
             // The in-app player carries the ramp; the phone's media volume sits at the top level.
-            MediaVolume.set(this, ramp.topStep());
+            volume.set(ramp.topStep());
             handler.postDelayed(screenCheck, SCREEN_TIMEOUT_MILLIS);
         }
         openScreen();
@@ -408,7 +441,7 @@ public class RingService extends Service {
         if (index != lastStreamIndex) {
             Log.i(Scheduler.TAG, "media volume step " + index);
             lastStreamIndex = index;
-            MediaVolume.set(this, index);
+            volume.set(index);
         }
     }
 
@@ -434,18 +467,16 @@ public class RingService extends Service {
     // --- Stop and snooze ------------------------------------------------------------------
 
     void stop() {
-        if (alarm != null) Log.i(Scheduler.TAG, "alarm " + alarm.id + " stopped");
-        report("stopped");
-        endRinging();
-        shutDown();
+        if (alarm != null) {
+            Log.i(Scheduler.TAG, "alarm " + alarm.id + " stopped");
+            report("stopped");
+            endRinging();
+        }
+        leave();
     }
 
     void snooze() {
-        if (alarm == null) {
-            shutDown();
-            return;
-        }
-        if (alarm.snoozeMinutes <= 0) {
+        if (alarm == null || alarm.snoozeMinutes <= 0) {
             stop();
             return;
         }
@@ -461,7 +492,7 @@ public class RingService extends Service {
         Log.i(Scheduler.TAG, "alarm " + alarm.id + " snoozed for " + alarm.snoozeMinutes + " min");
         report("snoozed for " + alarm.snoozeMinutes + " min");
         endRinging();
-        shutDown();
+        leave();
     }
 
     private void stopByLimit() {
@@ -471,11 +502,7 @@ public class RingService extends Service {
         stop();
     }
 
-    /**
-     * Ends the current ring: sound, vibration, volume, timers. The service stays for a replacing
-     * alarm. Every sound stops before the media volume goes back: a video still playing then
-     * would play on at the phone's own volume.
-     */
+    /** Ends the current ring: sound, vibration, timers. The service stays: for a replacing alarm, or to {@link #leave}. */
     private void endRinging() {
         handler.removeCallbacksAndMessages(null);
         Listener l = listener;
@@ -485,21 +512,26 @@ public class RingService extends Service {
         stopTone();
         endHandOff();
         vibrator.cancel();
-        MediaVolume.putBack(this);
-        if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
-        wakeLock = null;
+    }
+
+    /** After the ring: the service goes once the phone's own media volume is back, or is booked to be. */
+    private void leave() {
+        volume.putBack(this::shutDown);
     }
 
     private void shutDown() {
-        if (current == this) current = null;
         stopForeground(STOP_FOREGROUND_REMOVE);
-        stopSelf();
+        stopSelf(lastStart);
     }
 
     @Override
     public void onDestroy() {
-        if (alarm != null) endRinging();
+        if (alarm != null) {
+            endRinging();
+            volume.restore();
+        }
         if (current == this) current = null;
+        if (wakeLock.isHeld()) wakeLock.release();
         super.onDestroy();
     }
 

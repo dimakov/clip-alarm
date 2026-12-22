@@ -26,11 +26,22 @@ Changes not yet in a published APK are listed under *Unreleased*.
   the phone's media volume stayed at the alarm's level after it: Android
   ignores a new media volume while Do Not Disturb silences media, and the
   speaker's cannot be set while media plays on headphones. The app said it
-  had put the volume back. Now it puts it back once it can, when Do Not
-  Disturb lets media through or media is on the speaker again, for as long
-  as the app runs. On the Android 16 emulator: 12 stayed 12 after Stop with
-  Do Not Disturb on, and went back to 5 when it went off. Headphones are not
-  checked: the emulator cannot connect them.
+  had put the volume back. Now it looks every 30 seconds while the phone is
+  awake, and puts the volume back when Do Not Disturb lets media through or
+  media is on the speaker again, even if Android has frozen or ended the app
+  meanwhile. A volume you change yourself in the meantime stays. On the
+  Android 16 emulator, with the app frozen in the background, 14 went back
+  to 5 by itself 14 s after Do Not Disturb went off, and a volume set to 9
+  by hand stayed 9. Headphones are not checked: the emulator cannot connect
+  them.
+- Fix: the ringing service now stays until the media volume is back (usually
+  under half a second after Stop). Android 17 ignores a volume set by an app
+  that has nothing on screen and no such service, and 0.13 set it a moment
+  after the service had gone. Checked on the Android 16 emulator, which logs
+  what Android 17 would ignore: Stop over the lock screen, in the app and in
+  the YouTube app, and a second alarm right behind the first, which rang at
+  its own volume. The phone's own came back each time. Not checked on
+  Android 17 itself.
 - Code review round 4, of the headphones and Stop fixes in 0.13 (the app
   works as before). The phone's media volume has one owner, `MediaVolume`:
   the first change saves the phone's own, and a ring that changes it while

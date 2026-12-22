@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 
 /**
  * The app's two notifications: the ringing one, which Android asks of a service that rings from
@@ -40,6 +41,20 @@ final class Notifications {
     }
 
     /**
+     * For a foreground service that runs only a moment, with nothing to ring. Android 12 and later
+     * hold it back for 10 s, so it never shows.
+     */
+    static Notification unseen(Context context) {
+        Notification.Builder b = new Notification.Builder(context, CHANNEL_RINGING)
+                .setSmallIcon(R.drawable.ic_stat_alarm)
+                .setContentTitle(context.getString(R.string.app_name));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_DEFERRED);
+        }
+        return b.build();
+    }
+
+    /**
      * "Alarm 07:00 could not ring": Android did not let the app start ringing. Its sound is the
      * only one the app can still make then.
      */
@@ -67,7 +82,7 @@ final class Notifications {
      * stays dark, and the backup tone rings until the phone is unlocked and the alarm opened.
      */
     static boolean fullScreenAllowed(Context context) {
-        return android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE
                 || context.getSystemService(NotificationManager.class).canUseFullScreenIntent();
     }
 

@@ -6,12 +6,17 @@ import android.content.Intent;
 import android.util.Log;
 
 /**
- * Receives an alarm's booked ring from AlarmManager and hands it to {@link Ringer}.
+ * Receives what the app booked with AlarmManager: an alarm's ring, which it hands to {@link
+ * Ringer}, and another look at a volume that could not go back ({@link MediaVolume}).
  * Direct-boot aware, so it works before the first unlock after a reboot.
  */
 public class AlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
+        if (MediaVolume.ACTION_RETRY.equals(intent.getAction())) {
+            MediaVolume.retry(context);
+            return;
+        }
         if (!Scheduler.ACTION_FIRE.equals(intent.getAction())) return;
         int id = intent.getIntExtra(Scheduler.EXTRA_ID, 0);
         long time = intent.getLongExtra(Scheduler.EXTRA_TIME, 0);
