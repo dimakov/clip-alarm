@@ -10,6 +10,8 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: a very long label pushed the video off the alarm screen's middle and
+  made it smaller. The label now takes at most two lines there.
 - Fix: a one-time alarm saved in the editor while it was snoozed showed its
   next ring in the list, and was then switched off by the snoozed ring. It now
   stays on for that next time.
