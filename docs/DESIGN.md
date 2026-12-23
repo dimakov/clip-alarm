@@ -167,9 +167,10 @@ control over the volume.
   level to the top. When the alarm screen shows, the media volume is set to the
   first step at or above the top level, and the player's own volume
   (`setVolume`, a plain gain) follows the line under it. A phone in use, which
-  shows the heads-up only, keeps its volume. YouTube takes whole numbers only (10.5 is
-  10, 0.5 is silence), so the quietest it plays is 1, 40 dB under that step,
-  and the lowest numbers are coarse steps (1 to 2 is 6 dB, 2 to 3 is 3.5 dB).
+  shows the heads-up only, keeps its volume. YouTube takes whole numbers only
+  (10.5 is 10, 0.5 is silence), so the quietest it plays is 1, 40 dB under that
+  step, and the lowest numbers are coarse steps (1 to 2 is 6 dB, 2 to 3 is
+  3.5 dB).
   The line starts no lower than that floor, so a start further down begins
   there, in the app and in the YouTube app alike (5 % to 100 %: -40 dB, step 3,
   not step 1): a video moved to the YouTube app keeps its loudness. Before

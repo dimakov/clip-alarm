@@ -38,7 +38,8 @@ public class EditActivity extends Activity {
     static final String EXTRA_COPY_OF = "app.clipalarm.extra.COPY_OF";
     static final String EXTRA_VIDEO_ID = "app.clipalarm.extra.VIDEO_ID";
     static final String EXTRA_VIDEO_START = "app.clipalarm.extra.VIDEO_START";
-    private static final String STATE_ALARM = "alarm";
+    /** The form's alarm. Up to 0.14 it was "alarm", a list: a screen left open over the update has that. */
+    private static final String STATE_DRAFT = "draft";
 
     private static final int REQUEST_BROWSE = 1;
 
@@ -168,10 +169,8 @@ public class EditActivity extends Activity {
     }
 
     private Alarm loadAlarm(Bundle state) {
-        if (state != null && state.getString(STATE_ALARM) != null) {
-            List<Alarm> saved = Alarm.listFromJson(state.getString(STATE_ALARM));
-            if (!saved.isEmpty()) return saved.get(0);
-        }
+        String draft = state == null ? null : state.getString(STATE_DRAFT);
+        if (draft != null) return Alarm.fromText(draft);
         int id = getIntent().getIntExtra(EXTRA_ID, 0);
         Alarm loaded = id == 0 ? null : AlarmStore.get(this, id);
         Alarm a = loaded != null ? loaded : new Alarm();
@@ -204,7 +203,7 @@ public class EditActivity extends Activity {
         super.onSaveInstanceState(out);
         // Always saved, even with an unreadable start time (the field keeps its own text), so a
         // rotation never loses the video or the days.
-        out.putString(STATE_ALARM, Alarm.listToJson(java.util.Collections.singletonList(readForm())));
+        out.putString(STATE_DRAFT, readForm().toText());
     }
 
     private void buildDayButtons() {
@@ -468,10 +467,8 @@ public class EditActivity extends Activity {
         showTime();
         for (int i = 0; i < dayOrder.size(); i++) dayButtons.get(i).setChecked(alarm.hasDay(dayOrder.get(i)));
         label.setText(alarm.label);
-        player.check(alarm.player == Alarm.PLAY_YOUTUBE_APP ? R.id.player_youtube_app : R.id.player_in_app);
-        playerHint.setText(alarm.player == Alarm.PLAY_YOUTUBE_APP
-                ? R.string.player_youtube_app_hint
-                : R.string.player_in_app_hint);
+        player.check(alarm.inYouTubeApp ? R.id.player_youtube_app : R.id.player_in_app);
+        playerHint.setText(alarm.inYouTubeApp ? R.string.player_youtube_app_hint : R.string.player_in_app_hint);
         ramp.select(indexOf(Alarm.RAMP_CHOICES, alarm.rampSeconds, 2));
         snooze.select(indexOf(Alarm.SNOOZE_CHOICES, alarm.snoozeMinutes, 3));
         topVolume.setProgress(alarm.maxVolume);
@@ -565,9 +562,7 @@ public class EditActivity extends Activity {
         a.minute = minute;
         a.days = checkedDays();
         a.label = label.getText().toString().trim();
-        a.player = player.getCheckedRadioButtonId() == R.id.player_youtube_app
-                ? Alarm.PLAY_YOUTUBE_APP
-                : Alarm.PLAY_IN_APP;
+        a.inYouTubeApp = player.getCheckedRadioButtonId() == R.id.player_youtube_app;
         a.rampSeconds = Alarm.RAMP_CHOICES[ramp.selected()];
         a.snoozeMinutes = Alarm.SNOOZE_CHOICES[snooze.selected()];
         a.startVolume = startVolume.getProgress();

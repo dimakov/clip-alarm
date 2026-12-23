@@ -47,7 +47,7 @@ final class RingReport {
                 DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_ABBREV_WEEKDAY | DateUtils.FORMAT_SHOW_DATE
                         | DateUtils.FORMAT_ABBREV_MONTH | DateUtils.FORMAT_SHOW_TIME);
         String player = !alarm.hasVideo() ? "no video"
-                : alarm.player == Alarm.PLAY_YOUTUBE_APP ? "plays in the YouTube app" : "plays in this app";
+                : alarm.inYouTubeApp ? "plays in the YouTube app" : "plays in this app";
         save(context, when + " · " + (alarm.label.isEmpty() ? "Alarm" : alarm.label)
                 + " (" + Format.time(context, alarm.hour, alarm.minute) + ", " + player + ")\n" + what);
     }

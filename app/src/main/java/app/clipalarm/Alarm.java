@@ -11,11 +11,6 @@ import org.json.JSONObject;
 
 /** One alarm and everything about how it rings. Plain data with a JSON form. */
 public final class Alarm {
-    /** Play the video in the alarm screen (works on the lock screen). */
-    public static final int PLAY_IN_APP = 0;
-    /** Hand the video to the YouTube app once the phone is unlocked (its sign-in, so Premium). */
-    public static final int PLAY_YOUTUBE_APP = 1;
-
     public static final int[] RAMP_CHOICES = {15, 30, 60, 120, 180, 300, 600};
     public static final int[] SNOOZE_CHOICES = {0, 3, 5, 9, 10, 15, 20, 30};
 
@@ -29,7 +24,11 @@ public final class Alarm {
     public String videoId = "";
     public String videoTitle = "";
     public int startSeconds;
-    public int player = PLAY_IN_APP;
+    /**
+     * Hand the video to the YouTube app once the phone is unlocked (its sign-in, so Premium). Else it
+     * plays on the alarm screen, which works on the lock screen.
+     */
+    public boolean inYouTubeApp;
     public int rampSeconds = 60;
     /** Loudness at the start and at the top of the ramp, in percent of the phone's media range. */
     public int startVolume = 5;
@@ -75,11 +74,7 @@ public final class Alarm {
     }
 
     public Alarm copy() {
-        try {
-            return fromJson(toJson());
-        } catch (JSONException e) {
-            throw new IllegalStateException(e);
-        }
+        return fromJson(toJson());
     }
 
     /** Puts every value back in its range, so a damaged store cannot break ringing. */
@@ -91,7 +86,6 @@ public final class Alarm {
         if (videoTitle == null) videoTitle = "";
         if (!VideoLink.isValidId(videoId)) videoId = "";
         startSeconds = clamp(startSeconds, 0, 24 * 3600);
-        if (player != PLAY_YOUTUBE_APP) player = PLAY_IN_APP;
         rampSeconds = clamp(rampSeconds, 0, 3600);
         maxVolume = clamp(maxVolume, 1, 100);
         startVolume = clamp(startVolume, 1, maxVolume);
@@ -104,31 +98,34 @@ public final class Alarm {
         return Math.max(lo, Math.min(hi, v));
     }
 
-    public JSONObject toJson() throws JSONException {
-        JSONObject o = new JSONObject();
-        o.put("id", id);
-        o.put("hour", hour);
-        o.put("minute", minute);
-        o.put("days", days);
-        o.put("enabled", enabled);
-        o.put("label", label);
-        o.put("videoId", videoId);
-        o.put("videoTitle", videoTitle);
-        o.put("startSeconds", startSeconds);
-        o.put("player", player);
-        o.put("rampSeconds", rampSeconds);
-        o.put("startVolume", startVolume);
-        o.put("maxVolume", maxVolume);
-        o.put("snoozeMinutes", snoozeMinutes);
-        o.put("vibrate", vibrate);
-        o.put("solveToStop", solveToStop);
-        o.put("snoozedUntil", snoozedUntil);
-        o.put("skippedDay", skippedDay);
-        return o;
+    private JSONObject toJson() {
+        try {
+            return new JSONObject()
+                    .put("id", id)
+                    .put("hour", hour)
+                    .put("minute", minute)
+                    .put("days", days)
+                    .put("enabled", enabled)
+                    .put("label", label)
+                    .put("videoId", videoId)
+                    .put("videoTitle", videoTitle)
+                    .put("startSeconds", startSeconds)
+                    .put("player", inYouTubeApp ? 1 : 0)
+                    .put("rampSeconds", rampSeconds)
+                    .put("startVolume", startVolume)
+                    .put("maxVolume", maxVolume)
+                    .put("snoozeMinutes", snoozeMinutes)
+                    .put("vibrate", vibrate)
+                    .put("solveToStop", solveToStop)
+                    .put("snoozedUntil", snoozedUntil)
+                    .put("skippedDay", skippedDay);
+        } catch (JSONException e) {
+            throw new IllegalStateException(e); // for a number that is not finite: there is none
+        }
     }
 
     /** Missing fields take their defaults, so older stores keep loading. */
-    public static Alarm fromJson(JSONObject o) {
+    private static Alarm fromJson(JSONObject o) {
         Alarm a = new Alarm();
         a.id = o.optInt("id", 0);
         a.hour = o.optInt("hour", a.hour);
@@ -139,7 +136,7 @@ public final class Alarm {
         a.videoId = o.optString("videoId", a.videoId);
         a.videoTitle = o.optString("videoTitle", a.videoTitle);
         a.startSeconds = o.optInt("startSeconds", a.startSeconds);
-        a.player = o.optInt("player", a.player);
+        a.inYouTubeApp = o.optInt("player", 0) == 1;
         a.rampSeconds = o.optInt("rampSeconds", a.rampSeconds);
         a.startVolume = o.optInt("startVolume", a.startVolume);
         a.maxVolume = o.optInt("maxVolume", a.maxVolume);
@@ -156,13 +153,22 @@ public final class Alarm {
         return a;
     }
 
+    /** This alarm as text, for an intent or a screen's saved state; {@link #fromText} reads it. */
+    public String toText() {
+        return toJson().toString();
+    }
+
+    public static Alarm fromText(String text) {
+        try {
+            return fromJson(new JSONObject(text));
+        } catch (JSONException e) {
+            throw new IllegalArgumentException(text, e);
+        }
+    }
+
     public static String listToJson(List<Alarm> alarms) {
         JSONArray array = new JSONArray();
-        try {
-            for (Alarm a : alarms) array.put(a.toJson());
-        } catch (JSONException e) {
-            throw new IllegalStateException(e);
-        }
+        for (Alarm a : alarms) array.put(a.toJson());
         return array.toString();
     }
 

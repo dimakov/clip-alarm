@@ -16,7 +16,6 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.util.Log;
 import java.time.ZonedDateTime;
-import java.util.List;
 
 /**
  * Rings one alarm: the foreground service that keeps the phone awake, holds the ringing
@@ -122,7 +121,7 @@ public class RingService extends Service {
     static void test(Context context, Alarm draft) {
         Intent intent = new Intent(context, RingService.class)
                 .setAction(ACTION_TEST)
-                .putExtra(EXTRA_ALARM, Alarm.listToJson(java.util.Collections.singletonList(draft)));
+                .putExtra(EXTRA_ALARM, draft.toText());
         context.startForegroundService(intent);
     }
 
@@ -170,7 +169,7 @@ public class RingService extends Service {
                 Ringer.releaseAwake(); // a ring holds its own wake lock by now
                 break;
             case ACTION_TEST:
-                ring(draftFrom(intent), action);
+                ring(Alarm.fromText(intent.getStringExtra(EXTRA_ALARM)), action);
                 break;
             case ACTION_PUT_VOLUME_BACK:
                 nothingToRing();
@@ -229,11 +228,6 @@ public class RingService extends Service {
             Log.w(Scheduler.TAG, "ringing service not allowed in the foreground", e);
             return false;
         }
-    }
-
-    private static Alarm draftFrom(Intent intent) {
-        List<Alarm> list = Alarm.listFromJson(intent.getStringExtra(EXTRA_ALARM));
-        return list.isEmpty() ? null : list.get(0);
     }
 
     private void begin(Alarm alarm, String action) {

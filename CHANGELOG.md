@@ -16,6 +16,11 @@ Changes not yet in a published APK are listed under *Unreleased*.
   before the media volume is raised, and go on once it is back. With the phone in
   use, where only the heads-up shows, the media volume is left alone. Checked on
   the Android 16 emulator, locked and in use.
+- Code review round 6 (the app works as before where nothing else is said). One
+  alarm by itself is read and written as text; it used to travel to the ringing
+  service and through a rotation of the editor as a list of one. Whether it plays
+  in the YouTube app is a yes or no in the code. The stored alarms keep their
+  form.
 
 ## 14 — v0.14 (2026-12-23)
 

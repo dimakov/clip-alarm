@@ -114,7 +114,7 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
             status.setText(R.string.status_in_youtube);
         } else if (noVideo != null) {
             status.setText(noVideo.status);
-        } else if (alarm.player == Alarm.PLAY_YOUTUBE_APP) {
+        } else if (alarm.inYouTubeApp) {
             startYouTubeMode(service);
         } else {
             startPlayer(service);

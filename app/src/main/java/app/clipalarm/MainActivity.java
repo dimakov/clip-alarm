@@ -267,7 +267,7 @@ public class MainActivity extends Activity {
     private String videoLine(Alarm alarm) {
         if (!alarm.hasVideo()) return getString(R.string.no_video_backup_tone);
         String title = alarm.videoTitle.isEmpty() ? alarm.videoId : alarm.videoTitle;
-        return alarm.player == Alarm.PLAY_YOUTUBE_APP ? getString(R.string.video_in_youtube_app, title) : title;
+        return alarm.inYouTubeApp ? getString(R.string.video_in_youtube_app, title) : title;
     }
 
     private void showNext() {

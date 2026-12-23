@@ -11,7 +11,7 @@ import org.junit.Test;
 
 public class AlarmTest {
     @Test
-    public void roundTripsThroughJson() throws Exception {
+    public void roundTripsThroughJson() {
         Alarm a = new Alarm();
         a.id = 3;
         a.hour = 6;
@@ -22,7 +22,7 @@ public class AlarmTest {
         a.videoId = "dQw4w9WgXcQ";
         a.videoTitle = "שיר בוקר";
         a.startSeconds = 42;
-        a.player = Alarm.PLAY_YOUTUBE_APP;
+        a.inYouTubeApp = true;
         a.rampSeconds = 300;
         a.startVolume = 3;
         a.maxVolume = 90;
@@ -35,7 +35,9 @@ public class AlarmTest {
         List<Alarm> back = Alarm.listFromJson(Alarm.listToJson(Arrays.asList(a)));
         assertEquals(1, back.size());
         Alarm b = back.get(0);
-        assertEquals(a.toJson().toString(), b.toJson().toString());
+        assertEquals(a.toText(), b.toText());
+        assertEquals(a.toText(), Alarm.fromText(a.toText()).toText());
+        assertTrue(b.inYouTubeApp);
         assertTrue(b.solveToStop);
         assertTrue(b.hasDay(DayOfWeek.SUNDAY));
         assertFalse(b.hasDay(DayOfWeek.MONDAY));
@@ -86,7 +88,7 @@ public class AlarmTest {
         assertEquals(23, a.hour);
         assertEquals(0, a.minute);
         assertEquals("", a.videoId);
-        assertEquals(Alarm.PLAY_IN_APP, a.player);
+        assertFalse(a.inYouTubeApp);
         assertEquals(20, a.maxVolume);
         assertEquals(20, a.startVolume);
         assertEquals(0x7f, a.days);
@@ -104,13 +106,13 @@ public class AlarmTest {
     }
 
     @Test
-    public void aSkipStoredAsAnInstantReadsAsItsDate() throws Exception {
+    public void aSkipStoredAsAnInstantReadsAsItsDate() {
         // Before 0.13 the skip was the ring's instant: it becomes that ring's date on this phone.
         long instant = 1_797_651_000_000L;
         Alarm a = Alarm.listFromJson("[{\"id\":4,\"skippedRing\":" + instant + "}]").get(0);
         assertEquals(java.time.Instant.ofEpochMilli(instant).atZone(java.time.ZoneId.systemDefault())
                 .toLocalDate().toEpochDay(), a.skippedDay);
-        assertFalse(a.toJson().toString().contains("skippedRing"));
+        assertFalse(a.toText().contains("skippedRing"));
     }
 
     @Test
