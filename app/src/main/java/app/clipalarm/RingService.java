@@ -186,6 +186,10 @@ public class RingService extends Service {
             nothingToRing();
             return;
         }
+        if (action.equals(ACTION_TEST) && alarm != null && !test) {
+            openScreen(); // a test does not end a real alarm: it leads there
+            return;
+        }
         if (!toForeground(session + 1, Notifications.ringing(this, next, false))) {
             if (!action.equals(ACTION_TEST)) Ringer.couldNotRing(this, next);
             if (alarm == null) stopSelf(lastStart);

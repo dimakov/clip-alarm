@@ -61,7 +61,8 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
 - **A second alarm** that comes due while one rings takes its place, with a
   notification of its own (each ring has its own id): Android opens the alarm
   screen, or shows the heads-up, only for a new notification, not for one that
-  changes.
+  changes. *Test* does not take a real alarm's place: it opens that alarm's
+  screen.
 - **The backup tone is the safety net.** The service starts it if the alarm
   screen has not reported "video playing" within a few seconds (the heads-up
   case), or if the video fails. When the video starts, the tone stops. The tone

@@ -10,6 +10,9 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: *Test*, pressed in the editor while a real alarm rang, put the test in
+  its place, and stopping the test ended the alarm too. It now opens the
+  ringing alarm's screen, and the alarm rings on.
 - Fix: a second alarm that came due while the first still rang, its alarm
   screen left with Home, did not light up a sleeping phone or open its alarm
   screen: only its backup tone rang, never its video. Both used the same
