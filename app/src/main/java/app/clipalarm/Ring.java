@@ -199,8 +199,9 @@ final class Ring {
     /**
      * Moves the video ({@link #videoHere}) to the YouTube app at {@code seconds}: it plays there
      * with the account signed in to that app (Premium: no ads), and the ramp goes on through the
-     * phone's media volume. Call it with the alarm screen on top and the phone unlocked. False,
-     * with nothing changed, when the YouTube app does not open.
+     * phone's media volume. Only with the alarm screen showing and the phone unlocked: from
+     * anywhere else Android opens nothing, and says nothing. False, with nothing changed, when
+     * the YouTube app does not open.
      */
     boolean handOff(int seconds) {
         if (!service.youTube.play(alarm.videoId, seconds)) return false;

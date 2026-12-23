@@ -110,12 +110,9 @@ public class RingActivity extends Activity implements Ring.Listener, VideoPlayer
             startPlayer();
             note(R.string.status_no_youtube_app);
         } else {
-            forYouTube = true;
-            registerReceiver(unlocked, new IntentFilter(Intent.ACTION_USER_PRESENT)); // only Android sends it
+            forYouTube = true; // straight away if the phone is unlocked, see onStart
             KeyguardManager keyguard = getSystemService(KeyguardManager.class);
-            if (!keyguard.isKeyguardLocked()) {
-                moveToYouTube();
-            } else {
+            if (keyguard.isKeyguardLocked()) {
                 startPlayer();
                 note(R.string.status_unlock_for_youtube);
                 showContinueInYouTube(true);
@@ -215,10 +212,19 @@ public class RingActivity extends Activity implements Ring.Listener, VideoPlayer
         status.setText(R.string.status_loading);
     }
 
+    /**
+     * On an unlocked phone the video moves to the YouTube app here, or as the phone is unlocked
+     * while this screen shows. Not when it is unlocked with this screen left: Android would not
+     * open the YouTube app then, and the backup tone rings.
+     */
     @Override
     protected void onStart() {
         super.onStart();
         handler.removeCallbacks(leftScreen);
+        if (forYouTube) {
+            registerReceiver(unlocked, new IntentFilter(Intent.ACTION_USER_PRESENT)); // only Android sends it
+            if (!getSystemService(KeyguardManager.class).isKeyguardLocked()) moveToYouTube();
+        }
         ring.onScreenShown();
         if (player != null) player.play();
         handler.post(tick);
@@ -228,6 +234,7 @@ public class RingActivity extends Activity implements Ring.Listener, VideoPlayer
     protected void onStop() {
         super.onStop();
         handler.removeCallbacks(tick);
+        if (forYouTube) unregisterReceiver(unlocked);
         if (ring.over()) return; // the screen is closing, as it should
         if (!ring.handedOff() && !getSystemService(PowerManager.class).isInteractive()) {
             // The screen went off, from the power button: like Back, it does not end the alarm.
@@ -260,7 +267,6 @@ public class RingActivity extends Activity implements Ring.Listener, VideoPlayer
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
-        if (forYouTube) unregisterReceiver(unlocked);
         stopPlayer();
         if (ring != null) ring.onScreenClosed(this);
         super.onDestroy();

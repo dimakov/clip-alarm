@@ -255,6 +255,10 @@ are no ads.
     meanwhile, with a *Continue in YouTube* button. As soon as you unlock
     (fingerprint or face, while the alarm screen is showing), the video moves
     to the YouTube app at the same position.
+  - **Unlocked with the alarm screen left** (Home on the lock screen, say): the
+    backup tone rings on. Android opens another app only from a screen that
+    shows, and says nothing when it does not; the video moves once the alarm
+    screen is opened again, from the notification.
 - Volume: the app cannot reach the YouTube app's own player volume, so it
   ramps the phone's media volume one step at a time instead: the step nearest
   the same straight line in decibels, so the steps come about evenly (about

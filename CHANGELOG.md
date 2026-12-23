@@ -16,6 +16,12 @@ Changes not yet in a published APK are listed under *Unreleased*.
   before the media volume is raised, and go on once it is back. With the phone in
   use, where only the heads-up shows, the media volume is left alone. Checked on
   the Android 16 emulator, locked and in use.
+- Fix: an alarm that plays in the YouTube app went silent for up to 40 seconds
+  when its alarm screen was left on the lock screen and the phone unlocked after
+  that. The app then stopped the backup tone and opened YouTube, which Android
+  allows only from a screen that shows, and refuses without a word. The tone now
+  rings on, and the video moves to YouTube once the alarm screen is opened again.
+  Checked on the Android 16 emulator with a PIN, both ways.
 - Code review round 6 (the app works as before where nothing else is said). One
   alarm by itself is read and written as text; it used to travel to the ringing
   service and through a rotation of the editor as a list of one. Whether it plays
