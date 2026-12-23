@@ -10,6 +10,12 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: dark mode coming on by its schedule, or a change of text size or
+  language, rebuilt the alarm screen in mid-ring: its video loaded again from
+  the start, and a sum half typed in was lost. The screen now stays as it is.
+  A change that still rebuilds it brings the backup tone until the video plays
+  again; before, nothing rang if it did not. Checked on the Android 16
+  emulator.
 - Fix: *Test*, pressed in the editor while a real alarm rang, put the test in
   its place, and stopping the test ended the alarm too. It now opens the
   ringing alarm's screen, and the alarm rings on.

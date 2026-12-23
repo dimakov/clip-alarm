@@ -205,6 +205,9 @@ control over the volume.
   plays until you stop it from the notification. The power button does not
   count as leaving: like Back, it does not end the alarm, and the screen
   turns straight back on (a short screen wake lock), so the video goes on.
+  Dark mode, text size, language or rotation changing in mid-ring leave the
+  alarm screen and its video as they are (`configChanges`); what Android
+  rebuilds the screen for all the same counts as leaving it and coming back.
 
 **Premium in the in-app player.** YouTube skips ads in embedded players when
 the player can see a signed-in Premium session (YouTube cookies). The app has

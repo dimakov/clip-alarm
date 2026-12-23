@@ -279,7 +279,6 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
     protected void onStop() {
         super.onStop();
         handler.removeCallbacks(tick);
-        if (isChangingConfigurations()) return;
         RingService s = ours();
         // Still ringing (Stop and Snooze end the ring before the screen closes): whether the
         // screen went to the background or was closed some other way, the tone takes over.

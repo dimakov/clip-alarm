@@ -77,10 +77,12 @@
         </activity>
 
         <!-- Over the lock screen. Its own task, out of Recents. Direct-boot aware: before the
-             first unlock it shows without the video (WebView cannot run then). -->
+             first unlock it shows without the video (WebView cannot run then). Nothing that
+             changes in mid-ring (dark mode by its schedule, say) rebuilds it, which would load
+             the video again. -->
         <activity
             android:name=".RingActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:configChanges="colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|locale|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
             android:directBootAware="true"
             android:excludeFromRecents="true"
             android:exported="false"
