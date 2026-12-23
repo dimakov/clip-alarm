@@ -117,32 +117,14 @@ final class BackupTone {
 
     void setGain(float gain) {
         this.gain = gain;
-        try {
-            if (player != null) player.setVolume(gain, gain);
-            if (beeps != null) beeps.setVolume(gain);
-        } catch (IllegalStateException e) {
-            // Released meanwhile.
-        }
+        if (player != null) player.setVolume(gain, gain);
+        if (beeps != null) beeps.setVolume(gain);
     }
 
     void stop() {
-        if (player != null) {
-            try {
-                player.stop();
-            } catch (IllegalStateException ignored) {
-                // Not started.
-            }
-            player.release();
-            player = null;
-        }
-        if (beeps != null) {
-            try {
-                beeps.stop();
-            } catch (IllegalStateException ignored) {
-                // Not started.
-            }
-            beeps.release();
-            beeps = null;
-        }
+        if (player != null) player.release(); // which stops it, too
+        if (beeps != null) beeps.release();
+        player = null;
+        beeps = null;
     }
 }

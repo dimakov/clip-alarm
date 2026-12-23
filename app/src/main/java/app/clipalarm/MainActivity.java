@@ -26,7 +26,6 @@ import android.widget.Switch;
 import android.widget.TextView;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -104,7 +103,6 @@ public class MainActivity extends Activity {
 
     private void refresh() {
         List<Alarm> alarms = AlarmStore.all(this);
-        alarms.sort(Comparator.comparingInt((Alarm a) -> a.hour * 60 + a.minute).thenComparingInt(a -> a.id));
         list.removeAllViews();
         LayoutInflater inflater = getLayoutInflater();
         for (Alarm alarm : alarms) list.addView(row(inflater, alarm));

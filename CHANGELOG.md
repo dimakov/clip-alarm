@@ -84,6 +84,12 @@ Changes not yet in a published APK are listed under *Unreleased*.
   same just before. Checked on the Android 16 emulator with a made-up sign-in
   cookie: seen in Settings, still there after the app was stopped, gone after
   *Sign out*. A real account cannot be tried there.
+- Small leftovers: the store gives the alarms sorted (the list and the chooser for
+  a shared video each did it, not quite alike), saving one no longer rebuilds the
+  list item by item, and the backup tone stops without guarding against errors
+  that cannot happen. Checked on the Android 16 emulator: the tone, also with
+  sound files that the phone cannot play, the slider by finger and by keyboard,
+  and the chooser.
 
 ## 14 — v0.14 (2026-12-23)
 

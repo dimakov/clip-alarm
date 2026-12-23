@@ -6,7 +6,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Toast;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -27,7 +26,6 @@ public class ShareActivity extends Activity {
         }
 
         List<Alarm> alarms = AlarmStore.all(this);
-        alarms.sort(Comparator.comparingInt(a -> a.hour * 60 + a.minute));
         List<String> items = new ArrayList<>();
         items.add(getString(R.string.share_new_alarm));
         for (Alarm a : alarms) {

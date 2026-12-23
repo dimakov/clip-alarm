@@ -7,6 +7,9 @@ import android.content.Intent;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Log;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 
 /**
  * What happens when a booked ring comes due: book the next one, then ring, or report it missed.
@@ -34,7 +37,8 @@ final class Ringer {
         alarm.comeDue(booked);
         // The next ring is booked from after this one, so a ring delivered a moment early cannot
         // book the same minute again.
-        Scheduler.save(context, alarm, Scheduler.atMillis(Math.max(now, booked)).plusSeconds(1));
+        ZonedDateTime after = Instant.ofEpochMilli(Math.max(now, booked)).atZone(ZoneId.systemDefault()).plusSeconds(1);
+        Scheduler.save(context, alarm, after);
 
         if (Schedule.ringsLate(booked, now)) {
             Log.i(Scheduler.TAG, "alarm " + alarm.id + " rings, " + (now - booked) + " ms after its time");

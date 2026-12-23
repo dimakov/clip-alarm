@@ -5,7 +5,6 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.util.Log;
-import java.time.Instant;
 import java.time.ZonedDateTime;
 
 /**
@@ -97,10 +96,6 @@ final class Scheduler {
         context.getSystemService(AlarmManager.class).cancel(firePending(context, id, 0));
         AlarmStore.setBooked(context, id, 0);
         NextAlarmWidget.refresh(context);
-    }
-
-    static ZonedDateTime atMillis(long millis) {
-        return Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault());
     }
 
     private static PendingIntent firePending(Context context, int id, long at) {

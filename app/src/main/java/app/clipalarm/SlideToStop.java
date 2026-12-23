@@ -82,12 +82,6 @@ public class SlideToStop extends FrameLayout {
         }
     }
 
-    @Override
-    public boolean performClick() {
-        // Reached by a finished slide, and straight away by screen readers and keyboards.
-        return super.performClick();
-    }
-
     @SuppressLint("ClickableViewAccessibility") // a finished slide calls performClick
     @Override
     public boolean onTouchEvent(MotionEvent event) {

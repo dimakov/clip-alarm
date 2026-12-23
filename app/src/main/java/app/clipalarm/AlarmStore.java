@@ -3,7 +3,7 @@ package app.clipalarm;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.SharedPreferences;
-import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -32,8 +32,11 @@ final class AlarmStore {
         return storage.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
+    /** The alarms, by their time of day. */
     static synchronized List<Alarm> all(Context context) {
-        return Alarm.listFromJson(prefs(context).getString(KEY_LIST, ""));
+        List<Alarm> list = Alarm.listFromJson(prefs(context).getString(KEY_LIST, ""));
+        list.sort(Comparator.comparingInt((Alarm a) -> a.hour * 60 + a.minute).thenComparingInt(a -> a.id));
+        return list;
     }
 
     static synchronized Alarm get(Context context, int id) {
@@ -43,8 +46,8 @@ final class AlarmStore {
         return null;
     }
 
-    /** Saves {@code alarm}, giving it an id first when it is new (id 0). Returns the id. */
-    static synchronized int save(Context context, Alarm alarm) {
+    /** Saves {@code alarm}, giving it an id first when it is new (id 0). */
+    static synchronized void save(Context context, Alarm alarm) {
         SharedPreferences prefs = prefs(context);
         List<Alarm> list = all(context);
         SharedPreferences.Editor edit = prefs.edit();
@@ -55,19 +58,9 @@ final class AlarmStore {
             edit.putInt(KEY_NEXT_ID, next + 1);
         }
         alarm.clamp();
-        List<Alarm> updated = new ArrayList<>();
-        boolean replaced = false;
-        for (Alarm a : list) {
-            if (a.id == alarm.id) {
-                updated.add(alarm.copy());
-                replaced = true;
-            } else {
-                updated.add(a);
-            }
-        }
-        if (!replaced) updated.add(alarm.copy());
-        edit.putString(KEY_LIST, Alarm.listToJson(updated)).commit();
-        return alarm.id;
+        list.removeIf(a -> a.id == alarm.id);
+        list.add(alarm);
+        edit.putString(KEY_LIST, Alarm.listToJson(list)).commit();
     }
 
     /** The ring booked in AlarmManager for alarm {@code id}, epoch ms, or 0 when none. */
@@ -83,11 +76,9 @@ final class AlarmStore {
     }
 
     static synchronized void delete(Context context, int id) {
-        List<Alarm> updated = new ArrayList<>();
-        for (Alarm a : all(context)) {
-            if (a.id != id) updated.add(a);
-        }
-        prefs(context).edit().putString(KEY_LIST, Alarm.listToJson(updated)).remove(KEY_BOOKED + id).commit();
+        List<Alarm> list = all(context);
+        list.removeIf(a -> a.id == id);
+        prefs(context).edit().putString(KEY_LIST, Alarm.listToJson(list)).remove(KEY_BOOKED + id).commit();
     }
 
     static int ringLimitMinutes(Context context) {
