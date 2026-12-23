@@ -77,6 +77,13 @@ Changes not yet in a published APK are listed under *Unreleased*.
   Android 16 emulator: the title and thumbnail of a shared video, a video that
   does not exist, no connection, a link typed into *Browse YouTube*, and a ring
   in the app.
+- The YouTube account (its cookies: whether one is signed in, signing out, letting
+  the player use it, storing it) is one class, `YouTubeAccount`, where Settings,
+  *Browse YouTube* and the player each had a part. It is stored as *Browse YouTube*
+  leaves the screen, which every way out of it does; four more places did the
+  same just before. Checked on the Android 16 emulator with a made-up sign-in
+  cookie: seen in Settings, still there after the app was stopped, gone after
+  *Sign out*. A real account cannot be tried there.
 
 ## 14 — v0.14 (2026-12-23)
 

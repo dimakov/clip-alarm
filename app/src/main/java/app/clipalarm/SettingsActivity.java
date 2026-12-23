@@ -13,8 +13,6 @@ import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
-import android.webkit.CookieManager;
-import android.webkit.WebStorage;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -48,7 +46,8 @@ public class SettingsActivity extends Activity {
 
         signIn.setOnClickListener(v -> startActivity(
                 new Intent(this, BrowseActivity.class).putExtra(BrowseActivity.EXTRA_SIGN_IN, true)));
-        signOut.setOnClickListener(v -> Ui.confirm(this, R.string.sign_out_question, R.string.sign_out, this::signOut));
+        signOut.setOnClickListener(v -> Ui.confirm(this, R.string.sign_out_question, R.string.sign_out,
+                () -> YouTubeAccount.signOut(this::showAccount)));
         tone.setOnClickListener(v -> chooseTone());
         findViewById(R.id.ring_limit_row).setOnClickListener(v -> chooseRingLimit());
         showRingLimit();
@@ -65,37 +64,12 @@ public class SettingsActivity extends Activity {
         ((TextView) findViewById(R.id.last_ring)).setText(report.isEmpty() ? getString(R.string.last_ring_none) : report);
     }
 
-    // --- YouTube account ------------------------------------------------------------------------
-
-    /**
-     * Whether YouTube's sign-in cookies are in the app's cookie store, where the alarm player
-     * reads them. Only cookie names are looked at; nothing leaves the phone.
-     */
-    static boolean signedIn() {
-        String cookies = CookieManager.getInstance().getCookie("https://www.youtube.com");
-        if (cookies == null) return false;
-        for (String part : cookies.split(";")) {
-            String name = part.trim().split("=", 2)[0];
-            if (name.equals("LOGIN_INFO") || name.equals("SAPISID") || name.equals("__Secure-3PAPISID")) return true;
-        }
-        return false;
-    }
-
     private void showAccount() {
-        boolean in = signedIn();
+        boolean in = YouTubeAccount.signedIn();
         accountStatus.setText(in ? R.string.account_signed_in : R.string.account_signed_out);
         accountDetail.setText(in ? R.string.account_detail_in : R.string.account_detail_out);
         signIn.setText(in ? R.string.account_switch : R.string.sign_in);
         signOut.setVisibility(in ? View.VISIBLE : View.GONE);
-    }
-
-    private void signOut() {
-        CookieManager cookies = CookieManager.getInstance();
-        cookies.removeAllCookies(done -> {
-            cookies.flush();
-            showAccount();
-        });
-        WebStorage.getInstance().deleteAllData();
     }
 
     // --- Ring limit and backup tone -------------------------------------------------------------

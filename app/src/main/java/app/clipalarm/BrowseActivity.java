@@ -11,7 +11,6 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.webkit.CookieManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -26,8 +25,7 @@ import android.window.OnBackInvokedDispatcher;
 
 /**
  * YouTube's mobile site inside the app. Two uses: pick a video (the *Use this clip* button
- * takes the one on screen), and sign in, which stores YouTube's cookies where the alarm player
- * reads them, so Premium removes the ads there. Above the page, for picking: a search box that
+ * takes the one on screen), and sign in ({@link YouTubeAccount}). Above the page, for picking: a search box that
  * also takes a pasted link, and quick searches (Piano, Nature, Lo-Fi) as chips.
  */
 public class BrowseActivity extends Activity {
@@ -36,13 +34,10 @@ public class BrowseActivity extends Activity {
     static final String RESULT_START = "app.clipalarm.extra.RESULT_START";
     private static final String STATE_ADDRESS = "address";
 
-    static final String YOUTUBE = YouTubeSearch.HOME;
     /** What the quick-search chips look for on YouTube. */
     private static final String PIANO = "gentle piano wake up music";
     private static final String NATURE = "morning birds nature sounds";
     private static final String LOFI = "lofi morning music";
-    static final String SIGN_IN_URL =
-            "https://accounts.google.com/ServiceLogin?service=youtube&continue=" + Uri.encode(YOUTUBE);
 
     private WebView web;
     private Button use;
@@ -61,10 +56,7 @@ public class BrowseActivity extends Activity {
         setContentView(R.layout.activity_browse);
         Ui.bottomBar(this, findViewById(R.id.bottom_bar));
         signIn = getIntent().getBooleanExtra(EXTRA_SIGN_IN, false);
-        Ui.header(this, signIn ? R.string.title_sign_in : R.string.title_browse, () -> {
-            CookieManager.getInstance().flush();
-            finish();
-        });
+        Ui.header(this, signIn ? R.string.title_sign_in : R.string.title_browse, this::finish);
 
         web = findViewById(R.id.browse_web);
         use = findViewById(R.id.browse_use);
@@ -77,8 +69,7 @@ public class BrowseActivity extends Activity {
         settings.setDomStorageEnabled(true);
         // Videos here play only when tapped.
         settings.setMediaPlaybackRequiresUserGesture(true);
-        CookieManager.getInstance().setAcceptCookie(true);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+        YouTubeAccount.useIn(web);
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -97,7 +88,6 @@ public class BrowseActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 progress.setVisibility(View.GONE);
                 onAddress(url);
-                if (signIn) CookieManager.getInstance().flush();
             }
 
             @Override
@@ -137,10 +127,7 @@ public class BrowseActivity extends Activity {
         quickSearch(R.id.chip_nature, NATURE);
         quickSearch(R.id.chip_lofi, LOFI);
         done.setVisibility(signIn ? View.VISIBLE : View.GONE);
-        done.setOnClickListener(v -> {
-            CookieManager.getInstance().flush();
-            finish();
-        });
+        done.setOnClickListener(v -> finish());
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -148,7 +135,7 @@ public class BrowseActivity extends Activity {
         }
 
         String address = savedInstanceState == null ? null : savedInstanceState.getString(STATE_ADDRESS);
-        web.loadUrl(address != null ? address : signIn ? SIGN_IN_URL : YOUTUBE);
+        web.loadUrl(address != null ? address : signIn ? YouTubeAccount.SIGN_IN_URL : YouTubeSearch.HOME);
     }
 
     private void onAddress(String url) {
@@ -179,7 +166,7 @@ public class BrowseActivity extends Activity {
     private void quickSearch(int chip, String words) {
         findViewById(chip).setOnClickListener(v -> {
             search.setText("");
-            open(words == null ? YOUTUBE : YouTubeSearch.address(words));
+            open(words == null ? YouTubeSearch.HOME : YouTubeSearch.address(words));
         });
     }
 
@@ -194,7 +181,6 @@ public class BrowseActivity extends Activity {
         if (web.canGoBack()) {
             web.goBack();
         } else {
-            CookieManager.getInstance().flush();
             finish();
         }
     }
@@ -222,7 +208,7 @@ public class BrowseActivity extends Activity {
     protected void onPause() {
         super.onPause();
         web.onPause();
-        CookieManager.getInstance().flush();
+        YouTubeAccount.keep();
     }
 
     @Override
