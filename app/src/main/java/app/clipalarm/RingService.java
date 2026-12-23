@@ -11,7 +11,6 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
-import android.os.UserManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.util.Log;
@@ -53,24 +52,6 @@ public class RingService extends Service {
         void onVideoDropped(NoVideo why);
     }
 
-    /** Why the video does not carry the ring: the backup tone does, and the alarm screen says why. */
-    enum NoVideo {
-        NO_VIDEO("no video", R.string.status_no_video),
-        LOCKED_SINCE_BOOT("phone not unlocked since reboot", R.string.status_locked_since_boot),
-        MEDIA_SILENCED("Do Not Disturb silences media", R.string.status_media_silenced),
-        MEDIA_ELSEWHERE("media not on the phone's speaker", R.string.status_media_elsewhere);
-
-        /** For the log and Settings' report of the last alarm. */
-        final String reason;
-        /** The alarm screen's status line. */
-        final int status;
-
-        NoVideo(String reason, int status) {
-            this.reason = reason;
-            this.status = status;
-        }
-    }
-
     private static RingService current;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -107,8 +88,8 @@ public class RingService extends Service {
     private PowerManager.WakeLock wakeLock;
     private MediaVolume volume;
     private YouTubeApp youTube;
-    /** Where media played at the last look: the video carries the ring only from the speaker. */
-    private MediaOutput media;
+    /** See {@link #noVideo()}. */
+    private NoVideo noVideo;
     /** The video went to the YouTube app: the ramp moves to the phone's media volume. */
     private boolean handedOff;
     private int lastStreamIndex = -1;
@@ -225,7 +206,7 @@ public class RingService extends Service {
     }
 
     private void begin(Alarm alarm, boolean test) {
-        media = MediaOutput.now(this);
+        MediaOutput media = MediaOutput.now(this);
         this.alarm = alarm;
         this.test = test;
         session++;
@@ -235,6 +216,7 @@ public class RingService extends Service {
         screenShown = false;
         videoPlaying = false;
         videoEverPlayed = false;
+        noVideo = NoVideo.at(this, alarm, media);
         handedOff = false;
         lastStreamIndex = -1;
         Log.i(Scheduler.TAG, "ringing alarm " + alarm.id + (test ? " (test)" : "") + ", " + media
@@ -251,9 +233,8 @@ public class RingService extends Service {
 
         youTube.forgetPause();
         volume.takeOver();
-        NoVideo why = noVideo();
-        if (why != null) {
-            startTone(why.reason);
+        if (noVideo != null) {
+            startTone(noVideo.reason);
         } else {
             // The in-app player carries the ramp; the phone's media volume sits at the top level.
             volume.set(ramp.topStep());
@@ -276,24 +257,15 @@ public class RingService extends Service {
     }
 
     /**
-     * Why the video does not carry the ring, or null while it does: there is one, WebView can run
-     * (not before the first unlock), and media can be heard from the phone.
+     * Why the video does not carry the ring, or null while it does. Decided as the ring starts, and
+     * when the video is dropped during it: from then on the tone rings to the end.
      */
     NoVideo noVideo() {
-        if (alarm == null || !alarm.hasVideo()) return NoVideo.NO_VIDEO;
-        if (!getSystemService(UserManager.class).isUserUnlocked()) return NoVideo.LOCKED_SINCE_BOOT;
-        switch (media.hearing) {
-            case SILENCED:
-                return NoVideo.MEDIA_SILENCED;
-            case ELSEWHERE:
-                return NoVideo.MEDIA_ELSEWHERE;
-            default:
-                return null;
-        }
+        return noVideo;
     }
 
     boolean canPlayVideo() {
-        return noVideo() == null;
+        return noVideo == null;
     }
 
     Alarm alarm() {
@@ -513,15 +485,16 @@ public class RingService extends Service {
      * screen stops its video, and the YouTube app is paused.
      */
     private void checkHearing() {
-        MediaOutput now = MediaOutput.now(this);
-        if (now.hearing == MediaOutput.Hearing.SPEAKER) return;
-        media = now;
-        Log.i(Scheduler.TAG, "the video no longer carries the ring: " + now);
+        MediaOutput media = MediaOutput.now(this);
+        NoVideo why = NoVideo.unheard(media);
+        if (why == null) return;
+        noVideo = why;
+        Log.i(Scheduler.TAG, "the video no longer carries the ring: " + media);
         handler.removeCallbacks(screenCheck);
         stopVideoChecks();
         endHandOff();
-        startTone(now.toString());
-        if (listener != null) listener.onVideoDropped(noVideo());
+        startTone(media.toString());
+        if (listener != null) listener.onVideoDropped(why);
     }
 
     /** The in-app video counts as not playing, and no check waits for it to. */

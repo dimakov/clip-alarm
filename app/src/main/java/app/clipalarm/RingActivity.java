@@ -109,7 +109,7 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
             }
         });
 
-        RingService.NoVideo noVideo = service.noVideo();
+        NoVideo noVideo = service.noVideo();
         if (service.handedOff()) {
             status.setText(R.string.status_in_youtube);
         } else if (noVideo != null) {
@@ -336,7 +336,7 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
 
     /** Headphones connected, or Do Not Disturb turned on: the video stops, the tone rings. */
     @Override
-    public void onVideoDropped(RingService.NoVideo why) {
+    public void onVideoDropped(NoVideo why) {
         stopPlayer();
         findViewById(R.id.ring_player).setVisibility(View.GONE);
         showContinueInYouTube(false);

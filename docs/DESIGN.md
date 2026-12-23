@@ -86,7 +86,7 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
 - **After a reboot.** Alarms are stored in device-protected storage and the
   receivers are direct-boot aware, so an alarm still rings after an overnight
   update reboot, before the first unlock. The video player (WebView) cannot run
-  before the first unlock, so that ring uses the backup tone.
+  before the first unlock, so that ring uses the backup tone, to its end.
 - **A ring that passed unheard** (the phone was off, the clock jumped, or a
   force stop removed the booking) and is at most 30 minutes late is booked
   again for its own time, which AlarmManager fires at once. The ring then

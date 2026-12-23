@@ -10,6 +10,13 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: an alarm that began before the phone's first unlock after a restart
+  could go silent once it was unlocked. The backup tone rings then, because
+  the video cannot play yet, and the media volume is left alone; opening the
+  alarm screen after the unlock started the video after all, at whatever
+  volume the phone's media was at, and stopped the tone. Why the video does
+  not carry a ring is now decided once, as it starts, and the tone then rings
+  to the end (`NoVideo`).
 - Fix: an alarm set to play in the YouTube app, stopped or snoozed within
   seconds of ringing, went quiet and then YouTube began to play the video
   after all, at the phone's own volume: YouTube takes no pause while it opens
