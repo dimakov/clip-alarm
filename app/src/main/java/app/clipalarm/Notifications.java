@@ -15,7 +15,7 @@ import android.os.Build;
  * missed one in Settings' report of the last alarm.
  */
 final class Notifications {
-    private static final String CHANNEL_RINGING = "ringing";
+    static final String CHANNEL_RINGING = "ringing";
     private static final String CHANNEL_COULD_NOT_RING = "could_not_ring";
 
     /** The group of the ringing notification once the alarm screen is up; nothing else is in it. */
@@ -41,6 +41,18 @@ final class Notifications {
         // Up to 0.13 there were "Snoozed until…" and "Missed alarm" notices.
         nm.deleteNotificationChannel("snoozed");
         nm.deleteNotificationChannel("missed");
+    }
+
+    /**
+     * Whether the ringing notification may still open the alarm screen. Android does so only for
+     * one of high importance, and lets the user turn its category down (silent, or no pop-up on
+     * screen) or off by itself.
+     */
+    static boolean ringingOpensScreen(Context context) {
+        NotificationManager nm = context.getSystemService(NotificationManager.class);
+        NotificationChannel ringing = nm.getNotificationChannel(CHANNEL_RINGING);
+        return nm.areNotificationsEnabled()
+                && (ringing == null || ringing.getImportance() >= NotificationManager.IMPORTANCE_HIGH);
     }
 
     /**

@@ -30,8 +30,8 @@
     <string name="menu_delete">Delete</string>
     <string name="skips_day">skips %1$s</string>
     <string name="fix">Fix</string>
-    <string name="warn_notifications_title">Notifications are off</string>
-    <string name="warn_notifications">Turn them on so alarms can show and ring reliably.</string>
+    <string name="warn_notifications_title">Notifications are off or silent</string>
+    <string name="warn_notifications">An alarm’s notification opens its screen on a locked phone. Turn it on, not silent and with pop-ups allowed; otherwise you hear only the backup tone.</string>
     <string name="warn_full_screen_title">Full-screen alarms are off</string>
     <string name="warn_full_screen">Without them the screen stays dark and you hear only the backup tone. If Android says it’s a restricted setting, open App info, tap ⋮, choose Allow restricted settings, then tap Fix again.</string>
     <string name="app_info">App info</string>
@@ -87,6 +87,7 @@
     <string name="check_battery">Battery optimization</string>
     <string name="check_allowed">Allowed</string>
     <string name="check_blocked">Blocked</string>
+    <string name="check_off_or_silent">Off or silent</string>
     <string name="check_unrestricted">Unrestricted</string>
     <string name="check_restricted">Restricted</string>
     <string name="check_button_description">%1$s: %2$s</string>

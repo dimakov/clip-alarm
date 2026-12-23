@@ -10,6 +10,13 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: with the *Ringing alarm* category turned off, to Silent, or without
+  *Pop on screen* in Android's notification settings, an alarm on a locked
+  phone left the screen dark and rang with the backup tone only, and the app
+  said nothing about it. The alarm list and Settings now warn, as they do when
+  all of the app's notifications are off, *Fix* opens the category's page, and
+  *Last alarm* names it. Checked on the Android 16 emulator in each of the
+  three states.
 - Fix: a backup tone that failed after it had begun, as with a damaged sound
   file, left the alarm silent. The phone's own alarm sound now takes over, and
   beeps made in the app if that fails too. Checked on the Android 16 emulator

@@ -61,11 +61,7 @@ public class RingService extends Service {
     private final Runnable tick = this::tick;
     private final Runnable guard = this::guard;
     private final Runnable screenCheck = () -> {
-        if (!this.screenShown) {
-            startTone(PhoneSetting.FULL_SCREEN.ok(this)
-                    ? "alarm screen not shown"
-                    : "alarm screen not shown: full-screen alarms are off");
-        }
+        if (!this.screenShown) startTone("alarm screen not shown");
     };
     private final Runnable videoCheck = () -> {
         if (!this.videoPlaying) startTone("video did not start");

@@ -191,7 +191,7 @@ public class SettingsActivity extends Activity {
 
     private void showChecks() {
         checks.removeAllViews();
-        addCheck(PhoneSetting.NOTIFICATIONS, R.string.check_notifications, R.string.check_allowed, R.string.check_blocked);
+        addCheck(PhoneSetting.NOTIFICATIONS, R.string.check_notifications, R.string.check_allowed, R.string.check_off_or_silent);
         addCheck(PhoneSetting.FULL_SCREEN, R.string.check_full_screen, R.string.check_allowed, R.string.check_blocked);
         addCheck(PhoneSetting.EXACT_ALARMS, R.string.check_exact, R.string.check_allowed, R.string.check_blocked);
         addCheck(PhoneSetting.BATTERY, R.string.check_battery, R.string.check_unrestricted, R.string.check_restricted);

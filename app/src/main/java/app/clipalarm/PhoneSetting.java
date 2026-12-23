@@ -17,16 +17,21 @@ import android.provider.Settings;
  * One that an Android version does not have yet is fine there.
  */
 enum PhoneSetting {
+    /** The app's notifications, and among them the category of the ringing one, which opens the alarm screen. */
     NOTIFICATIONS {
         @Override
         boolean ok(Context context) {
-            return context.getSystemService(NotificationManager.class).areNotificationsEnabled();
+            return Notifications.ringingOpensScreen(context);
         }
 
         @Override
         Intent screen(Context context) {
-            return new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.getPackageName());
+            // With the app's notifications on, only the category can be wrong: its own page.
+            Intent page = context.getSystemService(NotificationManager.class).areNotificationsEnabled()
+                    ? new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_CHANNEL_ID, Notifications.CHANNEL_RINGING)
+                    : new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            return page.putExtra(Settings.EXTRA_APP_PACKAGE, context.getPackageName());
         }
     },
 

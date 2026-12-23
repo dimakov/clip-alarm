@@ -125,8 +125,11 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
   off, say), a "could not ring" notification says so, with the one sound the
   app can still make.
 - **Notifications switched off** hide the ringing notification and its
-  full-screen intent. Opening Clip Alarm while an alarm rings always goes to
-  the alarm screen, so Stop and Snooze stay within reach.
+  full-screen intent. So does its category (*Ringing alarm*) by itself, when
+  it is off, silent or without *Pop on screen*: Android opens a screen only
+  for a notification of high importance. The app warns of either. Opening Clip
+  Alarm while an alarm rings always goes to the alarm screen, so Stop and
+  Snooze stay within reach.
 - **Ring limit.** After a set time (default 10 minutes) the alarm stops by
   itself, and Settings' *Last alarm* says so.
 - **Two notifications, no more.** The ringing one has to be there: Android
@@ -371,7 +374,8 @@ the same, byte for byte. Text in other scripts uses the phone's fonts.
   full-screen alarms, exact alarms, battery optimisation): green with a
   check mark when allowed, red with *Fix* when not; *Last alarm*, what the
   last alarm (not a Test) did: when it rang, the phone's state then (screen,
-  lock, unlocked since a restart, full-screen alarms off, connection) and each change of what
+  lock, unlocked since a restart, notifications off or silent, full-screen
+  alarms off, connection) and each change of what
   played, with the time into the ring and why the backup tone played, or
   that it was missed or could not ring, as selectable text; and the version.
 - **Browse YouTube**: the search box and chips over YouTube's mobile site,
