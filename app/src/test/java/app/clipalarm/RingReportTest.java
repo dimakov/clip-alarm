@@ -14,13 +14,6 @@ public class RingReportTest {
     }
 
     @Test
-    public void playerErrorsSayWhatTheyMean() {
-        assertEquals("player error -2 (no connection)", RingReport.playerError(-2));
-        assertEquals("player error 150 (not allowed in other apps)", RingReport.playerError(150));
-        assertEquals("player error 7", RingReport.playerError(7));
-    }
-
-    @Test
     public void keepsTheHeaderThePhoneStateAndTheLatestLines() {
         String report = "Mon · 7:00\n0:00 ringing: screen off, locked";
         for (int i = 1; i <= 6; i++) report = RingReport.append(report, "line " + i, 5);

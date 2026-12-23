@@ -65,35 +65,6 @@ final class RingReport {
         AlarmStore.prefs(context).edit().putString(KEY, report).apply();
     }
 
-    /** What a player error code means, for the report: "player error -2 (no connection)". */
-    static String playerError(int code) {
-        String meaning;
-        switch (code) {
-            case -2:
-                meaning = "no connection";
-                break;
-            case 2:
-                meaning = "not a valid video";
-                break;
-            case 5:
-                meaning = "YouTube's player failed";
-                break;
-            case 100:
-                meaning = "video removed or private";
-                break;
-            case 101:
-            case 150:
-                meaning = "not allowed in other apps";
-                break;
-            case 153:
-                meaning = "no Referer";
-                break;
-            default:
-                return "player error " + code;
-        }
-        return "player error " + code + " (" + meaning + ")";
-    }
-
     /** "0:13 what": minutes and seconds into the ring. */
     static String line(long elapsedMillis, String what) {
         long seconds = Math.max(0, elapsedMillis / 1000);

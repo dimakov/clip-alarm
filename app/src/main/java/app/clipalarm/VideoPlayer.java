@@ -44,8 +44,8 @@ final class VideoPlayer {
         /** A YouTube player state: {@link #PLAYING}, {@link #BUFFERING} or another. */
         void onPlayerState(int state);
 
-        /** A YouTube error code, or -2 without a connection. {@code passing}: the page will load again. */
-        void onPlayerError(int code, boolean passing);
+        /** The video does not play; it loads again by itself if the error may pass. */
+        void onPlayerError(PlayerError error);
 
         /** The page loads again. */
         void onPlayerReload();
@@ -206,17 +206,14 @@ final class VideoPlayer {
         reload();
     }
 
-    private void failed(int code) {
-        // No connection (-2), or YouTube's player failed (5): both may pass. The others (a removed
-        // video, embedding not allowed) will not.
-        boolean passing = code == -2 || code == 5;
-        if (passing) {
+    private void failed(PlayerError error) {
+        if (error.passing) {
             unreachable = true;
             handler.removeCallbacks(readyCheck);
             handler.removeCallbacks(reload);
             handler.postDelayed(reload, RELOAD_MILLIS);
         }
-        listener.onPlayerError(code, passing);
+        listener.onPlayerError(error);
     }
 
     /** Calls a function of the page, once the page has defined it. */
@@ -289,7 +286,7 @@ final class VideoPlayer {
 
         @JavascriptInterface
         public void onError(int code) {
-            post(() -> failed(code));
+            post(() -> failed(PlayerError.of(code)));
         }
     }
 }

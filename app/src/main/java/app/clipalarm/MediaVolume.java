@@ -134,7 +134,7 @@ final class MediaVolume {
 
     /** Rings set the speaker's volume: it can be set again when media plays there, unsilenced. */
     private static boolean settable(MediaOutput output) {
-        return output.hearing == MediaOutput.Hearing.SPEAKER;
+        return output.unheard == null;
     }
 
     /** Not a wakeup: it waits for the phone to be awake, which is when its volume matters. */

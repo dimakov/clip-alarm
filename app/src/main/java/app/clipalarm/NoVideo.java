@@ -28,18 +28,6 @@ enum NoVideo {
     static NoVideo at(Context context, Alarm alarm, MediaOutput media) {
         if (!alarm.hasVideo()) return NO_VIDEO;
         if (!context.getSystemService(UserManager.class).isUserUnlocked()) return LOCKED_SINCE_BOOT;
-        return unheard(media);
-    }
-
-    /** Why a video could not be heard, going by where media plays, or null when it can. */
-    static NoVideo unheard(MediaOutput media) {
-        switch (media.hearing) {
-            case SILENCED:
-                return MEDIA_SILENCED;
-            case ELSEWHERE:
-                return MEDIA_ELSEWHERE;
-            default:
-                return null;
-        }
+        return media.unheard;
     }
 }

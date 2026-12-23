@@ -499,20 +499,11 @@ public class EditActivity extends Activity {
     private void lookUp(String id) {
         VideoInfo.fetch(id, (videoId, info) -> {
             if (isDestroyed() || !videoId.equals(alarm.videoId)) return;
-            switch (info.status) {
-                case VideoInfo.OK:
-                    alarm.videoTitle = info.title;
-                    infoText = info.channel.isEmpty() ? null : getString(R.string.video_by, info.channel);
-                    break;
-                case VideoInfo.NOT_EMBEDDABLE:
-                    infoText = getString(R.string.video_not_embeddable);
-                    break;
-                case VideoInfo.NOT_FOUND:
-                    infoText = getString(R.string.video_not_found);
-                    break;
-                default:
-                    infoText = getString(R.string.video_no_answer);
-                    break;
+            if (info.problem != 0) {
+                infoText = getString(info.problem);
+            } else {
+                alarm.videoTitle = info.title;
+                infoText = info.channel.isEmpty() ? null : getString(R.string.video_by, info.channel);
             }
             showVideo();
         });

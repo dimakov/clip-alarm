@@ -382,10 +382,10 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
     }
 
     @Override
-    public void onPlayerError(int code, boolean passing) {
+    public void onPlayerError(PlayerError error) {
         RingService s = ours();
-        if (s != null) s.onPlayerError(code);
-        status.setText(getString(passing ? R.string.status_player_retry : R.string.status_player_error, errorText(code)));
+        if (s != null) s.onPlayerError(error);
+        status.setText(error.status(this));
     }
 
     @Override
@@ -400,21 +400,5 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
         stopPlayer();
         RingService s = ours();
         if (s != null) s.onPlayerDied();
-    }
-
-    private String errorText(int code) {
-        switch (code) {
-            case -2:
-                return getString(R.string.error_offline);
-            case 2:
-                return getString(R.string.error_bad_id);
-            case 100:
-                return getString(R.string.error_removed);
-            case 101:
-            case 150:
-                return getString(R.string.error_no_embed);
-            default:
-                return getString(R.string.error_code, code);
-        }
     }
 }

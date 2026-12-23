@@ -20,19 +20,21 @@ import org.json.JSONObject;
  * other apps, 404 that it is gone or private.
  */
 final class VideoInfo {
-    static final int OK = 0;
-    static final int NOT_EMBEDDABLE = 1;
-    static final int NOT_FOUND = 2;
-    static final int NO_ANSWER = 3;
-
-    final int status;
+    /** What to tell about a video that was not found, may not be played, or got no answer: a string. 0: all is well. */
+    final int problem;
     final String title;
     final String channel;
 
-    private VideoInfo(int status, String title, String channel) {
-        this.status = status;
+    private VideoInfo(String title, String channel) {
+        problem = 0;
         this.title = title;
         this.channel = channel;
+    }
+
+    private VideoInfo(int problem) {
+        this.problem = problem;
+        title = "";
+        channel = "";
     }
 
     interface Callback {
@@ -60,13 +62,13 @@ final class VideoInfo {
             c.setConnectTimeout(10_000);
             c.setReadTimeout(10_000);
             int code = c.getResponseCode();
-            if (code == 401 || code == 403) return new VideoInfo(NOT_EMBEDDABLE, "", "");
-            if (code == 404 || code == 400) return new VideoInfo(NOT_FOUND, "", "");
-            if (code != 200) return new VideoInfo(NO_ANSWER, "", "");
+            if (code == 401 || code == 403) return new VideoInfo(R.string.video_not_embeddable);
+            if (code == 404 || code == 400) return new VideoInfo(R.string.video_not_found);
+            if (code != 200) return new VideoInfo(R.string.video_no_answer);
             JSONObject o = new JSONObject(read(c.getInputStream()));
-            return new VideoInfo(OK, o.optString("title", ""), o.optString("author_name", ""));
+            return new VideoInfo(o.optString("title", ""), o.optString("author_name", ""));
         } catch (IOException | JSONException e) {
-            return new VideoInfo(NO_ANSWER, "", "");
+            return new VideoInfo(R.string.video_no_answer);
         } finally {
             if (c != null) c.disconnect();
         }

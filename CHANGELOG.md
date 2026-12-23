@@ -21,6 +21,10 @@ Changes not yet in a published APK are listed under *Unreleased*.
   service and through a rotation of the editor as a list of one. Whether it plays
   in the YouTube app is a yes or no in the code. The stored alarms keep their
   form.
+- What an error of YouTube's player means (for the report, for the alarm screen,
+  and whether to load it again) is said in one place, `PlayerError`, not three.
+  One look at where media plays gives the reason a video would not be heard, and
+  a failed title lookup the message to show, where codes were translated before.
 
 ## 14 — v0.14 (2026-12-23)
 

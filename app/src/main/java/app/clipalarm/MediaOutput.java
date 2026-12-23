@@ -19,15 +19,6 @@ import java.util.List;
  * <p>An instance is one look at where media plays ({@link #now}).
  */
 final class MediaOutput {
-    enum Hearing {
-        /** From the phone's speaker: the video can carry the alarm. */
-        SPEAKER,
-        /** On headphones or another device. */
-        ELSEWHERE,
-        /** Silenced by Do Not Disturb. */
-        SILENCED
-    }
-
     /** Outputs that take media from the speaker when connected (before Android 13, which says where media goes). */
     @SuppressLint("InlinedApi") // plain numbers, the same on every version
     private static final List<Integer> PERSONAL = Arrays.asList(
@@ -37,24 +28,24 @@ final class MediaOutput {
             AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER,
             AudioDeviceInfo.TYPE_BLE_BROADCAST);
 
-    /** Whether media can be heard from the phone. */
-    final Hearing hearing;
+    /** Why a video would not be heard from the phone, or null when it would. */
+    final NoVideo unheard;
     private final String description;
 
-    private MediaOutput(Hearing hearing, String description) {
-        this.hearing = hearing;
+    private MediaOutput(NoVideo unheard, String description) {
+        this.unheard = unheard;
         this.description = description;
     }
 
-    /** Where the phone's media plays now: one look, so the hearing and its description agree. */
+    /** Where the phone's media plays now: one look, so the answer and its description agree. */
     static MediaOutput now(Context context) {
         if (silencedByDnd(context.getSystemService(NotificationManager.class))) {
-            return new MediaOutput(Hearing.SILENCED, "Do Not Disturb silences media");
+            return new MediaOutput(NoVideo.MEDIA_SILENCED, NoVideo.MEDIA_SILENCED.reason);
         }
         AudioDeviceInfo device = route(context.getSystemService(AudioManager.class));
         return device == null
-                ? new MediaOutput(Hearing.SPEAKER, "media on the speaker")
-                : new MediaOutput(Hearing.ELSEWHERE, "media on " + name(device));
+                ? new MediaOutput(null, "media on the speaker")
+                : new MediaOutput(NoVideo.MEDIA_ELSEWHERE, "media on " + name(device));
     }
 
     /** For the log and Settings' report of the last alarm. */

@@ -380,12 +380,12 @@ public class RingService extends Service {
         }
     }
 
-    void onPlayerError(int code) {
-        Log.w(Scheduler.TAG, "player error " + code);
+    void onPlayerError(PlayerError error) {
+        Log.w(Scheduler.TAG, error.toString());
         if (handedOff) return;
-        if (tone != null) report(RingReport.playerError(code));
+        if (tone != null) report(error.toString());
         stopVideoChecks();
-        startTone(RingReport.playerError(code));
+        startTone(error.toString());
     }
 
     /** WebView's own process ended, by a crash or for memory: the video will not play again in this ring. */
@@ -536,8 +536,7 @@ public class RingService extends Service {
      */
     private void checkHearing() {
         MediaOutput media = MediaOutput.now(this);
-        NoVideo why = NoVideo.unheard(media);
-        if (why != null) dropVideo(why, media.toString());
+        if (media.unheard != null) dropVideo(media.unheard, media.toString());
     }
 
     /**
