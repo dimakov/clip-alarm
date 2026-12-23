@@ -1,7 +1,6 @@
 package app.clipalarm;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -99,7 +98,10 @@ public class EditActivity extends Activity {
         findViewById(R.id.cancel).setOnClickListener(v -> finish());
         View delete = findViewById(R.id.delete);
         delete.setVisibility(alarm.id == 0 ? View.GONE : View.VISIBLE);
-        delete.setOnClickListener(v -> confirmDelete());
+        delete.setOnClickListener(v -> Ui.confirm(this, R.string.delete_question, R.string.delete, () -> {
+            Scheduler.delete(this, alarm.id);
+            finish();
+        }));
         Ui.onText(link, text -> {
             VideoLink found = VideoLink.parse(text.toString());
             if (found == null) return;
@@ -130,17 +132,12 @@ public class EditActivity extends Activity {
     private Alarm loadAlarm(Bundle state) {
         String draft = state == null ? null : state.getString(STATE_DRAFT);
         if (draft != null) return Alarm.fromText(draft);
-        int id = getIntent().getIntExtra(EXTRA_ID, 0);
-        Alarm loaded = id == 0 ? null : AlarmStore.get(this, id);
-        Alarm a = loaded != null ? loaded : new Alarm();
-        Alarm original = AlarmStore.get(this, getIntent().getIntExtra(EXTRA_COPY_OF, 0));
-        if (loaded == null && original != null) {
-            // A new alarm like the original, with nothing of its ringing state.
-            a = original.copy();
+        Alarm a = AlarmStore.get(this, getIntent().getIntExtra(EXTRA_ID, 0));
+        if (a == null) {
+            Alarm original = AlarmStore.get(this, getIntent().getIntExtra(EXTRA_COPY_OF, 0));
+            a = original == null ? new Alarm() : original;
             a.id = 0;
-            a.enabled = true;
-            a.snoozedUntil = 0;
-            a.skippedDay = 0;
+            a.switchTo(true);
         }
         String sharedId = getIntent().getStringExtra(EXTRA_VIDEO_ID);
         if (VideoLink.isValidId(sharedId)) {
@@ -288,31 +285,14 @@ public class EditActivity extends Activity {
             return;
         }
         Alarm a = readForm();
-        // Compare with what is stored, not with the draft (which a rotation replaces).
-        Alarm stored = a.id == 0 ? null : AlarmStore.get(this, a.id);
-        boolean timeChanged = stored == null
-                || a.hour != stored.hour || a.minute != stored.minute || a.days != stored.days;
-        a.enabled = true;
-        if (timeChanged) {
-            a.snoozedUntil = 0;
-            a.skippedDay = 0;
-        } else {
-            // The form's copy is from when the editor opened: a snooze or skip since then is kept.
+        a.switchTo(true);
+        // What is stored by now, not the draft: a snooze or a skip may be from after the editor opened.
+        Alarm stored = AlarmStore.get(this, a.id);
+        if (stored != null && a.hour == stored.hour && a.minute == stored.minute && a.days == stored.days) {
             a.snoozedUntil = stored.snoozedUntil;
             a.skippedDay = stored.skippedDay;
         }
         Ui.save(this, a);
         finish();
-    }
-
-    private void confirmDelete() {
-        new AlertDialog.Builder(this)
-                .setMessage(R.string.delete_question)
-                .setPositiveButton(R.string.delete, (d, w) -> {
-                    Scheduler.delete(this, alarm.id);
-                    finish();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
     }
 }

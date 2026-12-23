@@ -65,6 +65,12 @@ Changes not yet in a published APK are listed under *Unreleased*.
   arrows tapped and held (by a finger and a key), Done, AM/PM, days, chips, a
   rotation in mid-typing and Save do the same as before, on a 12- and a 24-hour
   clock.
+- Each option of an alarm's long-press menu says what it does where it is added,
+  not by a number that a second list looked up. *Skip next ring* now skips the day
+  that the menu names, also if that ring came while the menu was open. The
+  question before a delete or a sign-out, and what switching an alarm on or off
+  resets, are written once, not three times. Checked on the Android 16 emulator:
+  every option, both ways of deleting, and the switch.
 
 ## 14 — v0.14 (2026-12-23)
 

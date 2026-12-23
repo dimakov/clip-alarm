@@ -62,6 +62,13 @@ public final class Alarm {
         return VideoLink.isValidId(videoId);
     }
 
+    /** Switches it on or off: a snooze or a skip from before is over. */
+    public void switchTo(boolean on) {
+        enabled = on;
+        snoozedUntil = 0;
+        skippedDay = 0;
+    }
+
     /**
      * Its ring booked for {@code booked} (epoch ms) has come: a snooze is over, and a one-time
      * alarm is done. Not after its snooze, though: it was off by then, so one that is on was

@@ -44,6 +44,19 @@ public class AlarmTest {
     }
 
     @Test
+    public void switchingEndsASnoozeAndASkip() {
+        Alarm a = new Alarm();
+        for (boolean on : new boolean[] {false, true}) {
+            a.snoozedUntil = 2_000;
+            a.skippedDay = 20_802;
+            a.switchTo(on);
+            assertEquals(on, a.enabled);
+            assertEquals(0, a.snoozedUntil);
+            assertEquals(0, a.skippedDay);
+        }
+    }
+
+    @Test
     public void oneTimeAlarmIsOffOnceItRang() {
         Alarm a = new Alarm();
         a.comeDue(1_000);

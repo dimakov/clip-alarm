@@ -2,7 +2,6 @@ package app.clipalarm;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.SharedPreferences;
@@ -26,18 +25,15 @@ import android.widget.PopupMenu;
 import android.widget.Switch;
 import android.widget.TextView;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Consumer;
 
 /** The alarm list: each alarm with its switch, the time to the next ring, and setup warnings. */
 public class MainActivity extends Activity {
     private static final int REQUEST_NOTIFICATIONS = 1;
     private static final long TICK_MILLIS = 30_000;
-    private static final int OPTION_CANCEL_SNOOZE = 1;
-    private static final int OPTION_SKIP = 2;
-    private static final int OPTION_TEST = 3;
-    private static final int OPTION_DUPLICATE = 4;
-    private static final int OPTION_DELETE = 5;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
@@ -120,22 +116,12 @@ public class MainActivity extends Activity {
     private View row(LayoutInflater inflater, Alarm alarm) {
         View row = inflater.inflate(R.layout.item_alarm, list, false);
         TextView time = row.findViewById(R.id.alarm_time);
-        TextView days = row.findViewById(R.id.alarm_days);
         TextView video = row.findViewById(R.id.alarm_video);
         ImageView thumbnail = row.findViewById(R.id.alarm_thumbnail);
         Switch toggle = row.findViewById(R.id.alarm_switch);
 
         time.setText(Format.time(this, alarm.hour, alarm.minute));
-        String when = Format.days(this, alarm.days);
-        ZonedDateTime now = ZonedDateTime.now();
-        ZonedDateTime snoozed = Schedule.snoozed(alarm, now);
-        if (snoozed != null) when += " · " + getString(R.string.snoozed_until, Format.time(this, snoozed));
-        ZonedDateTime skipped = Schedule.skipped(alarm, now);
-        if (skipped != null) {
-            when += " · " + getString(R.string.skips_day, Format.dayShort(skipped.getDayOfWeek()));
-        }
-        if (!alarm.label.isEmpty()) when += " · " + alarm.label;
-        days.setText(when);
+        ((TextView) row.findViewById(R.id.alarm_days)).setText(dayLine(alarm));
         video.setText(videoLine(alarm));
         toggle.setChecked(alarm.enabled);
         toggle.setContentDescription(getString(R.string.alarm_switch_description,
@@ -158,9 +144,7 @@ public class MainActivity extends Activity {
         toggle.setOnCheckedChangeListener((button, checked) -> {
             Alarm current = AlarmStore.get(this, alarm.id);
             if (current == null) return;
-            current.enabled = checked;
-            current.snoozedUntil = 0;
-            current.skippedDay = 0;
+            current.switchTo(checked);
             Scheduler.save(this, current, ZonedDateTime.now());
         });
         row.setOnClickListener(v -> startActivity(
@@ -194,74 +178,59 @@ public class MainActivity extends Activity {
         Menu menu = popup.getMenu();
         ZonedDateTime now = ZonedDateTime.now();
         if (Schedule.snoozed(alarm, now) != null) {
-            option(menu, OPTION_CANCEL_SNOOZE, getString(R.string.menu_cancel_snooze), R.drawable.ic_snooze);
+            option(menu, R.drawable.ic_snooze, getString(R.string.menu_cancel_snooze),
+                    () -> change(id, a -> a.snoozedUntil = 0));
         }
         ZonedDateTime skipped = Schedule.skipped(alarm, now);
         if (skipped != null) {
-            option(menu, OPTION_SKIP, getString(R.string.menu_unskip, Format.dayShort(skipped.getDayOfWeek())),
-                    R.drawable.ic_skip_next);
+            option(menu, R.drawable.ic_skip_next, getString(R.string.menu_unskip, Format.dayShort(skipped.getDayOfWeek())),
+                    () -> change(id, a -> a.skippedDay = 0));
         } else if (alarm.enabled && alarm.repeats()) {
             ZonedDateTime ring = Schedule.nextRegular(alarm, now);
-            if (ring != null) {
-                option(menu, OPTION_SKIP, getString(R.string.menu_skip, Format.dayShort(ring.getDayOfWeek())),
-                        R.drawable.ic_skip_next);
-            }
+            option(menu, R.drawable.ic_skip_next, getString(R.string.menu_skip, Format.dayShort(ring.getDayOfWeek())),
+                    () -> change(id, a -> a.skippedDay = ring.toLocalDate().toEpochDay()));
         }
-        option(menu, OPTION_TEST, getString(R.string.test), R.drawable.ic_play);
-        option(menu, OPTION_DUPLICATE, getString(R.string.menu_duplicate), R.drawable.ic_content_copy);
+        option(menu, R.drawable.ic_play, getString(R.string.test),
+                () -> RingService.ring(this, alarm, Ring.Kind.TEST));
+        option(menu, R.drawable.ic_content_copy, getString(R.string.menu_duplicate),
+                () -> startActivity(new Intent(this, EditActivity.class).putExtra(EditActivity.EXTRA_COPY_OF, id)));
         SpannableString delete = new SpannableString(getString(R.string.menu_delete));
         delete.setSpan(new ForegroundColorSpan(getColor(R.color.error)), 0, delete.length(), 0);
-        option(menu, OPTION_DELETE, delete, R.drawable.ic_delete)
+        option(menu, R.drawable.ic_delete, delete,
+                () -> Ui.confirm(this, R.string.delete_question, R.string.delete, () -> Scheduler.delete(this, id)))
                 .setIconTintList(ColorStateList.valueOf(getColor(R.color.error)));
-        popup.setOnMenuItemClickListener(item -> {
-            onOption(item.getItemId(), id);
-            return true;
-        });
         popup.show();
     }
 
-    private MenuItem option(Menu menu, int id, CharSequence title, int icon) {
-        MenuItem item = menu.add(Menu.NONE, id, menu.size(), title);
-        item.setIcon(icon);
-        item.setIconTintList(ColorStateList.valueOf(getColor(R.color.on_surface_variant)));
-        return item;
+    private MenuItem option(Menu menu, int icon, CharSequence title, Runnable action) {
+        return menu.add(title)
+                .setIcon(icon)
+                .setIconTintList(ColorStateList.valueOf(getColor(R.color.on_surface_variant)))
+                .setOnMenuItemClickListener(item -> {
+                    action.run();
+                    return true;
+                });
     }
 
-    private void onOption(int option, int id) {
+    /** Changes alarm {@code id} as it is stored by now, unless it was deleted. */
+    private void change(int id, Consumer<Alarm> edit) {
         Alarm alarm = AlarmStore.get(this, id);
         if (alarm == null) return;
+        edit.accept(alarm);
+        Ui.save(this, alarm);
+    }
+
+    /** "Mon–Fri · snoozed until 7:10 · Work". */
+    private String dayLine(Alarm alarm) {
         ZonedDateTime now = ZonedDateTime.now();
-        switch (option) {
-            case OPTION_CANCEL_SNOOZE:
-                alarm.snoozedUntil = 0;
-                Ui.save(this, alarm);
-                break;
-            case OPTION_SKIP:
-                if (Schedule.skipped(alarm, now) != null) {
-                    alarm.skippedDay = 0;
-                } else {
-                    ZonedDateTime ring = Schedule.nextRegular(alarm, now);
-                    if (ring == null) return;
-                    alarm.skippedDay = ring.toLocalDate().toEpochDay();
-                }
-                Ui.save(this, alarm);
-                break;
-            case OPTION_TEST:
-                RingService.ring(this, alarm, Ring.Kind.TEST);
-                break;
-            case OPTION_DUPLICATE:
-                startActivity(new Intent(this, EditActivity.class).putExtra(EditActivity.EXTRA_COPY_OF, id));
-                break;
-            case OPTION_DELETE:
-                new AlertDialog.Builder(this)
-                        .setMessage(R.string.delete_question)
-                        .setPositiveButton(R.string.delete, (d, w) -> Scheduler.delete(this, id))
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
-                break;
-            default:
-                break;
-        }
+        List<String> parts = new ArrayList<>();
+        parts.add(Format.days(this, alarm.days));
+        ZonedDateTime snoozed = Schedule.snoozed(alarm, now);
+        if (snoozed != null) parts.add(getString(R.string.snoozed_until, Format.time(this, snoozed)));
+        ZonedDateTime skipped = Schedule.skipped(alarm, now);
+        if (skipped != null) parts.add(getString(R.string.skips_day, Format.dayShort(skipped.getDayOfWeek())));
+        if (!alarm.label.isEmpty()) parts.add(alarm.label);
+        return String.join(" · ", parts);
     }
 
     private String videoLine(Alarm alarm) {

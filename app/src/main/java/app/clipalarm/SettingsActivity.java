@@ -48,11 +48,7 @@ public class SettingsActivity extends Activity {
 
         signIn.setOnClickListener(v -> startActivity(
                 new Intent(this, BrowseActivity.class).putExtra(BrowseActivity.EXTRA_SIGN_IN, true)));
-        signOut.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setMessage(R.string.sign_out_question)
-                .setPositiveButton(R.string.sign_out, (d, w) -> signOut())
-                .setNegativeButton(android.R.string.cancel, null)
-                .show());
+        signOut.setOnClickListener(v -> Ui.confirm(this, R.string.sign_out_question, R.string.sign_out, this::signOut));
         tone.setOnClickListener(v -> chooseTone());
         findViewById(R.id.ring_limit_row).setOnClickListener(v -> chooseRingLimit());
         showRingLimit();

@@ -1,6 +1,7 @@
 package app.clipalarm;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Insets;
@@ -21,7 +22,7 @@ import android.widget.Toast;
 import java.time.ZonedDateTime;
 import java.util.function.Consumer;
 
-/** Small pieces the screens share: the header, icons on buttons, text as it changes, saving an alarm. */
+/** Small pieces the screens share: the header, icons on buttons, a yes or no question, saving an alarm. */
 final class Ui {
     private Ui() {}
 
@@ -39,6 +40,15 @@ final class Ui {
         if (next == null) return;
         Toast.makeText(context, context.getString(R.string.saved_rings, Format.until(context, now, next)),
                 Toast.LENGTH_LONG).show();
+    }
+
+    /** Asks {@code question}, and runs {@code then} on {@code yes}, the button that names what it does. */
+    static void confirm(Activity activity, int question, int yes, Runnable then) {
+        new AlertDialog.Builder(activity)
+                .setMessage(question)
+                .setPositiveButton(yes, (dialog, which) -> then.run())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     /**
