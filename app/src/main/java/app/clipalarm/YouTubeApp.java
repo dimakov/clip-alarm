@@ -7,6 +7,8 @@ import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -15,8 +17,9 @@ import android.view.KeyEvent;
  * The YouTube app, for alarms that play there: whether the phone has it, playing a video in it,
  * pausing it.
  *
- * <p>YouTube takes no pause while it opens and loads a video: stopped in those seconds, the alarm
- * was over, and then the video began to play. So a pause then waits for the video to start.
+ * <p>YouTube takes no pause while it opens and loads a video, nor always in the moment the video
+ * starts: stopped in those seconds, the alarm was over, and then the video played. So the app
+ * looks on after such a pause, and pauses the video once more for as long as it plays.
  */
 final class YouTubeApp {
     private static final String PACKAGE = "com.google.android.youtube";
@@ -24,15 +27,19 @@ final class YouTubeApp {
     private static final long LOADING_MILLIS = 30_000;
     /** The alarm screen's own player is quiet within this of handing its video over. */
     private static final long HANDOVER_MILLIS = 1_000;
+    /** A video that started late has taken its pause once nothing has played for this long. */
+    private static final long HELD_MILLIS = 2_000;
+    private static final long LOOK_MILLIS = 250;
 
     private final Context context;
     private final AudioManager audio;
+    private final Handler handler = new Handler(Looper.getMainLooper());
     /** When a video was last opened (elapsed real time). */
     private long openedAt;
-    /** Waits for a video that was still loading as it was to pause; null when nothing does. */
-    private MediaWatch late;
-    /** What {@link #whenPaused} runs after that wait. */
-    private Runnable afterLate;
+    /** Until when the app looks after a video that was still loading as it was to pause; 0: it does not. */
+    private long lookUntil;
+    /** What {@link #whenPaused} runs after that. */
+    private Runnable afterwards;
 
     YouTubeApp(Context context) {
         this.context = context;
@@ -71,36 +78,45 @@ final class YouTubeApp {
         return SystemClock.elapsedRealtime() - openedAt >= HANDOVER_MILLIS && MediaWatch.playing(audio);
     }
 
-    /** Pauses it: now, or as soon as it plays the video it is still loading. */
+    /** Pauses it: now, and also when it plays the video it may still be loading. */
     void pause() {
-        boolean playing = playing();
+        boolean loading = !playing();
         sendPause();
-        long loading = openedAt + LOADING_MILLIS - SystemClock.elapsedRealtime();
-        if (playing || loading <= 0) return;
-        late = new MediaWatch(audio, true, loading, () -> {
-            late = null;
-            if (MediaWatch.playing(audio)) {
-                Log.i(Scheduler.TAG, "the video started after the ring: paused");
-                sendPause();
-            }
-            if (afterLate != null) afterLate.run();
-        });
+        if (!loading) return;
+        lookUntil = openedAt + LOADING_MILLIS;
+        look();
     }
 
-    /** Runs {@code then} once no pause waits for a video to start: at once, most of the time. */
+    /** Pauses the video if it plays by now, and looks again until that has held, or until none is to be expected. */
+    private void look() {
+        long now = SystemClock.elapsedRealtime();
+        if (MediaWatch.playing(audio)) {
+            Log.i(Scheduler.TAG, "the video started after the ring: paused");
+            sendPause();
+            lookUntil = Math.min(openedAt + LOADING_MILLIS, now + HELD_MILLIS);
+        }
+        if (now < lookUntil) {
+            handler.postDelayed(this::look, LOOK_MILLIS);
+            return;
+        }
+        lookUntil = 0;
+        if (afterwards != null) afterwards.run();
+    }
+
+    /** Runs {@code then} once no late video is looked after: at once, most of the time. */
     void whenPaused(Runnable then) {
-        if (late == null) {
+        if (lookUntil == 0) {
             then.run();
         } else {
-            afterLate = then;
+            afterwards = then;
         }
     }
 
-    /** Another ring starts: a pause that still waits would hit its video. */
+    /** Another ring starts: a late pause would hit its video. */
     void forgetPause() {
-        if (late != null) late.cancel();
-        late = null;
-        afterLate = null;
+        handler.removeCallbacksAndMessages(null);
+        lookUntil = 0;
+        afterwards = null;
     }
 
     /**

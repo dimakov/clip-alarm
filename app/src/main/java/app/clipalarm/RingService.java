@@ -191,13 +191,15 @@ public class RingService extends Service {
     }
 
     /**
-     * Other apps may play on, and the notification goes; the service too, or stays unseen while a
-     * pause waits for YouTube to start.
+     * The notification goes, and the service, with which other apps may play on. While it looks
+     * after a video that YouTube still loads, it stays, unseen.
      */
     private void shutDown() {
-        audio.abandonAudioFocusRequest(focus);
         stopForeground(STOP_FOREGROUND_REMOVE);
-        youTube.whenPaused(() -> stopSelf(lastStart));
+        youTube.whenPaused(() -> {
+            audio.abandonAudioFocusRequest(focus);
+            stopSelf(lastStart);
+        });
     }
 
     @Override

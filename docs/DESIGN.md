@@ -273,8 +273,10 @@ are no ads.
   (`YouTubeApp`: a pause key, then the audio focus) and puts the media volume
   back. YouTube takes neither while it still opens and loads the video, and
   would begin to play once the alarm is over. So if no media plays yet, the
-  ringing service stays, without its notification, until media plays or 30
-  seconds have passed since YouTube was opened, and pauses it then. With
+  ringing service stays, without its notification, for up to 30 seconds after
+  YouTube was opened, and pauses what begins to play, over and over until that
+  has held for 2 seconds: YouTube can miss a pause in the moment a video
+  starts. With
   *Solve a sum to stop* the notification has only Snooze: unlocking still
   hands the video to YouTube, and stopping the alarm takes the sum on the
   alarm screen (the notification opens it).

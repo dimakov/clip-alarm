@@ -91,7 +91,7 @@ final class MediaVolume {
             return;
         }
         long since = SystemClock.elapsedRealtime();
-        quiet = new MediaWatch(audio, false, QUIET_WAIT_MILLIS, () -> {
+        quiet = new MediaWatch(audio, QUIET_WAIT_MILLIS, () -> {
             quiet = null;
             Log.i(Scheduler.TAG, "media quiet after " + (SystemClock.elapsedRealtime() - since) + " ms");
             restore();

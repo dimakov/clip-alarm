@@ -22,6 +22,11 @@ Changes not yet in a published APK are listed under *Unreleased*.
   allows only from a screen that shows, and refuses without a word. The tone now
   rings on, and the video moves to YouTube once the alarm screen is opened again.
   Checked on the Android 16 emulator with a PIN, both ways.
+- Fix: an alarm that plays in the YouTube app, snoozed or stopped in the seconds
+  in which YouTube was still loading the video, could go on: in 1 of 8 tries with
+  release 14, YouTube began to play after Snooze, and played on. The app now
+  pauses it again until it stays quiet. Checked on the Android 16 emulator:
+  snoozed 1 to 3 seconds after YouTube opened, 19 tries, all quiet.
 - Code review round 6 (the app works as before where nothing else is said). One
   alarm by itself is read and written as text; it used to travel to the ringing
   service and through a rotation of the editor as a list of one. Whether it plays
