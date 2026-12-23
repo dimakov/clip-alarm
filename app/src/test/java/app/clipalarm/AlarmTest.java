@@ -42,6 +42,39 @@ public class AlarmTest {
     }
 
     @Test
+    public void oneTimeAlarmIsOffOnceItRang() {
+        Alarm a = new Alarm();
+        a.comeDue(1_000);
+        assertFalse(a.enabled);
+
+        a.snoozedUntil = 2_000;
+        a.comeDue(2_000);
+        assertFalse(a.enabled);
+        assertEquals(0, a.snoozedUntil);
+    }
+
+    @Test
+    public void oneTimeAlarmSavedDuringItsSnoozeStaysOn() {
+        Alarm a = new Alarm();
+        a.comeDue(1_000);
+        a.snoozedUntil = 2_000;
+        a.enabled = true; // as the editor's Save does
+        a.comeDue(2_000);
+        assertTrue(a.enabled);
+        assertEquals(0, a.snoozedUntil);
+        a.comeDue(3_000);
+        assertFalse(a.enabled);
+    }
+
+    @Test
+    public void repeatingAlarmStaysOn() {
+        Alarm a = new Alarm();
+        a.days = Alarm.bit(DayOfWeek.MONDAY);
+        a.comeDue(1_000);
+        assertTrue(a.enabled);
+    }
+
+    @Test
     public void damagedStoreLoadsSafely() {
         assertEquals(0, Alarm.listFromJson("not json").size());
         assertEquals(0, Alarm.listFromJson(null).size());

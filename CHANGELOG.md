@@ -10,6 +10,9 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: a one-time alarm saved in the editor while it was snoozed showed its
+  next ring in the list, and was then switched off by the snoozed ring. It now
+  stays on for that next time.
 - Fix: an arrow over or under the hour and the minute, held with a keyboard's
   Enter key or by a screen reader's long press, went on stepping after it was
   let go, until the editor was closed. It now steps only while it is held.

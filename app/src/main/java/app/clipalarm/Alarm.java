@@ -63,6 +63,17 @@ public final class Alarm {
         return VideoLink.isValidId(videoId);
     }
 
+    /**
+     * Its ring booked for {@code booked} (epoch ms) has come: a snooze is over, and a one-time
+     * alarm is done. Not after its snooze, though: it was off by then, so one that is on was
+     * switched on again since, for its next time.
+     */
+    public void comeDue(long booked) {
+        boolean snooze = booked == snoozedUntil;
+        snoozedUntil = 0;
+        if (!repeats() && !snooze) enabled = false;
+    }
+
     public Alarm copy() {
         try {
             return fromJson(toJson());

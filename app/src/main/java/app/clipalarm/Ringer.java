@@ -31,8 +31,7 @@ final class Ringer {
             Scheduler.cancel(context, alarm.id);
             return;
         }
-        alarm.snoozedUntil = 0;
-        if (!alarm.repeats()) alarm.enabled = false;
+        alarm.comeDue(booked);
         // The next ring is booked from after this one, so a ring delivered a moment early cannot
         // book the same minute again.
         Scheduler.save(context, alarm, Scheduler.atMillis(Math.max(now, booked)).plusSeconds(1));
