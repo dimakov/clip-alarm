@@ -31,8 +31,8 @@ Written 2026-12-12. Section 9 records what is built.
 
 ## 2. Platform and constraints
 
-- Android 10 (API 29) and later; built and tested for Android 14–16 (the
-  Galaxy S23 runs Android 16). Java with framework APIs only, no libraries,
+- Android 10 (API 29) and later; tested on Android 14 and 16 emulators, and
+  used on a Galaxy S23 with Android 17. Java with framework APIs only, no libraries,
   like the Haifa Temp app. Sideloaded, signed with the local debug key.
 - The version is set only in `version.properties`; every handed-out APK gets
   the next index (`releases/clip-alarm-NNN-vX.Y.apk`) and a CHANGELOG entry.
