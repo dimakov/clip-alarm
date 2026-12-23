@@ -30,6 +30,8 @@ final class YouTubeApp {
     /** A video that started late has taken its pause once nothing has played for this long. */
     private static final long HELD_MILLIS = 2_000;
     private static final long LOOK_MILLIS = 250;
+    /** A video that does not play this long after it was opened gets the play button, and again after as long. */
+    private static final long PRESS_PLAY_MILLIS = 2_500;
 
     private final Context context;
     private final AudioManager audio;
@@ -66,11 +68,29 @@ final class YouTubeApp {
                     .setPackage(PACKAGE)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             openedAt = SystemClock.elapsedRealtime();
+            handler.postDelayed(this::pressPlay, PRESS_PLAY_MILLIS);
             return true;
         } catch (RuntimeException e) {
             Log.w(Scheduler.TAG, "YouTube app did not start", e);
             return false;
         }
+    }
+
+    /**
+     * YouTube shows a video that it has open already the way it was left: paused, say since the
+     * alarm was snoozed. A play button, as of headphones, starts it, and changes nothing for one
+     * that is still loading. It goes to YouTube alone: Android's own would start whichever app
+     * played last, music from last night, say.
+     */
+    private void pressPlay() {
+        if (playing() || SystemClock.elapsedRealtime() - openedAt > LOADING_MILLIS) return;
+        Log.i(Scheduler.TAG, "play button to the YouTube app");
+        for (int action : new int[] {KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
+            context.sendBroadcast(new Intent(Intent.ACTION_MEDIA_BUTTON)
+                    .setPackage(PACKAGE)
+                    .putExtra(Intent.EXTRA_KEY_EVENT, new KeyEvent(action, KeyEvent.KEYCODE_MEDIA_PLAY)));
+        }
+        handler.postDelayed(this::pressPlay, PRESS_PLAY_MILLIS);
     }
 
     /** Whether it plays by now. Android does not say whose the media is that plays; others have paused for the ring. */
@@ -80,6 +100,7 @@ final class YouTubeApp {
 
     /** Pauses it: now, and also when it plays the video it may still be loading. */
     void pause() {
+        handler.removeCallbacksAndMessages(null);
         boolean loading = !playing();
         sendPause();
         if (!loading) return;

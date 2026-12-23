@@ -280,6 +280,11 @@ are no ads.
   *Solve a sum to stop* the notification has only Snooze: unlocking still
   hands the video to YouTube, and stopping the alarm takes the sum on the
   alarm screen (the notification opens it).
+- YouTube shows a video that it has open already the way it was left: after a
+  snooze, paused. So as long as nothing plays, the app sends it a play button,
+  every 2.5 seconds for up to 30 seconds after it was opened. The button goes to
+  YouTube alone, as a broadcast that YouTube takes from headphones: Android's own
+  play key would start whichever app played last.
 - If no media is playing 40 seconds after the handoff (no network in the
   YouTube app, say), or for 20 seconds later on, the backup tone starts; it
   stops as soon as media plays again.
