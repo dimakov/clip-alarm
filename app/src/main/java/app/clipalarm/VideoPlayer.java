@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.os.FileUtils;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -181,7 +182,7 @@ final class VideoPlayer {
     private void load() {
         ready = false;
         unreachable = false;
-        String page = readAsset("player.html")
+        String page = page()
                 .replace("{{VIDEO_ID}}", alarm.videoId) // checked: [A-Za-z0-9_-]{11}
                 .replace("{{START}}", Integer.toString(alarm.startSeconds))
                 .replace("{{VOLUME}}", Integer.toString(volume))
@@ -194,7 +195,6 @@ final class VideoPlayer {
     private void reload() {
         handler.removeCallbacks(reload);
         if (!unreachable || paused) return;
-        Log.i(Scheduler.TAG, "player: loading again");
         load();
         listener.onPlayerReload();
     }
@@ -241,11 +241,11 @@ final class VideoPlayer {
                 });
     }
 
-    private String readAsset(String name) {
-        try (InputStream in = box.getContext().getAssets().open(name)) {
+    /** The player's page, with its blanks to fill in. */
+    private String page() {
+        try (InputStream in = box.getContext().getAssets().open("player.html")) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
+            FileUtils.copy(in, out);
             return out.toString(StandardCharsets.UTF_8.name());
         } catch (IOException e) {
             throw new IllegalStateException(e);

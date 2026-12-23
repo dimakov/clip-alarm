@@ -16,9 +16,7 @@ final class YouTubeSearch {
     static String address(String text) {
         if (text == null || text.trim().isEmpty()) return null;
         VideoLink link = VideoLink.parse(text);
-        if (link != null) {
-            return HOME + "watch?v=" + link.id + (link.startSeconds > 0 ? "&t=" + link.startSeconds + "s" : "");
-        }
+        if (link != null) return link.pageOn(HOME);
         try {
             return HOME + "results?search_query=" + URLEncoder.encode(text.trim(), "UTF-8");
         } catch (UnsupportedEncodingException e) {

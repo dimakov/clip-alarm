@@ -1,16 +1,9 @@
 package app.clipalarm;
 
-import android.os.Handler;
-import android.os.Looper;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -25,66 +18,40 @@ final class VideoInfo {
     final String title;
     final String channel;
 
-    private VideoInfo(String title, String channel) {
-        problem = 0;
+    private VideoInfo(int problem, String title, String channel) {
+        this.problem = problem;
         this.title = title;
         this.channel = channel;
     }
 
-    private VideoInfo(int problem) {
-        this.problem = problem;
-        title = "";
-        channel = "";
-    }
-
-    interface Callback {
-        void onInfo(String videoId, VideoInfo info);
-    }
-
-    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
-
-    /** Looks the video up off the main thread; {@code callback} runs on the main thread. */
-    static void fetch(String videoId, Callback callback) {
-        EXECUTOR.execute(() -> {
-            VideoInfo info = load(videoId);
-            MAIN.post(() -> callback.onInfo(videoId, info));
-        });
+    /** Looks the video up off the main thread; {@code then} runs on the main thread. */
+    static void fetch(String videoId, Consumer<VideoInfo> then) {
+        Fetch.inBackground(() -> load(videoId), then);
     }
 
     private static VideoInfo load(String videoId) {
-        HttpURLConnection c = null;
         try {
-            String watch = VideoLink.watchUrl(videoId, 0);
-            URL url = new URL("https://www.youtube.com/oembed?format=json&url="
-                    + URLEncoder.encode(watch, StandardCharsets.UTF_8.name()));
-            c = (HttpURLConnection) url.openConnection();
-            c.setConnectTimeout(10_000);
-            c.setReadTimeout(10_000);
-            int code = c.getResponseCode();
-            if (code == 401 || code == 403) return new VideoInfo(R.string.video_not_embeddable);
-            if (code == 404 || code == 400) return new VideoInfo(R.string.video_not_found);
-            if (code != 200) return new VideoInfo(R.string.video_no_answer);
-            JSONObject o = new JSONObject(read(c.getInputStream()));
-            return new VideoInfo(o.optString("title", ""), o.optString("author_name", ""));
+            String page = URLEncoder.encode(VideoLink.watchUrl(videoId, 0), StandardCharsets.UTF_8.name());
+            byte[] answer = Fetch.get("https://www.youtube.com/oembed?format=json&url=" + page);
+            JSONObject video = new JSONObject(new String(answer, StandardCharsets.UTF_8));
+            return new VideoInfo(0, video.optString("title"), video.optString("author_name"));
+        } catch (Fetch.Refused e) {
+            return new VideoInfo(problem(e.code), "", "");
         } catch (IOException | JSONException e) {
-            return new VideoInfo(R.string.video_no_answer);
-        } finally {
-            if (c != null) c.disconnect();
+            return new VideoInfo(R.string.video_no_answer, "", "");
         }
     }
 
-    private static String read(InputStream in) throws IOException {
-        try (InputStream input = in) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            int total = 0;
-            for (int n; (n = input.read(buffer)) > 0; ) {
-                total += n;
-                if (total > 256 * 1024) throw new IOException("answer too long");
-                out.write(buffer, 0, n);
-            }
-            return out.toString(StandardCharsets.UTF_8.name());
+    private static int problem(int code) {
+        switch (code) {
+            case 401:
+            case 403:
+                return R.string.video_not_embeddable;
+            case 400:
+            case 404:
+                return R.string.video_not_found;
+            default:
+                return R.string.video_no_answer;
         }
     }
 }

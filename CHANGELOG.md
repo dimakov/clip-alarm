@@ -71,6 +71,12 @@ Changes not yet in a published APK are listed under *Unreleased*.
   question before a delete or a sign-out, and what switching an alarm on or off
   resets, are written once, not three times. Checked on the Android 16 emulator:
   every option, both ways of deleting, and the switch.
+- Titles and thumbnails are fetched by one small class, `Fetch`: each had its own
+  threads, connection set-up and reading loop, and the player's page a third such
+  loop. The address of a video's page is written in one place too. Checked on the
+  Android 16 emulator: the title and thumbnail of a shared video, a video that
+  does not exist, no connection, a link typed into *Browse YouTube*, and a ring
+  in the app.
 
 ## 14 — v0.14 (2026-12-23)
 

@@ -147,12 +147,13 @@ public final class VideoLink {
         return parseDuration(v);
     }
 
-    /** The watch page, starting at the start time, as the YouTube app opens it. */
+    /** The watch page, from the start time on, as the YouTube app opens it. */
     public static String watchUrl(String id, int startSeconds) {
-        return "https://www.youtube.com/watch?v=" + id + (startSeconds > 0 ? "&t=" + startSeconds + "s" : "");
+        return new VideoLink(id, startSeconds).pageOn("https://www.youtube.com/");
     }
 
-    public String watchUrl() {
-        return watchUrl(id, startSeconds);
+    /** This video's page, from its start time on, on the YouTube site with this {@code home}. */
+    String pageOn(String home) {
+        return home + "watch?v=" + id + (startSeconds > 0 ? "&t=" + startSeconds + "s" : "");
     }
 }

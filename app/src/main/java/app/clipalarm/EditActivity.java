@@ -209,8 +209,8 @@ public class EditActivity extends Activity {
 
     /** Fills in the title and checks that the video can play in an app. */
     private void lookUp(String id) {
-        VideoInfo.fetch(id, (videoId, info) -> {
-            if (isDestroyed() || !videoId.equals(alarm.videoId)) return;
+        VideoInfo.fetch(id, info -> {
+            if (isDestroyed() || !id.equals(alarm.videoId)) return;
             if (info.problem != 0) {
                 infoText = getString(info.problem);
             } else {
