@@ -6,32 +6,40 @@ import android.text.InputFilter;
 import android.util.AttributeSet;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
+import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 
 /**
  * One number of the editor's alarm time, the hour or the minute. A tap types it (only keys that
- * keep it a number in range are taken); a drag up or down steps it, one step for every {@link
- * #STEP_DP} dp the finger moves, with a tick for each.
+ * keep it a number in range are taken). A drag up or down steps it, one step for every {@link
+ * #STEP_DP} dp the finger moves, with a tick for each, and so do its arrows, for as long as one is
+ * held. {@link TimeEditor} hears of both, and shows the number they make.
  */
 public final class TimeField extends EditText {
     interface Listener {
-        /** A drag began: any typing is over. */
-        void onDragStart(TimeField field);
+        /** Up (positive) or down (negative) by this many steps. */
+        void onSteps(int steps);
 
-        /** The drag went up (positive) or down (negative) by this many steps. */
-        void onSteps(TimeField field, int steps);
+        /** {@code value} was typed: {@code done} once no further digit can follow it. */
+        void onTyped(int value, boolean done);
     }
 
     private static final float STEP_DP = 12;
+    /** How fast a held arrow steps. */
+    private static final long STEP_REPEAT_MILLIS = 90;
 
     private final float stepPx;
     private final int touchSlop;
     private Listener listener;
-    private int min = 0;
-    private int max = 99;
+    private int min;
+    private int max;
     private CharSequence label;
+    /** Set while {@link #show} writes the number, so that is not taken as typing. */
+    private boolean showing;
     /** The finger that came down first: a drag follows it alone. */
     private int finger;
     private float downY;
@@ -48,6 +56,17 @@ public final class TimeField extends EditText {
                     + dest.subSequence(dend, dest.length());
             return TypedNumber.allowed(next, min, max) ? null : "";
         }});
+        Ui.onText(this, text -> {
+            int value = TypedNumber.value(text, min, max);
+            if (showing || value < 0) return;
+            // Without the focus it was not typed here: put back after a rotation, or by a screen reader.
+            listener.onTyped(value, hasFocus() && TypedNumber.complete(text, min, max));
+        });
+        setOnEditorActionListener((v, action, event) -> {
+            if (action != EditorInfo.IME_ACTION_DONE) return false;
+            endTyping();
+            return true;
+        });
     }
 
     void setListener(Listener listener) {
@@ -60,12 +79,34 @@ public final class TimeField extends EditText {
         this.max = max;
     }
 
-    int min() {
-        return min;
+    /** The buttons above and below: one step for a click, and more while held, by a finger or a key. */
+    void setArrows(View up, View down) {
+        setArrow(up, 1);
+        setArrow(down, -1);
     }
 
-    int max() {
-        return max;
+    private void setArrow(View button, int step) {
+        Runnable repeat = new Runnable() {
+            @Override
+            public void run() {
+                if (!button.isPressed()) return; // let go, or a screen reader's long click
+                listener.onSteps(step);
+                button.postDelayed(this, STEP_REPEAT_MILLIS);
+            }
+        };
+        button.setOnClickListener(v -> listener.onSteps(step));
+        button.setOnLongClickListener(v -> {
+            listener.onSteps(step);
+            button.postDelayed(repeat, STEP_REPEAT_MILLIS);
+            return true;
+        });
+    }
+
+    void show(String number) {
+        showing = true;
+        setText(number);
+        showing = false;
+        if (hasFocus()) selectAll(); // the next key replaces it, as after a tap
     }
 
     /** What a screen reader says the box is, beside the number in it. */
@@ -76,7 +117,15 @@ public final class TimeField extends EditText {
     @Override
     public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfo(info);
-        if (label != null) info.setHintText(label);
+        info.setHintText(label);
+    }
+
+    /** Typing on the screen is over: the keyboard goes, and the box that had it shows its number. */
+    private void endTyping() {
+        View typedIn = getRootView().findFocus();
+        if (typedIn == null) return;
+        getContext().getSystemService(InputMethodManager.class).hideSoftInputFromWindow(getWindowToken(), 0);
+        typedIn.clearFocus();
     }
 
     // A tap goes on to the text box's own handling, which calls performClick; only drags stay here.
@@ -103,14 +152,14 @@ public final class TimeField extends EditText {
                     cancel.setAction(MotionEvent.ACTION_CANCEL);
                     super.onTouchEvent(cancel);
                     cancel.recycle();
-                    if (listener != null) listener.onDragStart(this);
+                    endTyping();
                 }
                 if (!dragging) return super.onTouchEvent(event);
                 int steps = (int) ((stepY - y) / stepPx);
                 if (steps != 0) {
                     stepY -= steps * stepPx;
                     performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                    if (listener != null) listener.onSteps(this, steps);
+                    listener.onSteps(steps);
                 }
                 return true;
             case MotionEvent.ACTION_UP:

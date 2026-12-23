@@ -58,6 +58,13 @@ Changes not yet in a published APK are listed under *Unreleased*.
   button, Back, and leaving the alarm screen and coming back; a connection lost
   in mid-video; Do Not Disturb in mid-ring; the video player crashed, the app
   crashed; and a second alarm right after the first, and during it.
+- The editor's screen lost half its code (603 lines, now 318). The time
+  (`TimeEditor`), the repeat days (`DayPicker`) and a grid of chips (`Choices`)
+  each show a value and give it back; how a number is typed, dragged and stepped
+  is all in `TimeField`. Checked on the Android 16 emulator: typing, dragging,
+  arrows tapped and held (by a finger and a key), Done, AM/PM, days, chips, a
+  rotation in mid-typing and Save do the same as before, on a 12- and a 24-hour
+  clock.
 
 ## 14 — v0.14 (2026-12-23)
 

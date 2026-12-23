@@ -4,32 +4,16 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import android.text.Editable;
-import android.text.TextWatcher;
-import android.text.format.DateFormat;
 import android.view.View;
-import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputMethodManager;
-import android.widget.Button;
 import android.widget.EditText;
-import android.widget.GridLayout;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.ToggleButton;
-import java.text.DateFormatSymbols;
-import java.time.DayOfWeek;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
 
 /** Creates or edits one alarm. Back or Cancel leaves without saving. */
 public class EditActivity extends Activity {
@@ -43,24 +27,11 @@ public class EditActivity extends Activity {
 
     private static final int REQUEST_BROWSE = 1;
 
-    /** How fast a held arrow steps the time. */
-    private static final long STEP_REPEAT_MILLIS = 90;
-
-    private final Handler handler = new Handler(Looper.getMainLooper());
     private Alarm alarm;
     /** What the lookup found about the video (channel, or why it cannot play), or null. */
     private String infoText;
-    /** The time the form shows; the alarm keeps its own until saved. */
-    private int hour;
-    private int minute;
-    private TimeField hourBox;
-    private TimeField minuteBox;
-    /** Set while the form writes the time into its boxes, so that is not taken as typing. */
-    private boolean showingTime;
-    private Button amPm;
-    private final List<ToggleButton> dayButtons = new ArrayList<>();
-    private TextView repeatSummary;
-    private final List<DayOfWeek> dayOrder = Format.weekOrder();
+    private TimeEditor time;
+    private DayPicker days;
     private EditText label;
     private TextView videoTitle;
     private TextView videoInfo;
@@ -87,9 +58,8 @@ public class EditActivity extends Activity {
         alarm = loadAlarm(savedInstanceState);
         Ui.header(this, alarm.id == 0 ? R.string.title_new_alarm : R.string.title_edit_alarm, this::finish);
 
-        hourBox = findViewById(R.id.hour_box);
-        minuteBox = findViewById(R.id.minute_box);
-        amPm = findViewById(R.id.am_pm);
+        time = new TimeEditor(this);
+        days = new DayPicker(findViewById(R.id.days), findViewById(R.id.repeat_summary));
         label = findViewById(R.id.label);
         videoTitle = findViewById(R.id.video_title);
         videoInfo = findViewById(R.id.video_info);
@@ -99,17 +69,15 @@ public class EditActivity extends Activity {
         start = findViewById(R.id.video_start);
         player = findViewById(R.id.player);
         playerHint = findViewById(R.id.player_hint);
+        ramp = new Choices(findViewById(R.id.ramp), Alarm.RAMP_CHOICES, s -> Format.seconds(this, s));
         startVolume = findViewById(R.id.start_volume);
         topVolume = findViewById(R.id.top_volume);
         startVolumeValue = findViewById(R.id.start_volume_value);
         topVolumeValue = findViewById(R.id.top_volume_value);
+        snooze = new Choices(findViewById(R.id.snooze), Alarm.SNOOZE_CHOICES, m -> Format.snooze(this, m));
         vibrate = findViewById(R.id.vibrate);
         solveToStop = findViewById(R.id.solve_to_stop);
-        repeatSummary = findViewById(R.id.repeat_summary);
 
-        buildTime();
-        buildDayButtons();
-        buildChoices();
         buildVolume();
         player.setOnCheckedChangeListener((group, checked) -> playerHint.setText(
                 checked == R.id.player_youtube_app ? R.string.player_youtube_app_hint : R.string.player_in_app_hint));
@@ -120,7 +88,7 @@ public class EditActivity extends Activity {
 
         findViewById(R.id.paste_link).setOnClickListener(v -> pasteLink());
         findViewById(R.id.browse).setOnClickListener(v ->
-                startActivityForResult(new android.content.Intent(this, BrowseActivity.class), REQUEST_BROWSE));
+                startActivityForResult(new Intent(this, BrowseActivity.class), REQUEST_BROWSE));
         findViewById(R.id.clear_video).setOnClickListener(v -> {
             // Empty the link field too, or restoring its text after a rotation picks the video again.
             link.setText("");
@@ -132,23 +100,14 @@ public class EditActivity extends Activity {
         View delete = findViewById(R.id.delete);
         delete.setVisibility(alarm.id == 0 ? View.GONE : View.VISIBLE);
         delete.setOnClickListener(v -> confirmDelete());
-        link.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-
-            @Override
-            public void onTextChanged(CharSequence s, int a, int b, int c) {}
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                VideoLink found = VideoLink.parse(s.toString());
-                if (found == null) return;
-                if (!found.id.equals(alarm.videoId)) {
-                    setVideo(found.id, found.startSeconds, "");
-                } else if (found.startSeconds != alarm.startSeconds) {
-                    // Same video, another t=: take the new start time, keep the title.
-                    setVideo(found.id, found.startSeconds, alarm.videoTitle);
-                }
+        Ui.onText(link, text -> {
+            VideoLink found = VideoLink.parse(text.toString());
+            if (found == null) return;
+            if (!found.id.equals(alarm.videoId)) {
+                setVideo(found.id, found.startSeconds, "");
+            } else if (found.startSeconds != alarm.startSeconds) {
+                // Same video, another t=: take the new start time, keep the title.
+                setVideo(found.id, found.startSeconds, alarm.videoTitle);
             }
         });
 
@@ -159,7 +118,7 @@ public class EditActivity extends Activity {
 
     @Override
     @SuppressWarnings("deprecation")
-    protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != REQUEST_BROWSE || resultCode != RESULT_OK || data == null) return;
         String id = data.getStringExtra(BrowseActivity.RESULT_VIDEO_ID);
@@ -193,12 +152,6 @@ public class EditActivity extends Activity {
     }
 
     @Override
-    protected void onPause() {
-        super.onPause();
-        handler.removeCallbacksAndMessages(null);
-    }
-
-    @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         // Always saved, even with an unreadable start time (the field keeps its own text), so a
@@ -206,237 +159,7 @@ public class EditActivity extends Activity {
         out.putString(STATE_DRAFT, readForm().toText());
     }
 
-    private void buildDayButtons() {
-        LinearLayout row = findViewById(R.id.days);
-        for (DayOfWeek day : dayOrder) {
-            ToggleButton b = (ToggleButton) getLayoutInflater().inflate(R.layout.day_toggle, row, false);
-            String narrow = Format.dayNarrow(day);
-            b.setText(narrow);
-            b.setTextOn(narrow);
-            b.setTextOff(narrow);
-            b.setContentDescription(day.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault()));
-            b.setOnCheckedChangeListener((button, checked) -> showRepeat());
-            row.addView(b);
-            dayButtons.add(b);
-        }
-        showRepeat();
-    }
-
-    /** The Repeat line above the day chips: "Once", "Mon–Fri", "Every day". */
-    private void showRepeat() {
-        repeatSummary.setText(Format.days(this, checkedDays()));
-    }
-
-    private int checkedDays() {
-        int days = 0;
-        for (int i = 0; i < dayOrder.size(); i++) {
-            if (dayButtons.get(i).isChecked()) days |= Alarm.bit(dayOrder.get(i));
-        }
-        return days;
-    }
-
-    // --- Time ------------------------------------------------------------------------------------
-
-    /**
-     * The time as two boxes with arrows. A tap on an arrow steps by one, holding it keeps
-     * stepping; a drag up or down on a box steps it too, and a tap on a box types it.
-     */
-    private void buildTime() {
-        stepper(R.id.hour_up, () -> hour = (hour + 1) % 24);
-        stepper(R.id.hour_down, () -> hour = (hour + 23) % 24);
-        stepper(R.id.minute_up, () -> minute = (minute + 1) % 60);
-        stepper(R.id.minute_down, () -> minute = (minute + 59) % 60);
-        TimeField.Listener drag = new TimeField.Listener() {
-            @Override
-            public void onDragStart(TimeField box) {
-                endTyping();
-            }
-
-            @Override
-            public void onSteps(TimeField box, int steps) {
-                if (box == hourBox) {
-                    hour = Math.floorMod(hour + steps, 24);
-                } else {
-                    minute = Math.floorMod(minute + steps, 60);
-                }
-                showTime();
-            }
-        };
-        for (TimeField box : new TimeField[] {hourBox, minuteBox}) {
-            box.setListener(drag);
-            box.addTextChangedListener(new TextWatcher() {
-                @Override
-                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-                @Override
-                public void onTextChanged(CharSequence s, int start, int before, int count) {}
-
-                @Override
-                public void afterTextChanged(Editable s) {
-                    typed(box, s);
-                }
-            });
-            box.setOnFocusChangeListener((v, focused) -> {
-                // Leaving a box shows the number the form took: "7" becomes "07", a lone "0"
-                // of a 12-hour clock goes back to the hour it was.
-                if (!focused) showTime();
-                showActiveBox();
-            });
-        }
-        minuteBox.setOnEditorActionListener((v, action, event) -> {
-            if (action != EditorInfo.IME_ACTION_DONE) return false;
-            endTyping();
-            return true;
-        });
-        amPm.setOnClickListener(v -> {
-            hour = (hour + 12) % 24;
-            showTime();
-        });
-    }
-
-    /** An arrow: one step for a click, and more for as long as it is held, by a finger or a key. */
-    private void stepper(int id, Runnable change) {
-        View button = findViewById(id);
-        Runnable step = () -> {
-            change.run();
-            showTime();
-        };
-        Runnable repeat = new Runnable() {
-            @Override
-            public void run() {
-                if (!button.isPressed()) return; // let go, or a screen reader's long click
-                step.run();
-                handler.postDelayed(this, STEP_REPEAT_MILLIS);
-            }
-        };
-        button.setOnClickListener(v -> step.run());
-        button.setOnLongClickListener(v -> {
-            step.run();
-            handler.postDelayed(repeat, STEP_REPEAT_MILLIS);
-            return true;
-        });
-    }
-
-    /**
-     * A key typed in a time box. The form takes the number as soon as it is one; an hour that no
-     * further digit can follow moves the typing on to the minute.
-     */
-    private void typed(TimeField box, Editable text) {
-        if (showingTime) return;
-        int value = TypedNumber.value(text, box.min(), box.max());
-        if (value < 0) return;
-        if (box == minuteBox) {
-            minute = value;
-        } else if (DateFormat.is24HourFormat(this)) {
-            hour = value;
-        } else {
-            hour = value % 12 + (hour >= 12 ? 12 : 0); // the AM/PM button keeps its half
-        }
-        describeTime();
-        if (box == hourBox && box.hasFocus() && TypedNumber.complete(text, box.min(), box.max())) {
-            minuteBox.requestFocus();
-        }
-    }
-
-    /** Typing ends: the keyboard goes, and the box that had it shows the number taken. */
-    private void endTyping() {
-        View focused = getCurrentFocus();
-        if (focused == null) return;
-        getSystemService(InputMethodManager.class).hideSoftInputFromWindow(focused.getWindowToken(), 0);
-        focused.clearFocus();
-    }
-
-    /** The box being typed in carries the highlight; the hour does when neither is. */
-    private void showActiveBox() {
-        boolean minuteActive = minuteBox.hasFocus();
-        markBox(hourBox, !minuteActive);
-        markBox(minuteBox, minuteActive);
-    }
-
-    private void markBox(TimeField box, boolean active) {
-        box.setBackgroundResource(active ? R.drawable.bg_time_active : R.drawable.bg_time_idle);
-        box.setTextColor(getColor(active ? R.color.on_primary_container : R.color.on_surface));
-    }
-
-    private void showTime() {
-        boolean is24 = DateFormat.is24HourFormat(this);
-        Locale locale = Locale.getDefault();
-        int shownHour = is24 ? hour : (hour % 12 == 0 ? 12 : hour % 12);
-        showingTime = true;
-        hourBox.setRange(is24 ? 0 : 1, is24 ? 23 : 12);
-        minuteBox.setRange(0, 59);
-        showNumber(hourBox, String.format(locale, is24 ? "%02d" : "%d", shownHour));
-        showNumber(minuteBox, String.format(locale, "%02d", minute));
-        showingTime = false;
-        describeTime();
-        amPm.setVisibility(is24 ? View.GONE : View.VISIBLE);
-        if (!is24) amPm.setText(new DateFormatSymbols(locale).getAmPmStrings()[hour < 12 ? 0 : 1]);
-    }
-
-    private static void showNumber(TimeField box, String number) {
-        box.setText(number);
-        if (box.hasFocus()) box.selectAll(); // the next key replaces it, as after a tap
-    }
-
-    private void describeTime() {
-        String time = Format.time(this, hour, minute);
-        hourBox.setLabel(getString(R.string.time_hour_label, time));
-        minuteBox.setLabel(getString(R.string.time_minute_label, time));
-    }
-
-    // --- Choices ---------------------------------------------------------------------------------
-
-    /** A grid of chips of which one is checked: the fade-in length, the snooze length. */
-    private static final class Choices {
-        final List<RadioButton> chips = new ArrayList<>();
-
-        int selected() {
-            for (int i = 0; i < chips.size(); i++) if (chips.get(i).isChecked()) return i;
-            return 0;
-        }
-
-        void select(int index) {
-            for (int i = 0; i < chips.size(); i++) chips.get(i).setChecked(i == index);
-        }
-    }
-
-    private void buildChoices() {
-        List<String> ramps = new ArrayList<>();
-        for (int s : Alarm.RAMP_CHOICES) ramps.add(Format.seconds(this, s));
-        ramp = choices(R.id.ramp, ramps);
-        List<String> snoozes = new ArrayList<>();
-        for (int m : Alarm.SNOOZE_CHOICES) snoozes.add(Format.snooze(this, m));
-        snooze = choices(R.id.snooze, snoozes);
-    }
-
-    private Choices choices(int gridId, List<String> labels) {
-        GridLayout grid = findViewById(gridId);
-        Choices choices = new Choices();
-        int margin = Math.round(4 * getResources().getDisplayMetrics().density);
-        for (String text : labels) {
-            RadioButton chip = (RadioButton) getLayoutInflater().inflate(R.layout.chip, grid, false);
-            chip.setText(text);
-            // The form's draft (onSaveInstanceState) restores the choice, not the view state.
-            chip.setSaveEnabled(false);
-            chip.setOnCheckedChangeListener((button, checked) -> {
-                if (!checked) return;
-                for (RadioButton other : choices.chips) if (other != button) other.setChecked(false);
-            });
-            GridLayout.LayoutParams params = new GridLayout.LayoutParams(
-                    GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
-            params.width = 0;
-            params.setMargins(margin, margin, margin, margin);
-            grid.addView(chip, params);
-            choices.chips.add(chip);
-        }
-        return choices;
-    }
-
     private void buildVolume() {
-        startVolume.setMin(1);
-        startVolume.setMax(100);
-        topVolume.setMin(1);
-        topVolume.setMax(100);
         SeekBar.OnSeekBarChangeListener listener = new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
@@ -462,15 +185,12 @@ public class EditActivity extends Activity {
     }
 
     private void showAlarm() {
-        hour = alarm.hour;
-        minute = alarm.minute;
-        showTime();
-        for (int i = 0; i < dayOrder.size(); i++) dayButtons.get(i).setChecked(alarm.hasDay(dayOrder.get(i)));
+        time.show(alarm.hour, alarm.minute);
+        days.show(alarm.days);
         label.setText(alarm.label);
         player.check(alarm.inYouTubeApp ? R.id.player_youtube_app : R.id.player_in_app);
-        playerHint.setText(alarm.inYouTubeApp ? R.string.player_youtube_app_hint : R.string.player_in_app_hint);
-        ramp.select(indexOf(Alarm.RAMP_CHOICES, alarm.rampSeconds, 2));
-        snooze.select(indexOf(Alarm.SNOOZE_CHOICES, alarm.snoozeMinutes, 3));
+        ramp.choose(alarm.rampSeconds);
+        snooze.choose(alarm.snoozeMinutes);
         topVolume.setProgress(alarm.maxVolume);
         startVolume.setProgress(alarm.startVolume);
         showVolumeValues();
@@ -478,11 +198,6 @@ public class EditActivity extends Activity {
         solveToStop.setChecked(alarm.solveToStop);
         showVideo();
         showStart();
-    }
-
-    private static int indexOf(int[] choices, int value, int fallback) {
-        for (int i = 0; i < choices.length; i++) if (choices[i] == value) return i;
-        return fallback;
     }
 
     private void setVideo(String id, int startSeconds, String title) {
@@ -549,13 +264,13 @@ public class EditActivity extends Activity {
      */
     private Alarm readForm() {
         Alarm a = alarm.copy();
-        a.hour = hour;
-        a.minute = minute;
-        a.days = checkedDays();
+        a.hour = time.hour();
+        a.minute = time.minute();
+        a.days = days.days();
         a.label = label.getText().toString().trim();
         a.inYouTubeApp = player.getCheckedRadioButtonId() == R.id.player_youtube_app;
-        a.rampSeconds = Alarm.RAMP_CHOICES[ramp.selected()];
-        a.snoozeMinutes = Alarm.SNOOZE_CHOICES[snooze.selected()];
+        a.rampSeconds = ramp.chosen();
+        a.snoozeMinutes = snooze.chosen();
         a.startVolume = startVolume.getProgress();
         a.maxVolume = topVolume.getProgress();
         a.vibrate = vibrate.isChecked();

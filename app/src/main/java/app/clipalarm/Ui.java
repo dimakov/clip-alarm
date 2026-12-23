@@ -7,8 +7,10 @@ import android.graphics.Insets;
 import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
+import android.text.Editable;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.text.TextWatcher;
 import android.text.style.ImageSpan;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,8 +19,9 @@ import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.time.ZonedDateTime;
+import java.util.function.Consumer;
 
-/** Small pieces the screens share: the header, icons on buttons, saving an alarm. */
+/** Small pieces the screens share: the header, icons on buttons, text as it changes, saving an alarm. */
 final class Ui {
     private Ui() {}
 
@@ -54,6 +57,22 @@ final class Ui {
             v.setPadding(edges.left, edges.top, edges.right, 0);
             bar.setPadding(bar.getPaddingLeft(), bar.getPaddingTop(), bar.getPaddingRight(), barBottom + edges.bottom);
             return WindowInsets.CONSUMED;
+        });
+    }
+
+    /** Runs {@code then} with the text of {@code box} each time it has changed. */
+    static void onText(TextView box, Consumer<CharSequence> then) {
+        box.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence text, int start, int before, int count) {}
+
+            @Override
+            public void afterTextChanged(Editable text) {
+                then.accept(text);
+            }
         });
     }
 
