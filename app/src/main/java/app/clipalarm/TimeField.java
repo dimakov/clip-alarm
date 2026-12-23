@@ -32,6 +32,8 @@ public final class TimeField extends EditText {
     private int min = 0;
     private int max = 99;
     private CharSequence label;
+    /** The finger that came down first: a drag follows it alone. */
+    private int finger;
     private float downY;
     private float stepY;
     private boolean dragging;
@@ -85,13 +87,17 @@ public final class TimeField extends EditText {
             case MotionEvent.ACTION_DOWN:
                 // The page must not scroll: an up or down drag here is for the number.
                 getParent().requestDisallowInterceptTouchEvent(true);
+                finger = event.getPointerId(0);
                 downY = event.getY();
                 dragging = false;
                 return super.onTouchEvent(event);
             case MotionEvent.ACTION_MOVE:
-                if (!dragging && Math.abs(event.getY() - downY) > touchSlop) {
+                int index = event.findPointerIndex(finger);
+                if (index < 0) return dragging || super.onTouchEvent(event); // it lifted, another is down
+                float y = event.getY(index);
+                if (!dragging && Math.abs(y - downY) > touchSlop) {
                     dragging = true;
-                    stepY = event.getY();
+                    stepY = y;
                     // The tap the text box saw starting is not one: no cursor, no long press.
                     MotionEvent cancel = MotionEvent.obtain(event);
                     cancel.setAction(MotionEvent.ACTION_CANCEL);
@@ -100,7 +106,7 @@ public final class TimeField extends EditText {
                     if (listener != null) listener.onDragStart(this);
                 }
                 if (!dragging) return super.onTouchEvent(event);
-                int steps = (int) ((stepY - event.getY()) / stepPx);
+                int steps = (int) ((stepY - y) / stepPx);
                 if (steps != 0) {
                     stepY -= steps * stepPx;
                     performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);

@@ -348,7 +348,8 @@ the same, byte for byte. Text in other scripts uses the phone's fonts.
   YouTube) as pills, each shown only when it applies. Slide to stop is a red
   handle on a dark track with *Slide to stop* and three chevrons: slid at
   least 70% of the way and let go it stops the alarm, let go sooner it
-  slides back, and a tap only nudges it. Screen readers see a *Stop alarm*
+  slides back, and a tap only nudges it. It follows the finger that took it
+  and no other. Screen readers see a *Stop alarm*
   button. Right to left it starts at the right and slides leftward. The
   volume keys snooze, as *Snooze* does; with snooze off they nudge the
   slider. Either way they do not change the volume here. Only this screen

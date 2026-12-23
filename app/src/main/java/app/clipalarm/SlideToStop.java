@@ -29,6 +29,8 @@ public class SlideToStop extends FrameLayout {
     private static final long SETTLE_MILLIS = 200;
     private static final long NUDGE_MILLIS = 120;
     private static final long FINISH_MILLIS = 100;
+    /** No finger. */
+    private static final int NONE = MotionEvent.INVALID_POINTER_ID;
 
     private final int touchSlop;
     /** How far beside the handle a touch still takes hold of it. */
@@ -37,9 +39,9 @@ public class SlideToStop extends FrameLayout {
     private View handle;
     private View label;
     private View chevrons;
-    /** The touch began on the handle, or close to it, so it may slide it. */
-    private boolean grabbed;
-    /** The touch has moved past the slop: a slide, not a tap. */
+    /** The finger that holds the handle: it came down on it, or close to it. Others do nothing meanwhile. */
+    private int finger = NONE;
+    /** That finger has moved past the slop: a slide, not a tap. */
     private boolean sliding;
     /** Far enough that letting go stops the alarm (felt as a tick when it is reached). */
     private boolean armed;
@@ -90,43 +92,65 @@ public class SlideToStop extends FrameLayout {
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (finished || !isEnabled()) return true;
+        int index = event.getActionIndex();
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                handle.animate().cancel();
-                grabbed = onHandle(event.getX());
-                sliding = false;
-                armed = false;
-                downX = event.getX();
-                downOffset = offset();
-                handle.setPressed(grabbed);
+            case MotionEvent.ACTION_POINTER_DOWN:
+                if (finger == NONE && onHandle(event.getX(index))) {
+                    take(event.getPointerId(index), event.getX(index));
+                }
                 return true;
             case MotionEvent.ACTION_MOVE:
                 follow(event);
                 return true;
+            case MotionEvent.ACTION_POINTER_UP:
             case MotionEvent.ACTION_UP:
-                follow(event);
-                handle.setPressed(false);
-                if (!sliding) {
-                    nudge();
-                } else if (offset() >= range() * STOP_AT) {
-                    finish();
-                } else {
-                    settle();
+                if (finger == NONE) {
+                    nudge(); // a tap beside the handle
+                } else if (event.getPointerId(index) == finger) {
+                    follow(event);
+                    letGo(false);
                 }
                 return true;
             case MotionEvent.ACTION_CANCEL:
-                handle.setPressed(false);
-                settle();
+                letGo(true);
                 return true;
             default:
                 return true;
         }
     }
 
-    /** Moves the handle with a finger that took hold of it. */
+    /** {@code finger} came down on the handle at {@code x}, and holds it until it lifts. */
+    private void take(int finger, float x) {
+        handle.animate().cancel();
+        this.finger = finger;
+        sliding = false;
+        armed = false;
+        downX = x;
+        downOffset = offset();
+        handle.setPressed(true);
+    }
+
+    /** The finger lifted, or ({@code canceled}) the touch was taken away. */
+    private void letGo(boolean canceled) {
+        finger = NONE;
+        handle.setPressed(false);
+        if (canceled) {
+            settle();
+        } else if (!sliding) {
+            nudge();
+        } else if (offset() >= range() * STOP_AT) {
+            finish();
+        } else {
+            settle();
+        }
+    }
+
+    /** Moves the handle with the finger that holds it, if one does. */
     private void follow(MotionEvent event) {
-        if (!grabbed) return;
-        float moved = (event.getX() - downX) * direction();
+        int index = event.findPointerIndex(finger);
+        if (index < 0) return;
+        float moved = (event.getX(index) - downX) * direction();
         if (!sliding && Math.abs(moved) > touchSlop) {
             sliding = true;
             getParent().requestDisallowInterceptTouchEvent(true);

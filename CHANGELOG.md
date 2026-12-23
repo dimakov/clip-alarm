@@ -10,6 +10,12 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: a second finger on the alarm screen could stop the alarm. With a thumb
+  on the slider's handle and another finger further along the track, lifting
+  the thumb made the handle jump to the other finger. The handle now follows
+  only the finger that took it, and it can be slid with a hand resting on the
+  track, which used to block it. The editor's hour and minute boxes follow one
+  finger too.
 - A video paused while it still loads (its alarm just moved to the YouTube app,
   or its screen was left) stays paused once it has loaded.
 - Fix: dark mode coming on by its schedule, or a change of text size or
