@@ -28,12 +28,13 @@ Changes not yet in a published APK are listed under *Unreleased*.
   pauses it again until it stays quiet. Checked on the Android 16 emulator:
   snoozed 1 to 3 seconds after YouTube opened, 19 tries, all quiet.
 - Fix: an alarm that plays in the YouTube app was silent when it rang again after
-  a snooze, for 40 seconds, and then the backup tone rang to the end. YouTube
-  still had the video open and paused, and opening it again does not make it play.
-  The app now sends YouTube a play button when nothing plays. Checked on the
-  Android 16 emulator with YouTube in front, from the home screen and from a
-  sleeping phone without a lock screen: the video plays 3 seconds after YouTube
-  opens.
+  a snooze, for 40 seconds, and then the backup tone rang to the end. So was the
+  next day's, if YouTube had stayed open since. YouTube still had the video open
+  and paused, and opening it again does not make it play. The app now sends
+  YouTube a play button when nothing plays. Checked on the Android 16 emulator
+  after a snooze and after a stop, with YouTube in front, from the home screen and
+  from a sleeping phone without a lock screen: the video plays 3 seconds after
+  YouTube opens.
 - Code review round 6 (the app works as before where nothing else is said). One
   alarm by itself is read and written as text; it used to travel to the ringing
   service and through a rotation of the editor as a list of one. Whether it plays
