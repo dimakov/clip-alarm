@@ -1,6 +1,5 @@
 package app.clipalarm;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
@@ -11,7 +10,6 @@ import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.text.format.DateFormat;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -297,30 +295,26 @@ public class EditActivity extends Activity {
         });
     }
 
-    // The touch listener only ends a held repeat; clicks and long clicks stay the button's own.
-    @SuppressLint("ClickableViewAccessibility")
-    private void stepper(int id, Runnable step) {
+    /** An arrow: one step for a click, and more for as long as it is held, by a finger or a key. */
+    private void stepper(int id, Runnable change) {
         View button = findViewById(id);
+        Runnable step = () -> {
+            change.run();
+            showTime();
+        };
         Runnable repeat = new Runnable() {
             @Override
             public void run() {
+                if (!button.isPressed()) return; // let go, or a screen reader's long click
                 step.run();
-                showTime();
                 handler.postDelayed(this, STEP_REPEAT_MILLIS);
             }
         };
-        button.setOnClickListener(v -> {
-            step.run();
-            showTime();
-        });
+        button.setOnClickListener(v -> step.run());
         button.setOnLongClickListener(v -> {
-            handler.post(repeat);
+            step.run();
+            handler.postDelayed(repeat, STEP_REPEAT_MILLIS);
             return true;
-        });
-        button.setOnTouchListener((v, event) -> {
-            int action = event.getActionMasked();
-            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) handler.removeCallbacks(repeat);
-            return false;
         });
     }
 

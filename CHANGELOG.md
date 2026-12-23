@@ -10,6 +10,9 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: an arrow over or under the hour and the minute, held with a keyboard's
+  Enter key or by a screen reader's long press, went on stepping after it was
+  let go, until the editor was closed. It now steps only while it is held.
 - Fix: a second finger on the alarm screen could stop the alarm. With a thumb
   on the slider's handle and another finger further along the track, lifting
   the thumb made the handle jump to the other finger. The handle now follows
