@@ -10,6 +10,9 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: an alarm begun from Share in the YouTube app and left half done was not
+  among the recent apps, so there was no way back to it. It is now, until it
+  is saved or canceled; saving still returns to YouTube.
 - Fix: with the *Ringing alarm* category turned off, to Silent, or without
   *Pop on screen* in Android's notification settings, an alarm on a locked
   phone left the screen dark and rang with the backup tone only, and the app
