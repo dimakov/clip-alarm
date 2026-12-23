@@ -272,6 +272,7 @@ final class VideoPlayer {
             post(() -> {
                 ready = true;
                 call("setVol(" + volume + ")"); // the page has the one it was loaded with
+                if (paused) call("pauseVideo()"); // the page plays by itself once it is ready
             });
         }
 

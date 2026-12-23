@@ -10,6 +10,8 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- A video paused while it still loads (its alarm just moved to the YouTube app,
+  or its screen was left) stays paused once it has loaded.
 - Fix: dark mode coming on by its schedule, or a change of text size or
   language, rebuilt the alarm screen in mid-ring: its video loaded again from
   the start, and a sum half typed in was lost. The screen now stays as it is.
