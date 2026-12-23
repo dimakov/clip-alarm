@@ -10,6 +10,12 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: on Android 11 to 14, a Do Not Disturb schedule with settings of its own
+  that silence media made a video alarm silent. The app looked at the general
+  Do Not Disturb settings, saw media let through, and played the video unheard.
+  It now asks what all active schedules together let through, as it did on
+  Android 15 and later, and rings with the backup tone. Checked on the
+  Android 14 emulator with a "Sleeping" schedule: silent before, the tone now.
 - Fix: an alarm begun from Share in the YouTube app and left half done was not
   among the recent apps, so there was no way back to it. It is now, until it
   is saved or canceled; saving still returns to YouTube.

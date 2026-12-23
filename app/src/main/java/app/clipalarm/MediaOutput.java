@@ -92,8 +92,9 @@ final class MediaOutput {
     private static boolean silencedByDnd(NotificationManager notifications) {
         int filter = notifications.getCurrentInterruptionFilter();
         if (filter != NotificationManager.INTERRUPTION_FILTER_PRIORITY) return silencesMedia(filter, 0);
-        // Android 15 and later: the policy of every Do Not Disturb mode that is on, together.
-        NotificationManager.Policy policy = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+        // Android 11 and later: what every Do Not Disturb schedule and mode that is on lets through,
+        // together. The other call gives only the settings of Do Not Disturb switched on by hand.
+        NotificationManager.Policy policy = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
                 ? notifications.getConsolidatedNotificationPolicy()
                 : notifications.getNotificationPolicy();
         return policy != null && silencesMedia(filter, policy.priorityCategories);

@@ -80,7 +80,8 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
   limit. So at ring start, and every quarter second while the video carries
   the ring, the service asks where media plays (`getAudioDevicesForAttributes`
   on Android 13 and later; before, whether headphones or a Bluetooth or USB
-  audio device are connected) and what Do Not Disturb lets through. Media
+  audio device are connected) and what Do Not Disturb lets through (on Android
+  11 and later, all its active schedules together). Media
   anywhere but the phone's speaker, or silenced, and the backup tone rings
   instead, for the rest of the ring: Android plays the alarm stream from the
   speaker as well as the headphones. The video stops (or does not start), the
