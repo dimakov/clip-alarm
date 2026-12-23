@@ -71,7 +71,7 @@ public class RingService extends Service {
         if (!this.videoPlaying) startTone("video did not start");
     };
     private final Runnable stallCheck = () -> {
-        if (!this.videoPlaying) startTone("video stopped playing");
+        if (!this.videoPlaying) startTone("video stopped playing", false);
     };
     private final Runnable limit = this::stopByLimit;
 
@@ -411,7 +411,7 @@ public class RingService extends Service {
         if (audio.isMusicActive()) {
             stopTone();
         } else {
-            startTone("nothing playing after the handoff");
+            startTone("nothing playing after the handoff", false);
         }
         handler.postDelayed(externalCheck, STALL_TIMEOUT_MILLIS);
     }
@@ -553,13 +553,20 @@ public class RingService extends Service {
     }
 
     private void startTone(String why) {
+        startTone(why, true);
+    }
+
+    /**
+     * {@code takeFocus}: other apps pause what they play. Not while the video may go on by itself,
+     * stalled here or in the YouTube app: it has the audio focus, pauses when it loses it, and waits
+     * to get it back, which would only happen once it plays again.
+     */
+    private void startTone(String why, boolean takeFocus) {
         if (tone != null || alarm == null) return;
         Log.i(Scheduler.TAG, "backup tone: " + why);
         report("backup tone: " + why);
         tone = new BackupTone(this, AlarmStore.backupTone(this));
-        // After a handoff without the audio focus: the YouTube app pauses for a focus loss and
-        // would wait for the focus to come back, which only happens once it plays again.
-        tone.start(ramp.gain(elapsed()), !handedOff);
+        tone.start(ramp.gain(elapsed()), takeFocus);
     }
 
     private void stopTone() {

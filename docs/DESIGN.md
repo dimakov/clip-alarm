@@ -61,7 +61,10 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
 - **The backup tone is the safety net.** The service starts it if the alarm
   screen has not reported "video playing" within a few seconds (the heads-up
   case), or if the video fails. When the video starts, the tone stops. The tone
-  uses the alarm audio stream, so it rings even with media muted.
+  uses the alarm audio stream, so it rings even with media muted. It takes the
+  audio focus, so that other apps pause, but not from a video that has only
+  stalled (here or in the YouTube app): that one would pause itself, and wait
+  for the focus until the tone stops, which waits for the video.
 - **The video only where it is heard.** The video plays on the phone's media
   sound, which goes to headphones or a Bluetooth device whenever one is
   connected, and which Do Not Disturb silences in total silence and in

@@ -10,6 +10,12 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: when the connection dropped in mid-ring for longer than the video had
+  loaded ahead, the backup tone took over and then rang to the end, even with
+  the connection back. The tone had taken the audio focus, so the video
+  paused itself and waited to get it back. It now leaves the focus with a
+  video that has only stalled. On the Android 16 emulator the video went on
+  11 s after the connection came back, and the tone stopped.
 - An alarm whose app dies in mid-ring rings again within 30 seconds: after a
   crash, say, or when Android updates the app or WebView, which ends the app.
   It rings with the backup tone then, since the video player may have been the
