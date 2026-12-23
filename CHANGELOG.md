@@ -10,6 +10,9 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- An alarm without a video, or with media silenced, that rings again after the
+  app died gives that as the reason for its backup tone, not a video player that
+  stopped working. Checked on the Android 14 emulator.
 - Fix: on Android 13 to 15, Back closed the alarm screen, which stopped the
   video and brought the backup tone, and left *Browse YouTube* altogether
   instead of going back a page. Android ignored the app's own handling of Back

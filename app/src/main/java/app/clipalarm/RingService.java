@@ -237,7 +237,8 @@ public class RingService extends Service {
         screenShown = false;
         videoPlaying = false;
         videoEverPlayed = false;
-        noVideo = again ? NoVideo.PLAYER_DIED : NoVideo.at(this, alarm, media);
+        noVideo = NoVideo.at(this, alarm, media);
+        if (again && noVideo == null) noVideo = NoVideo.PLAYER_DIED; // the likeliest cause
         handedOff = false;
         lastStreamIndex = -1;
         Log.i(Scheduler.TAG, "ringing alarm " + alarm.id + (test ? " (test)" : "") + ", " + media
