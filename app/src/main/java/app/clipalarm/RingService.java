@@ -5,6 +5,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.os.Handler;
 import android.os.IBinder;
@@ -67,7 +68,7 @@ public class RingService extends Service {
         if (!this.videoPlaying) startTone("video did not start");
     };
     private final Runnable stallCheck = () -> {
-        if (!this.videoPlaying) startTone("video stopped playing", false);
+        if (!this.videoPlaying) startTone("video stopped playing");
     };
     private final Runnable limit = this::stopByLimit;
 
@@ -83,6 +84,15 @@ public class RingService extends Service {
     private Listener listener;
 
     private AudioManager audio;
+    /**
+     * The audio focus, from a ring's start until the phone's own media volume is back: other apps
+     * pause what they play, and go on at that volume. The video takes it over when it plays, and
+     * nothing takes it from the video: one that has only stalled, here or in the YouTube app, would
+     * pause and wait to get it back, which would only happen once it plays again.
+     */
+    private final AudioFocusRequest focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(BackupTone.attributes())
+            .build();
     private BackupTone tone;
     private Vibrator vibrator;
     private PowerManager.WakeLock wakeLock;
@@ -92,7 +102,8 @@ public class RingService extends Service {
     private NoVideo noVideo;
     /** The video went to the YouTube app: the ramp moves to the phone's media volume. */
     private boolean handedOff;
-    private int lastStreamIndex = -1;
+    /** The phone's media volume step this ring has set, or -1. */
+    private int mediaStep = -1;
     private final Runnable externalCheck = this::checkExternal;
     /** The latest start: stopping by it leaves alone an alarm that started the service a moment ago. */
     private int lastStart;
@@ -240,7 +251,7 @@ public class RingService extends Service {
         noVideo = NoVideo.at(this, alarm, media);
         if (again && noVideo == null) noVideo = NoVideo.PLAYER_DIED; // the likeliest cause
         handedOff = false;
-        lastStreamIndex = -1;
+        mediaStep = -1;
         Log.i(Scheduler.TAG, "ringing alarm " + alarm.id + (test ? " (test)" : "") + ", " + media
                 + ", volume " + ramp.describe());
         if (again) {
@@ -260,11 +271,10 @@ public class RingService extends Service {
 
         youTube.forgetPause();
         volume.takeOver();
+        audio.requestAudioFocus(focus);
         if (noVideo != null) {
             startTone(noVideo.reason);
         } else {
-            // The in-app player carries the ramp; the phone's media volume sits at the top level.
-            volume.set(ramp.topStep());
             handler.postDelayed(screenCheck, SCREEN_TIMEOUT_MILLIS);
         }
         openScreen();
@@ -340,7 +350,11 @@ public class RingService extends Service {
         }
         screenShown = true;
         handler.removeCallbacks(screenCheck);
-        if (canPlayVideo() && !videoPlaying && !handedOff) {
+        if (!canPlayVideo() || handedOff) return;
+        // The in-app player carries the ramp; the phone's media volume sits at the top level. Not
+        // sooner: what another app was playing would be heard at it until that app had paused.
+        setMediaStep(ramp.topStep());
+        if (!videoPlaying) {
             handler.removeCallbacks(videoCheck);
             handler.postDelayed(videoCheck, videoEverPlayed ? STALL_TIMEOUT_MILLIS : VIDEO_START_TIMEOUT_MILLIS);
         }
@@ -406,7 +420,7 @@ public class RingService extends Service {
         handler.removeCallbacks(screenCheck);
         stopVideoChecks();
         stopTone();
-        applyStreamRamp();
+        setMediaStep(ramp.streamStep(elapsed()));
         handler.postDelayed(externalCheck, VIDEO_START_TIMEOUT_MILLIS);
         return true;
     }
@@ -417,19 +431,17 @@ public class RingService extends Service {
         if (audio.isMusicActive()) {
             stopTone();
         } else {
-            startTone("nothing playing after the handoff", false);
+            startTone("nothing playing after the handoff");
         }
         handler.postDelayed(externalCheck, STALL_TIMEOUT_MILLIS);
     }
 
-    /** The ramp on the phone's media volume, step by step (the YouTube app's own volume is out of reach). */
-    private void applyStreamRamp() {
-        int index = ramp.streamStep(elapsed());
-        if (index != lastStreamIndex) {
-            Log.i(Scheduler.TAG, "media volume step " + index);
-            lastStreamIndex = index;
-            volume.set(index);
-        }
+    /** Sets the phone's media volume for the video, unless this ring has it there already. */
+    private void setMediaStep(int step) {
+        if (step == mediaStep) return;
+        Log.i(Scheduler.TAG, "media volume step " + step);
+        mediaStep = step;
+        volume.set(step);
     }
 
     // --- Stop and snooze ------------------------------------------------------------------
@@ -487,8 +499,12 @@ public class RingService extends Service {
         volume.putBack(this::shutDown);
     }
 
-    /** The notification goes; the service too, or stays unseen while a pause waits for YouTube to start. */
+    /**
+     * Other apps may play on, and the notification goes; the service too, or stays unseen while a
+     * pause waits for YouTube to start.
+     */
     private void shutDown() {
+        audio.abandonAudioFocusRequest(focus);
         stopForeground(STOP_FOREGROUND_REMOVE);
         youTube.whenPaused(() -> stopSelf(lastStart));
     }
@@ -498,6 +514,7 @@ public class RingService extends Service {
         if (alarm != null) {
             endRinging();
             volume.restore();
+            audio.abandonAudioFocusRequest(focus);
         }
         if (current == this) current = null;
         if (wakeLock.isHeld()) wakeLock.release();
@@ -514,7 +531,8 @@ public class RingService extends Service {
     private void tick() {
         if (tone != null) tone.setGain(ramp.gain(elapsed()));
         if (canPlayVideo()) checkHearing();
-        if (handedOff) applyStreamRamp();
+        // The YouTube app's own volume is out of reach: the ramp goes on through the phone's.
+        if (handedOff) setMediaStep(ramp.streamStep(elapsed()));
         handler.postDelayed(tick, TICK_MILLIS);
     }
 
@@ -559,20 +577,11 @@ public class RingService extends Service {
     }
 
     private void startTone(String why) {
-        startTone(why, true);
-    }
-
-    /**
-     * {@code takeFocus}: other apps pause what they play. Not while the video may go on by itself,
-     * stalled here or in the YouTube app: it has the audio focus, pauses when it loses it, and waits
-     * to get it back, which would only happen once it plays again.
-     */
-    private void startTone(String why, boolean takeFocus) {
         if (tone != null || alarm == null) return;
         Log.i(Scheduler.TAG, "backup tone: " + why);
         report("backup tone: " + why);
         tone = new BackupTone(this, AlarmStore.backupTone(this));
-        tone.start(ramp.gain(elapsed()), takeFocus);
+        tone.start(ramp.gain(elapsed()));
     }
 
     private void stopTone() {

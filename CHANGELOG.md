@@ -10,6 +10,13 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: music or white noise that another app was playing when an alarm rang was
+  heard at the alarm's volume until the video began (14 seconds on the emulator),
+  and again for a moment after Stop. Other apps now pause as the alarm starts,
+  before the media volume is raised, and go on once it is back. With the phone in
+  use, where only the heads-up shows, the media volume is left alone. Checked on
+  the Android 16 emulator, locked and in use.
+
 ## 14 — v0.14 (2026-12-23)
 
 `releases/clip-alarm-014-v0.14.apk`, SHA-256

@@ -66,12 +66,16 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
 - **The backup tone is the safety net.** The service starts it if the alarm
   screen has not reported "video playing" within a few seconds (the heads-up
   case), or if the video fails. When the video starts, the tone stops. The tone
-  uses the alarm audio stream, so it rings even with media muted. It takes the
-  audio focus, so that other apps pause, but not from a video that has only
-  stalled (here or in the YouTube app): that one would pause itself, and wait
-  for the focus until the tone stops, which waits for the video. The tone is
-  the one chosen in Settings; if that cannot be played, or fails while it
-  plays, the phone's alarm sound, and then beeps the app makes itself.
+  uses the alarm audio stream, so it rings even with media muted. It is the one
+  chosen in Settings; if that cannot be played, or fails while it plays, the
+  phone's alarm sound, and then beeps the app makes itself.
+- **Other apps pause for the ring.** The service takes the audio focus as the
+  ring starts, before it touches the media volume, and gives it back once the
+  phone's own volume is back: music or white noise is never heard at the
+  alarm's volume. The video takes the focus over when it plays. The service
+  does not ask for it a second time, not even when the tone stands in for a
+  stalled video (here or in the YouTube app): that one would pause itself, and
+  wait for the focus until the tone stops, which waits for the video.
 - **The video only where it is heard.** The video plays on the phone's media
   sound, which goes to headphones or a Bluetooth device whenever one is
   connected, and which Do Not Disturb silences in total silence and in
@@ -160,9 +164,10 @@ control over the volume.
   the range through -40 dB at 20 % and -17 dB at 60 % to 0 at the top, so the
   steps are already close to even in decibels). The alarm's levels are read on
   that curve, and the ring follows a straight line in decibels from the start
-  level to the top. At ring start the media volume is set to the first step at
-  or above the top level, and the player's own volume (`setVolume`, a plain
-  gain) follows the line under it. YouTube takes whole numbers only (10.5 is
+  level to the top. When the alarm screen shows, the media volume is set to the
+  first step at or above the top level, and the player's own volume
+  (`setVolume`, a plain gain) follows the line under it. A phone in use, which
+  shows the heads-up only, keeps its volume. YouTube takes whole numbers only (10.5 is
   10, 0.5 is silence), so the quietest it plays is 1, 40 dB under that step,
   and the lowest numbers are coarse steps (1 to 2 is 6 dB, 2 to 3 is 3.5 dB).
   The line starts no lower than that floor, so a start further down begins

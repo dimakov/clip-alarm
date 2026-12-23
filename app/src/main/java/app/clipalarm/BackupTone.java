@@ -2,9 +2,7 @@ package app.clipalarm;
 
 import android.content.Context;
 import android.media.AudioAttributes;
-import android.media.AudioFocusRequest;
 import android.media.AudioFormat;
-import android.media.AudioManager;
 import android.media.AudioTrack;
 import android.media.MediaPlayer;
 import android.media.RingtoneManager;
@@ -28,7 +26,6 @@ final class BackupTone {
     private float gain;
     private MediaPlayer player;
     private AudioTrack beeps;
-    private AudioFocusRequest focus;
 
     BackupTone(Context context, String chosenUri) {
         this.context = context;
@@ -46,15 +43,9 @@ final class BackupTone {
                 .build();
     }
 
-    /** Starts at {@code gain}. With {@code takeFocus} other apps pause what they play until {@link #stop}. */
-    void start(float gain, boolean takeFocus) {
+    /** Starts at {@code gain}. */
+    void start(float gain) {
         this.gain = gain;
-        if (takeFocus) {
-            focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-                    .setAudioAttributes(attributes())
-                    .build();
-            context.getSystemService(AudioManager.class).requestAudioFocus(focus);
-        }
         playNext();
     }
 
@@ -152,10 +143,6 @@ final class BackupTone {
             }
             beeps.release();
             beeps = null;
-        }
-        if (focus != null) {
-            context.getSystemService(AudioManager.class).abandonAudioFocusRequest(focus);
-            focus = null;
         }
     }
 }
