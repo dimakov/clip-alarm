@@ -76,7 +76,7 @@ public class RingService extends Service {
     private final Runnable limit = this::stopByLimit;
 
     private Alarm alarm;
-    /** Counts rings, so an alarm screen can tell its ring from one that replaced it. */
+    /** Counts rings, so an alarm screen, and Android, can tell a ring from the one it replaced. */
     private int session;
     private boolean test;
     private long startedAt;
@@ -186,7 +186,7 @@ public class RingService extends Service {
             nothingToRing();
             return;
         }
-        if (!toForeground(Notifications.ringing(this, next, false))) {
+        if (!toForeground(session + 1, Notifications.ringing(this, next, false))) {
             if (!action.equals(ACTION_TEST)) Ringer.couldNotRing(this, next);
             if (alarm == null) stopSelf(lastStart);
             return;
@@ -198,16 +198,21 @@ public class RingService extends Service {
     /** Started for a media volume to put back, or an alarm that is gone. What rings already, rings on. */
     private void nothingToRing() {
         if (alarm != null) return;
-        toForeground(Notifications.unseen(this));
+        toForeground(session + 1, Notifications.unseen(this));
         volume.takeOver();
         volume.restore();
         shutDown();
     }
 
-    /** Shows the service's notification, which Android asks for within seconds of its start. False when it refuses. */
-    private boolean toForeground(Notification notification) {
+    /**
+     * Shows the service's notification, which Android asks for within seconds of its start, in place
+     * of the one it showed. False when Android refuses. Each ring has an {@code id} of its own, its
+     * {@link #session}: Android opens the alarm screen, or shows the pop-up, for a new notification
+     * only, and not for one that changes from one alarm to the next.
+     */
+    private boolean toForeground(int id, Notification notification) {
         try {
-            startForeground(Notifications.ID_RINGING, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            startForeground(id, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             return true;
         } catch (RuntimeException e) {
             Log.w(Scheduler.TAG, "ringing service not allowed in the foreground", e);
@@ -330,7 +335,7 @@ public class RingService extends Service {
     void onScreenShown() {
         if (!screenShown) {
             report("alarm screen shown");
-            toForeground(Notifications.ringing(this, alarm, true));
+            toForeground(session, Notifications.ringing(this, alarm, true));
         }
         screenShown = true;
         handler.removeCallbacks(screenCheck);

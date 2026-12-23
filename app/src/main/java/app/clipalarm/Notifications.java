@@ -21,7 +21,7 @@ final class Notifications {
     /** The group of the ringing notification once the alarm screen is up; nothing else is in it. */
     private static final String GROUP_QUIET = "ringing_quiet";
 
-    static final int ID_RINGING = 1;
+    /** Above the ringing service's, which are its count of rings. */
     private static final int ID_COULD_NOT_RING_BASE = 20_000;
 
     private Notifications() {}

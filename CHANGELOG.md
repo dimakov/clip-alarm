@@ -10,6 +10,13 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: a second alarm that came due while the first still rang, its alarm
+  screen left with Home, did not light up a sleeping phone or open its alarm
+  screen: only its backup tone rang, never its video. Both used the same
+  notification, and Android opens the alarm screen only for a new one. Each
+  ring now posts its own. Checked on the Android 16 emulator: the sleeping
+  phone lights up with the second alarm's screen and plays its video, and a
+  phone in use shows its pop-up.
 - Fix: when the connection dropped in mid-ring for longer than the video had
   loaded ahead, the backup tone took over and then rang to the end, even with
   the connection back. The tone had taken the audio focus, so the video
