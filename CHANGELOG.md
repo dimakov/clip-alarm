@@ -10,6 +10,10 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: a backup tone that failed after it had begun, as with a damaged sound
+  file, left the alarm silent. The phone's own alarm sound now takes over, and
+  beeps made in the app if that fails too. Checked on the Android 16 emulator
+  with a sound file damaged halfway.
 - Fix: with the phone on its side, the alarm screen had no room for the video,
   cut the slider off and hid *Snooze*, and *Browse YouTube* showed no page at
   all. Both screens now stay upright, as most lock screens do. (Android 16 and

@@ -69,7 +69,9 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
   uses the alarm audio stream, so it rings even with media muted. It takes the
   audio focus, so that other apps pause, but not from a video that has only
   stalled (here or in the YouTube app): that one would pause itself, and wait
-  for the focus until the tone stops, which waits for the video.
+  for the focus until the tone stops, which waits for the video. The tone is
+  the one chosen in Settings; if that cannot be played, or fails while it
+  plays, the phone's alarm sound, and then beeps the app makes itself.
 - **The video only where it is heard.** The video plays on the phone's media
   sound, which goes to headphones or a Bluetooth device whenever one is
   connected, and which Do Not Disturb silences in total silence and in

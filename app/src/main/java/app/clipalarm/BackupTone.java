@@ -10,24 +10,32 @@ import android.media.MediaPlayer;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.util.Log;
+import java.util.Arrays;
+import java.util.Iterator;
 
 /**
  * The sound that plays when the video cannot: the tone chosen in Settings, else the phone's
- * alarm sound, else (when neither can be read, as before the first unlock) beeps made here.
- * On the alarm stream, so it rings with media muted. Looped; its gain follows the ramp.
+ * alarm sound, else (when neither can be played, as before the first unlock) beeps made here.
+ * One that fails while it plays gives way to the next. On the alarm stream, so it rings with
+ * media muted. Looped; its gain follows the ramp.
  */
 final class BackupTone {
     private static final int RATE = 44_100;
 
     private final Context context;
-    private final String chosen;
+    /** The sounds not tried yet. */
+    private final Iterator<Uri> sounds;
+    private float gain;
     private MediaPlayer player;
     private AudioTrack beeps;
     private AudioFocusRequest focus;
 
     BackupTone(Context context, String chosenUri) {
         this.context = context;
-        this.chosen = chosenUri;
+        sounds = Arrays.asList(
+                chosenUri == null ? null : Uri.parse(chosenUri),
+                RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM),
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)).iterator();
     }
 
     /** An alarm's sound, and its vibration. */
@@ -40,13 +48,20 @@ final class BackupTone {
 
     /** Starts at {@code gain}. With {@code takeFocus} other apps pause what they play until {@link #stop}. */
     void start(float gain, boolean takeFocus) {
+        this.gain = gain;
         if (takeFocus) {
             focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                     .setAudioAttributes(attributes())
                     .build();
             context.getSystemService(AudioManager.class).requestAudioFocus(focus);
         }
-        for (Uri uri : candidates()) {
+        playNext();
+    }
+
+    /** Plays the next sound that starts, or the beeps when none is left. */
+    private void playNext() {
+        while (sounds.hasNext()) {
+            Uri uri = sounds.next();
             if (uri == null) continue;
             MediaPlayer p = new MediaPlayer();
             try {
@@ -55,6 +70,14 @@ final class BackupTone {
                 p.setLooping(true);
                 p.prepare();
                 p.setVolume(gain, gain);
+                // One in a format the phone cannot play often says so only now.
+                p.setOnErrorListener((failed, what, extra) -> {
+                    Log.w(Scheduler.TAG, "backup tone " + uri + " stopped: error " + what + ", " + extra);
+                    failed.release();
+                    player = null;
+                    playNext();
+                    return true;
+                });
                 p.start();
                 player = p;
                 return;
@@ -63,20 +86,11 @@ final class BackupTone {
                 p.release();
             }
         }
-        startBeeps(gain);
-    }
-
-    private Uri[] candidates() {
-        Uri picked = chosen == null ? null : Uri.parse(chosen);
-        return new Uri[] {
-            picked,
-            RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM),
-            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-        };
+        startBeeps();
     }
 
     /** Two short 880 Hz beeps a second, built in memory: needs no file and no media provider. */
-    private void startBeeps(float gain) {
+    private void startBeeps() {
         int frames = RATE;
         short[] pcm = new short[frames];
         int beep = RATE * 15 / 100;
@@ -111,6 +125,7 @@ final class BackupTone {
     }
 
     void setGain(float gain) {
+        this.gain = gain;
         try {
             if (player != null) player.setVolume(gain, gain);
             if (beeps != null) beeps.setVolume(gain);
