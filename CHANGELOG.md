@@ -10,6 +10,10 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: with the phone on its side, the alarm screen had no room for the video,
+  cut the slider off and hid *Snooze*, and *Browse YouTube* showed no page at
+  all. Both screens now stay upright, as most lock screens do. (Android 16 and
+  later turns them all the same on tablets, which have the room.)
 - Fix: a very long label pushed the video off the alarm screen's middle and
   made it smaller. The label now takes at most two lines there.
 - Fix: a one-time alarm saved in the editor while it was snoozed showed its

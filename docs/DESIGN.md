@@ -342,7 +342,7 @@ the same, byte for byte. Text in other scripts uses the phone's fonts.
   (this app or the YouTube app); fade-in, start and top volume; snooze
   length, vibration and *Solve a sum to stop*. *Cancel*, *Test* and *Save* along the bottom,
   *Delete alarm* (red, with a trash-can icon) centered under the last card.
-- **Alarm screen**: always dark: a large clock, label and video title, the
+- **Alarm screen**: always dark, and upright on a phone: a large clock, label and video title, the
   video in a rounded 16:9 frame (never under 200dp), a status line, *slide
   to stop*, and under it *Snooze · 10 min* and *YouTube* (Continue in
   YouTube) as pills, each shown only when it applies. Slide to stop is a red
