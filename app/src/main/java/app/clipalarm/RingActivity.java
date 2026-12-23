@@ -70,7 +70,7 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
 
         RingService service = RingService.current();
-        if (service == null || service.alarm() == null) {
+        if (!RingService.ringing()) {
             // Already stopped (from the notification, or by the ring limit).
             finish();
             return;
@@ -158,7 +158,7 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
     /** The ringing service while it still rings this screen's ring, else null. */
     private RingService ours() {
         RingService s = RingService.current();
-        return s != null && s.alarm() != null && s.session() == shownSession ? s : null;
+        return RingService.ringing() && s.session() == shownSession ? s : null;
     }
 
     /**
@@ -353,8 +353,7 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
         super.onNewIntent(intent);
         // Opened again (from the notification); a second alarm that replaced the first needs
         // its own video and label.
-        RingService s = RingService.current();
-        if (s != null && s.alarm() != null && s.session() != shownSession) recreate();
+        if (RingService.ringing() && ours() == null) recreate();
     }
 
     private void tick() {

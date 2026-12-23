@@ -6,19 +6,30 @@ import android.content.Intent;
 import android.util.Log;
 
 /**
- * Receives what the app booked with AlarmManager: an alarm's ring, which it hands to {@link
- * Ringer}, and another look at a volume that could not go back ({@link MediaVolume}).
- * Direct-boot aware, so it works before the first unlock after a reboot.
+ * Receives what the app booked with AlarmManager: an alarm's ring and the guard of one that rings,
+ * which it hands to {@link Ringer}, and another look at a volume that could not go back ({@link
+ * MediaVolume}). Direct-boot aware, so it works before the first unlock after a reboot.
  */
 public class AlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (MediaVolume.ACTION_RETRY.equals(intent.getAction())) {
-            MediaVolume.retry(context);
-            return;
-        }
-        if (!Scheduler.ACTION_FIRE.equals(intent.getAction())) return;
         int id = intent.getIntExtra(Scheduler.EXTRA_ID, 0);
+        switch (String.valueOf(intent.getAction())) {
+            case Scheduler.ACTION_FIRE:
+                fire(context, intent, id);
+                break;
+            case Ringer.ACTION_GUARD:
+                Ringer.onGuard(context, id);
+                break;
+            case MediaVolume.ACTION_RETRY:
+                MediaVolume.retry(context);
+                break;
+            default:
+                break;
+        }
+    }
+
+    private static void fire(Context context, Intent intent, int id) {
         long time = intent.getLongExtra(Scheduler.EXTRA_TIME, 0);
         Alarm alarm = AlarmStore.get(context, id);
         if (alarm == null) return;

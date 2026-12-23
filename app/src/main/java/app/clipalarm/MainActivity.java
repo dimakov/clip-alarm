@@ -84,8 +84,7 @@ public class MainActivity extends Activity {
         super.onResume();
         // An alarm still ringing (its screen left, or no notification to reach it by when
         // notifications are off): back to its screen, where Stop and Snooze are.
-        RingService ringing = RingService.current();
-        if (ringing != null && ringing.alarm() != null) {
+        if (RingService.ringing()) {
             startActivity(new Intent(this, RingActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         }
         // Cheap, and repairs bookings lost to a force stop.

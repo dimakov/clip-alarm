@@ -88,6 +88,16 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
   alarm screen handles it (`onRenderProcessGone`): the video is dropped for
   the rest of the ring, as for headphones, and the backup tone rings. *Browse
   YouTube* handles it too, since an alarm can ring while it is open.
+- **The app can die.** Whatever ends the app in mid-ring (a crash, an update of
+  the app or of WebView), the ring has a guard: an exact alarm 30 seconds
+  ahead, which the ringing service moves on every 10 seconds and Stop, Snooze
+  and the ring limit cancel (`Ringer.guard`). It comes due only when nothing
+  moved it on, and then the alarm rings again, with the backup tone, since the
+  player is the likeliest cause. That second ring has no guard: Android starts
+  nothing for an app that crashes twice within a minute. A force stop cancels
+  the app's alarms, the guard with them. When the app starts again it also
+  looks for a media volume that a cut-off ring left behind
+  (`MediaVolume.bookAgain`).
 - **After a reboot.** Alarms are stored in device-protected storage and the
   receivers are direct-boot aware, so an alarm still rings after an overnight
   update reboot, before the first unlock. The video player (WebView) cannot run

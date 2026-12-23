@@ -10,6 +10,15 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- An alarm whose app dies in mid-ring rings again within 30 seconds: after a
+  crash, say, or when Android updates the app or WebView, which ends the app.
+  It rings with the backup tone then, since the video player may have been the
+  cause, and the alarm screen opens on a sleeping phone as for any ring. The
+  media volume such a ring had set also goes back, after its Stop or, if the
+  phone restarted meanwhile, after the restart. Checked on the Android 16
+  emulator: the app was crashed during a ring and the phone put to sleep; 27 s
+  later it rang, Stop put the volume back from 14 to 5, and nothing rang in
+  the 40 s after an ordinary Stop or Snooze.
 - Fix: when the process WebView plays the video in died during a ring, by a
   crash or for memory, Android ended the whole app: the alarm went silent, its
   notification went, and the phone's media volume stayed at the alarm's level.

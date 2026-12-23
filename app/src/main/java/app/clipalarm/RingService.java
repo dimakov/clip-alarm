@@ -27,7 +27,8 @@ import java.util.List;
  * through {@link #current()}.
  */
 public class RingService extends Service {
-    static final String ACTION_RING = "app.clipalarm.action.RING";
+    private static final String ACTION_RING = "app.clipalarm.action.RING";
+    private static final String ACTION_RING_AGAIN = "app.clipalarm.action.RING_AGAIN";
     static final String ACTION_TEST = "app.clipalarm.action.TEST";
     static final String ACTION_STOP = "app.clipalarm.action.STOP";
     static final String ACTION_SNOOZE = "app.clipalarm.action.SNOOZE";
@@ -41,6 +42,8 @@ public class RingService extends Service {
     /** A video that stops playing (buffering, network lost, paused) for this long brings the tone. */
     private static final long STALL_TIMEOUT_MILLIS = 20_000;
     private static final long TICK_MILLIS = 250;
+    /** How often the ring's guard ({@link Ringer#guard}) is moved ahead: well before it comes due. */
+    private static final long GUARD_EVERY_MILLIS = 10_000;
     private static final long[] VIBRATION = {0, 600, 900};
 
     /** The alarm screen, told what changes during the ring. */
@@ -56,6 +59,7 @@ public class RingService extends Service {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = this::tick;
+    private final Runnable guard = this::guard;
     private final Runnable screenCheck = () -> {
         if (!this.screenShown) {
             startTone(PhoneSetting.FULL_SCREEN.ok(this)
@@ -97,10 +101,14 @@ public class RingService extends Service {
     /** The latest start: stopping by it leaves alone an alarm that started the service a moment ago. */
     private int lastStart;
 
-    /** Rings the stored alarm {@code id} now. Called from the alarm broadcast. */
-    static void ring(Context context, int id) {
-        Intent intent = new Intent(context, RingService.class).setAction(ACTION_RING).putExtra(Scheduler.EXTRA_ID, id);
-        context.startForegroundService(intent);
+    /**
+     * Rings the stored alarm {@code id} now. {@code again}: the app died in its ring, so it goes on
+     * without the video, which may be why. Called from an alarm broadcast.
+     */
+    static void ring(Context context, int id, boolean again) {
+        context.startForegroundService(new Intent(context, RingService.class)
+                .setAction(again ? ACTION_RING_AGAIN : ACTION_RING)
+                .putExtra(Scheduler.EXTRA_ID, id));
     }
 
     /** Rings {@code draft} now as a test: snooze does not book anything. */
@@ -121,9 +129,14 @@ public class RingService extends Service {
         }
     }
 
-    /** The ringing service, or null when nothing rings. Main thread only. */
+    /** The ringing service, or null when nothing has rung. Main thread only. */
     static RingService current() {
         return current;
+    }
+
+    /** Whether an alarm rings now. */
+    static boolean ringing() {
+        return current != null && current.alarm != null;
     }
 
     @Override
@@ -142,13 +155,15 @@ public class RingService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         lastStart = startId;
-        switch (intent.getAction()) { // never null: not sticky, so nothing restarts it without an intent
+        String action = intent.getAction(); // never null: not sticky, so nothing restarts it without an intent
+        switch (action) {
             case ACTION_RING:
-                ring(AlarmStore.get(this, intent.getIntExtra(Scheduler.EXTRA_ID, 0)), false);
+            case ACTION_RING_AGAIN:
+                ring(AlarmStore.get(this, intent.getIntExtra(Scheduler.EXTRA_ID, 0)), action);
                 Ringer.releaseAwake(); // a ring holds its own wake lock by now
                 break;
             case ACTION_TEST:
-                ring(draftFrom(intent), true);
+                ring(draftFrom(intent), action);
                 break;
             case ACTION_PUT_VOLUME_BACK:
                 nothingToRing();
@@ -160,24 +175,24 @@ public class RingService extends Service {
                 snooze();
                 break;
             default:
-                throw new IllegalArgumentException(intent.getAction());
+                throw new IllegalArgumentException(action);
         }
         return START_NOT_STICKY;
     }
 
     /** Rings {@code next}, in place of the alarm that rings now, if one does. */
-    private void ring(Alarm next, boolean test) {
+    private void ring(Alarm next, String action) {
         if (next == null) { // deleted since it came due
             nothingToRing();
             return;
         }
         if (!toForeground(Notifications.ringing(this, next, false))) {
-            if (!test) Ringer.couldNotRing(this, next);
+            if (!action.equals(ACTION_TEST)) Ringer.couldNotRing(this, next);
             if (alarm == null) stopSelf(lastStart);
             return;
         }
         if (alarm != null) endRinging();
-        begin(next, test);
+        begin(next, action);
     }
 
     /** Started for a media volume to put back, or an alarm that is gone. What rings already, rings on. */
@@ -205,10 +220,11 @@ public class RingService extends Service {
         return list.isEmpty() ? null : list.get(0);
     }
 
-    private void begin(Alarm alarm, boolean test) {
+    private void begin(Alarm alarm, String action) {
+        boolean again = action.equals(ACTION_RING_AGAIN);
         MediaOutput media = MediaOutput.now(this);
         this.alarm = alarm;
-        this.test = test;
+        test = action.equals(ACTION_TEST);
         session++;
         current = this;
         startedAt = SystemClock.elapsedRealtime();
@@ -216,12 +232,17 @@ public class RingService extends Service {
         screenShown = false;
         videoPlaying = false;
         videoEverPlayed = false;
-        noVideo = NoVideo.at(this, alarm, media);
+        noVideo = again ? NoVideo.PLAYER_DIED : NoVideo.at(this, alarm, media);
         handedOff = false;
         lastStreamIndex = -1;
         Log.i(Scheduler.TAG, "ringing alarm " + alarm.id + (test ? " (test)" : "") + ", " + media
                 + ", volume " + ramp.describe());
-        if (!test) RingReport.begin(this, alarm);
+        if (again) {
+            report("ringing again: the app had stopped");
+        } else if (!test) {
+            RingReport.begin(this, alarm);
+            guard();
+        }
 
         int limitMinutes = AlarmStore.ringLimitMinutes(this);
         wakeLock.acquire((limitMinutes + 1) * 60_000L);
@@ -241,6 +262,11 @@ public class RingService extends Service {
             handler.postDelayed(screenCheck, SCREEN_TIMEOUT_MILLIS);
         }
         openScreen();
+    }
+
+    private void guard() {
+        Ringer.guard(this, alarm.id);
+        handler.postDelayed(guard, GUARD_EVERY_MILLIS);
     }
 
     /**
@@ -451,6 +477,7 @@ public class RingService extends Service {
 
     /** After the ring: the service goes once the phone's own media volume is back, or is booked to be. */
     private void leave() {
+        Ringer.unguard(this);
         volume.putBack(this::shutDown);
     }
 

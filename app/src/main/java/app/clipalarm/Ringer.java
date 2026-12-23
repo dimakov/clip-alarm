@@ -1,11 +1,21 @@
 package app.clipalarm;
 
+import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.util.Log;
 
-/** What happens when a booked ring comes due: book the next one, then ring, or report it missed. */
+/**
+ * What happens when a booked ring comes due: book the next one, then ring, or report it missed.
+ * And when the app dies while it rings: ring again.
+ */
 final class Ringer {
+    static final String ACTION_GUARD = "app.clipalarm.action.GUARD";
+    private static final long GUARD_MILLIS = 30_000;
+
     private Ringer() {}
 
     /**
@@ -29,7 +39,7 @@ final class Ringer {
 
         if (Schedule.ringsLate(booked, now)) {
             Log.i(Scheduler.TAG, "alarm " + alarm.id + " rings, " + (now - booked) + " ms after its time");
-            ring(context, alarm);
+            ring(context, alarm, false);
         } else {
             Log.i(Scheduler.TAG, "alarm " + alarm.id + " missed by " + (now - booked) + " ms");
             RingReport.missed(context, alarm, booked);
@@ -42,16 +52,49 @@ final class Ringer {
      */
     private static PowerManager.WakeLock starting;
 
-    private static void ring(Context context, Alarm alarm) {
+    private static void ring(Context context, Alarm alarm, boolean again) {
         holdAwake(context);
         try {
-            RingService.ring(context, alarm.id);
+            RingService.ring(context, alarm.id, again);
         } catch (RuntimeException e) {
             // Android refused to start the ringing service (from an inexact delivery, say).
             Log.w(Scheduler.TAG, "alarm " + alarm.id + " could not start ringing", e);
             couldNotRing(context, alarm);
             releaseAwake();
         }
+    }
+
+    /**
+     * Books alarm {@code id}, which rings now, to ring again in {@link #GUARD_MILLIS}. The ringing
+     * service moves this ahead for as long as it lives, so it comes due only when the app died with
+     * the ring: a crash, or an update of the app or of WebView, which end the app.
+     */
+    static void guard(Context context, int id) {
+        try {
+            context.getSystemService(AlarmManager.class).setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    SystemClock.elapsedRealtime() + GUARD_MILLIS, guardIntent(context, id));
+        } catch (SecurityException e) {
+            Log.w(Scheduler.TAG, "exact alarms not allowed: the ring has no guard", e); // Android 12
+        }
+    }
+
+    /** The ring is over as it should be. */
+    static void unguard(Context context) {
+        context.getSystemService(AlarmManager.class).cancel(guardIntent(context, 0));
+    }
+
+    /** The guard of alarm {@code id}'s ring came due. */
+    static void onGuard(Context context, int id) {
+        Alarm alarm = AlarmStore.get(context, id);
+        if (alarm == null || RingService.ringing()) return;
+        Log.w(Scheduler.TAG, "the app stopped while alarm " + id + " rang: ringing again");
+        ring(context, alarm, true);
+    }
+
+    private static PendingIntent guardIntent(Context context, int id) {
+        return PendingIntent.getBroadcast(context, 0,
+                new Intent(context, AlarmReceiver.class).setAction(ACTION_GUARD).putExtra(Scheduler.EXTRA_ID, id),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     /** Android did not let {@code alarm} ring: a notice in its place, which at least makes a sound. */

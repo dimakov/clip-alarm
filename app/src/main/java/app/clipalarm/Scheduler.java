@@ -21,7 +21,7 @@ final class Scheduler {
     private Scheduler() {}
 
     /**
-     * Books every alarm again: after a reboot or app update (the bookings are gone), a clock or
+     * Books everything again: after a reboot or app update (the bookings are gone), a clock or
      * permission change, and whenever the app opens (a force stop removes them too).
      *
      * <p>A booking whose time has passed without ringing (the phone was off, the clock jumped,
@@ -48,6 +48,7 @@ final class Scheduler {
                 schedule(context, a, now);
             }
         }
+        MediaVolume.bookAgain(context);
     }
 
     /** Stores {@code alarm} and books its next ring after {@code after}, which it returns: null when there is none. */

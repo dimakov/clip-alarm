@@ -114,6 +114,14 @@ final class MediaVolume {
         Log.i(Scheduler.TAG, "media volume back to step " + own);
     }
 
+    /**
+     * Books the look again, if a volume is still to go back: a restart or a force stop took the
+     * booking away, or the app died in the ring that had set it.
+     */
+    static void bookAgain(Context context) {
+        if (AlarmStore.prefs(context).contains(KEY_OWN) && !RingService.ringing()) bookRetry(context);
+    }
+
     /** The booked look: once the volume can be set, the service puts it back. */
     static void retry(Context context) {
         if (settable(MediaOutput.now(context))) {
