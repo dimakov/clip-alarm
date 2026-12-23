@@ -33,6 +33,7 @@ public class BrowseActivity extends Activity {
     static final String EXTRA_SIGN_IN = "app.clipalarm.extra.SIGN_IN";
     static final String RESULT_VIDEO_ID = "app.clipalarm.extra.RESULT_VIDEO_ID";
     static final String RESULT_START = "app.clipalarm.extra.RESULT_START";
+    private static final String STATE_ADDRESS = "address";
 
     static final String YOUTUBE = YouTubeSearch.HOME;
     /** What the quick-search chips look for on YouTube. */
@@ -139,11 +140,8 @@ public class BrowseActivity extends Activity {
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
         }
 
-        if (savedInstanceState != null) {
-            web.restoreState(savedInstanceState);
-        } else {
-            web.loadUrl(signIn ? SIGN_IN_URL : YOUTUBE);
-        }
+        String address = savedInstanceState == null ? null : savedInstanceState.getString(STATE_ADDRESS);
+        web.loadUrl(address != null ? address : signIn ? SIGN_IN_URL : YOUTUBE);
     }
 
     private void onAddress(String url) {
@@ -208,7 +206,9 @@ public class BrowseActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        web.saveState(out);
+        // Not WebView's whole history: some 45 videos of it are more than Android lets a screen
+        // keep, and it ends an app that tries.
+        out.putString(STATE_ADDRESS, web.getUrl());
     }
 
     @Override

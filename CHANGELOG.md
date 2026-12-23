@@ -10,6 +10,12 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: leaving *Browse YouTube* after a long search could crash the app. It
+  kept WebView's whole history for its return, about 11 KB for each video
+  opened, and Android ends an app that keeps more than about half a megabyte.
+  It now keeps the address of the page on screen; Back, after Android has
+  closed the app in between, leaves the browser. On the Android 16 emulator 16
+  videos made 185 KB before, and 2 KB now.
 - Fix: an alarm that began before the phone's first unlock after a restart
   could go silent once it was unlocked. The backup tone rings then, because
   the video cannot play yet, and the media volume is left alone; opening the
