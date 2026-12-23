@@ -12,6 +12,7 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -84,6 +85,12 @@ public class BrowseActivity extends Activity {
                 String scheme = request.getUrl().getScheme();
                 // Web pages load here; "open in the app" links (intent:, vnd.youtube:) are dropped.
                 return !"https".equals(scheme) && !"http".equals(scheme);
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                recreate(); // at the same address, with a new WebView
+                return true; // handled: else Android ends the app, and an alarm that rings with it
             }
 
             @Override

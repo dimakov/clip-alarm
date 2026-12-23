@@ -8,7 +8,8 @@ enum NoVideo {
     NO_VIDEO("no video", R.string.status_no_video),
     LOCKED_SINCE_BOOT("phone not unlocked since reboot", R.string.status_locked_since_boot),
     MEDIA_SILENCED("Do Not Disturb silences media", R.string.status_media_silenced),
-    MEDIA_ELSEWHERE("media not on the phone's speaker", R.string.status_media_elsewhere);
+    MEDIA_ELSEWHERE("media not on the phone's speaker", R.string.status_media_elsewhere),
+    PLAYER_DIED("the video player stopped working", R.string.status_player_died);
 
     /** For the log and Settings' report of the last alarm. */
     final String reason;

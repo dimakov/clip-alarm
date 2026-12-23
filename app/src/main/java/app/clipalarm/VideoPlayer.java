@@ -13,6 +13,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -48,6 +49,9 @@ final class VideoPlayer {
 
         /** The page loads again. */
         void onPlayerReload();
+
+        /** The process that plays the page is gone, and this player with it: it can only be released. */
+        void onPlayerDied();
     }
 
     /** The page's address: YouTube sees it as the embedding site (Referer and origin). */
@@ -105,6 +109,13 @@ final class VideoPlayer {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 // Stay on the alarm: links in the player (title, logo) do not navigate away.
                 return true;
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                Log.w(Scheduler.TAG, "player process gone" + (detail.didCrash() ? ": it crashed" : ""));
+                if (!released) listener.onPlayerDied();
+                return true; // handled: else Android ends the app, and the ring with it
             }
         });
         web.setWebChromeClient(new WebChromeClient() {

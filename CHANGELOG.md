@@ -10,6 +10,13 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: when the process WebView plays the video in died during a ring, by a
+  crash or for memory, Android ended the whole app: the alarm went silent, its
+  notification went, and the phone's media volume stayed at the alarm's level.
+  This was so since the first version. Now the backup tone takes over for the
+  rest of the ring and the alarm screen says why, and *Browse YouTube* opens
+  its page again. Checked on the Android 16 emulator by crashing that process
+  during a ring and in the browser.
 - Fix: leaving *Browse YouTube* after a long search could crash the app. It
   kept WebView's whole history for its return, about 11 KB for each video
   opened, and Android ends an app that keeps more than about half a megabyte.

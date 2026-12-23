@@ -334,7 +334,7 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
         finish();
     }
 
-    /** Headphones connected, or Do Not Disturb turned on: the video stops, the tone rings. */
+    /** Headphones connected, Do Not Disturb turned on, or the player died: the video stops, the tone rings. */
     @Override
     public void onVideoDropped(NoVideo why) {
         stopPlayer();
@@ -395,6 +395,13 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
         RingService s = ours();
         if (s != null) s.report("loading the video again");
         status.setText(R.string.status_retrying);
+    }
+
+    @Override
+    public void onPlayerDied() {
+        stopPlayer();
+        RingService s = ours();
+        if (s != null) s.onPlayerDied();
     }
 
     private String errorText(int code) {

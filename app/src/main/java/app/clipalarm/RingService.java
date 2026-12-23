@@ -348,6 +348,12 @@ public class RingService extends Service {
         startTone(RingReport.playerError(code));
     }
 
+    /** WebView's own process ended, by a crash or for memory: the video will not play again in this ring. */
+    void onPlayerDied() {
+        // Moved to the YouTube app, it plays on there.
+        if (canPlayVideo() && !handedOff) dropVideo(NoVideo.PLAYER_DIED, NoVideo.PLAYER_DIED.reason);
+    }
+
     // --- The YouTube app ----------------------------------------------------------------------
 
     boolean handedOff() {
@@ -481,19 +487,26 @@ public class RingService extends Service {
 
     /**
      * Headphones connected, or Do Not Disturb turned on, during the ring: the video would no
-     * longer be heard from the phone. The tone takes over for the rest of the ring; the alarm
-     * screen stops its video, and the YouTube app is paused.
+     * longer be heard from the phone.
      */
     private void checkHearing() {
         MediaOutput media = MediaOutput.now(this);
         NoVideo why = NoVideo.unheard(media);
-        if (why == null) return;
+        if (why != null) dropVideo(why, media.toString());
+    }
+
+    /**
+     * The video no longer carries the ring: the tone takes over for the rest of it, the alarm
+     * screen stops its video, and the YouTube app is paused. {@code what} happened, for the log
+     * and the report.
+     */
+    private void dropVideo(NoVideo why, String what) {
         noVideo = why;
-        Log.i(Scheduler.TAG, "the video no longer carries the ring: " + media);
+        Log.i(Scheduler.TAG, "the video no longer carries the ring: " + what);
         handler.removeCallbacks(screenCheck);
         stopVideoChecks();
         endHandOff();
-        startTone(media.toString());
+        startTone(what);
         if (listener != null) listener.onVideoDropped(why);
     }
 

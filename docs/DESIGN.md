@@ -83,6 +83,11 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
   an AlarmManager booking, since Android freezes an app within seconds of its
   leaving the screen and no callback reaches it then. A volume changed in the
   meantime stays as it is.
+- **The player can die.** WebView plays the video in a process of its own, and
+  an app that does not handle the end of that process is ended with it. The
+  alarm screen handles it (`onRenderProcessGone`): the video is dropped for
+  the rest of the ring, as for headphones, and the backup tone rings. *Browse
+  YouTube* handles it too, since an alarm can ring while it is open.
 - **After a reboot.** Alarms are stored in device-protected storage and the
   receivers are direct-boot aware, so an alarm still rings after an overnight
   update reboot, before the first unlock. The video player (WebView) cannot run
