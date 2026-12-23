@@ -120,7 +120,7 @@ final class MediaVolume {
      * set it.
      */
     static void bookAgain(Context context) {
-        if (RingService.current() == null && AlarmStore.prefs(context).contains(KEY_OWN)) bookRetry(context);
+        if (!RingService.running() && AlarmStore.prefs(context).contains(KEY_OWN)) bookRetry(context);
     }
 
     /** The booked look: once the volume can be set, the service puts it back. */

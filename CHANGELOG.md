@@ -25,6 +25,21 @@ Changes not yet in a published APK are listed under *Unreleased*.
   and whether to load it again) is said in one place, `PlayerError`, not three.
   One look at where media plays gives the reason a video would not be heard, and
   a failed title lookup the message to show, where codes were translated before.
+- A ring is an object of its own, `Ring`, from its start to its end. It took the
+  sound out of the ringing service (593 lines, now 219) and the question "is this
+  still my ring?" out of the alarm screen, which asked it in 13 places: a ring
+  that is over ignores what it is told. When the backup tone sounds is one rule
+  with tests of its own, `ToneRule`, in place of four timers. A test, a due alarm
+  and one that rings again start the same way. For the user: the tone now gives
+  way as soon as the YouTube app plays, and comes 20 seconds after it stops, not
+  at the next of its looks 20 seconds apart; *Last alarm* also says when a video
+  plays in the YouTube app and when the alarm screen is left while the tone
+  rings. Checked on the Android 16 emulator: rings in the app, without a video,
+  over a PIN lock with a sum (a wrong answer first), in the YouTube app from an
+  unlocked, a locked and a sleeping phone; Snooze, the ring limit, the power
+  button, Back, and leaving the alarm screen and coming back; a connection lost
+  in mid-video; Do Not Disturb in mid-ring; the video player crashed, the app
+  crashed; and a second alarm right after the first, and during it.
 
 ## 14 — v0.14 (2026-12-23)
 

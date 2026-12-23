@@ -22,6 +22,8 @@ final class YouTubeApp {
     private static final String PACKAGE = "com.google.android.youtube";
     /** A video starts within this of being opened (13 s at the slowest on the emulator), or not by itself. */
     private static final long LOADING_MILLIS = 30_000;
+    /** The alarm screen's own player is quiet within this of handing its video over. */
+    private static final long HANDOVER_MILLIS = 1_000;
 
     private final Context context;
     private final AudioManager audio;
@@ -64,9 +66,14 @@ final class YouTubeApp {
         }
     }
 
+    /** Whether it plays by now. Android does not say whose the media is that plays; others have paused for the ring. */
+    boolean playing() {
+        return SystemClock.elapsedRealtime() - openedAt >= HANDOVER_MILLIS && MediaWatch.playing(audio);
+    }
+
     /** Pauses it: now, or as soon as it plays the video it is still loading. */
     void pause() {
-        boolean playing = MediaWatch.playing(audio);
+        boolean playing = playing();
         sendPause();
         long loading = openedAt + LOADING_MILLIS - SystemClock.elapsedRealtime();
         if (playing || loading <= 0) return;

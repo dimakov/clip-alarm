@@ -28,36 +28,33 @@ import java.util.Date;
 /**
  * The alarm screen, over the lock screen: the time, the label, the video ({@link VideoPlayer}),
  * slide to stop ({@link SlideToStop}, then a sum for alarms that ask one, {@link SumPad}) and
- * Snooze. The ramp is applied to the player's own volume; the service plays the backup tone
- * whenever the video is not playing.
+ * Snooze. The {@link Ring} hears from it what the video does, and plays the backup tone whenever
+ * that is not enough.
  */
-public class RingActivity extends Activity implements RingService.Listener, VideoPlayer.Listener {
+public class RingActivity extends Activity implements Ring.Listener, VideoPlayer.Listener {
     private static final long TICK_MILLIS = 250;
     /** How long the screen, turned back on after the power button, has to bring this screen back. */
     private static final long SCREEN_BACK_MILLIS = 3_000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = this::tick;
-    private final Runnable screenStayedOff = () -> {
-        RingService s = ours();
-        if (s != null) leftScreen(s);
-    };
+    private final Runnable leftScreen = this::leftScreen;
+    /** The ring this screen shows. One that replaces it opens a screen of its own. */
+    private Ring ring;
     private TextView clock;
     private TextView status;
-    private Alarm shownAlarm;
-    /** The ring this screen was opened for; a ring that replaced it is not this screen's to report to. */
-    private int shownSession = -1;
     /** The video while it plays here, else null. */
     private VideoPlayer player;
     /** What the status line says while the video plays (why it plays here, say), or 0. */
     private int playingNote;
     /** The sum of a "solve a sum to stop" alarm, once the slider has been slid; else null. */
     private SumPad sum;
-    private boolean unlockRegistered;
-    private final BroadcastReceiver unlockReceiver = new BroadcastReceiver() {
+    /** The alarm plays in the YouTube app: its video moves there once the phone is unlocked. */
+    private boolean forYouTube;
+    private final BroadcastReceiver unlocked = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            handOffAtPosition();
+            moveToYouTube();
         }
     };
 
@@ -69,16 +66,14 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
 
-        RingService service = RingService.current();
-        if (!RingService.ringing()) {
+        ring = RingService.current();
+        if (ring == null) {
             // Already stopped (from the notification, or by the ring limit).
             finish();
             return;
         }
         setContentView(R.layout.activity_ring);
-        Alarm alarm = service.alarm();
-        shownAlarm = alarm;
-        shownSession = service.session();
+        Alarm alarm = ring.alarm;
         clock = findViewById(R.id.ring_clock);
         status = findViewById(R.id.ring_status);
         TextView label = findViewById(R.id.ring_label);
@@ -95,31 +90,39 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
         Ui.icon(snooze, R.drawable.ic_snooze, R.color.ring_primary);
         snooze.setContentDescription(getString(R.string.snooze_for_description, alarm.snoozeMinutes));
         snooze.setVisibility(alarm.snoozeMinutes > 0 ? View.VISIBLE : View.GONE);
-        snooze.setOnClickListener(v -> {
-            RingService s = ours();
-            if (s != null) s.snooze();
-            finish();
-        });
+        snooze.setOnClickListener(v -> ring.snooze());
         showContinueInYouTube(false);
         findViewById(R.id.ring_stop).setOnClickListener(v -> {
-            if (shownAlarm.solveToStop) {
+            if (alarm.solveToStop) {
                 showSum();
             } else {
-                stopRinging();
+                ring.stop();
             }
         });
 
-        NoVideo noVideo = service.noVideo();
-        if (service.handedOff()) {
+        if (ring.handedOff()) {
             status.setText(R.string.status_in_youtube);
-        } else if (noVideo != null) {
-            status.setText(noVideo.status);
-        } else if (alarm.inYouTubeApp) {
-            startYouTubeMode(service);
+        } else if (ring.noVideo() != null) {
+            status.setText(ring.noVideo().status);
+        } else if (!alarm.inYouTubeApp) {
+            startPlayer();
+        } else if (!YouTubeApp.installed(this)) {
+            startPlayer();
+            note(R.string.status_no_youtube_app);
         } else {
-            startPlayer(service);
+            forYouTube = true;
+            registerReceiver(unlocked, new IntentFilter(Intent.ACTION_USER_PRESENT)); // only Android sends it
+            KeyguardManager keyguard = getSystemService(KeyguardManager.class);
+            if (!keyguard.isKeyguardLocked()) {
+                moveToYouTube();
+            } else {
+                startPlayer();
+                note(R.string.status_unlock_for_youtube);
+                showContinueInYouTube(true);
+                youtube.setOnClickListener(v -> keyguard.requestDismissKeyguard(this, null));
+            }
         }
-        service.setListener(this);
+        ring.setListener(this);
 
         // Back does not dismiss an alarm: Stop or Snooze does.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -131,13 +134,7 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
     /** With neither this button nor Snooze, there is no empty row under the slider. */
     private void showContinueInYouTube(boolean show) {
         findViewById(R.id.ring_youtube).setVisibility(show ? View.VISIBLE : View.GONE);
-        findViewById(R.id.ring_actions).setVisibility(show || shownAlarm.snoozeMinutes > 0 ? View.VISIBLE : View.GONE);
-    }
-
-    private void stopRinging() {
-        RingService s = ours();
-        if (s != null) s.stop();
-        finish();
+        findViewById(R.id.ring_actions).setVisibility(show || ring.alarm.snoozeMinutes > 0 ? View.VISIBLE : View.GONE);
     }
 
     /**
@@ -152,13 +149,7 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
         // Smaller than while it rings, which keeps the player at least 200dp tall on small screens.
         clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 48);
         findViewById(R.id.ring_stop).setVisibility(View.GONE);
-        sum = new SumPad(findViewById(R.id.ring_sum), this::stopRinging);
-    }
-
-    /** The ringing service while it still rings this screen's ring, else null. */
-    private RingService ours() {
-        RingService s = RingService.current();
-        return RingService.ringing() && s.session() == shownSession ? s : null;
+        sum = new SumPad(findViewById(R.id.ring_sum), ring::stop);
     }
 
     /**
@@ -174,13 +165,10 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
         if (key != KeyEvent.KEYCODE_VOLUME_UP && key != KeyEvent.KEYCODE_VOLUME_DOWN) {
             return super.dispatchKeyEvent(event);
         }
-        RingService s = ours();
-        if (s == null) return super.dispatchKeyEvent(event);
         if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
-            if (shownAlarm.snoozeMinutes > 0) {
+            if (ring.alarm.snoozeMinutes > 0) {
                 Log.i(Scheduler.TAG, "volume key: snooze");
-                s.snooze();
-                finish();
+                ring.snooze();
             } else {
                 ((SlideToStop) findViewById(R.id.ring_stop)).nudge();
             }
@@ -198,79 +186,40 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
         return super.onKeyDown(keyCode, event);
     }
 
-    /**
-     * "Play in: YouTube app". Unlocked: straight to the YouTube app. Locked: the video plays here
-     * meanwhile, and moves to the YouTube app, at the same moment of the video, as soon as the
-     * phone is unlocked (or with *Continue in YouTube*).
-     */
-    private void startYouTubeMode(RingService service) {
-        if (!YouTubeApp.installed(this)) {
-            startPlayer(service);
-            note(R.string.status_no_youtube_app);
-            return;
-        }
-        KeyguardManager keyguard = getSystemService(KeyguardManager.class);
-        if (!keyguard.isKeyguardLocked()) {
-            handOff(shownAlarm.startSeconds);
-            return;
-        }
-        startPlayer(service);
-        note(R.string.status_unlock_for_youtube);
-        showContinueInYouTube(true);
-        KeyguardManager.KeyguardDismissCallback unlocked = new KeyguardManager.KeyguardDismissCallback() {
-            @Override
-            public void onDismissSucceeded() {
-                handOffAtPosition();
-            }
-        };
-        findViewById(R.id.ring_youtube).setOnClickListener(v -> keyguard.requestDismissKeyguard(this, unlocked));
-        registerReceiver(unlockReceiver, new IntentFilter(Intent.ACTION_USER_PRESENT)); // only Android sends it
-        unlockRegistered = true;
-    }
-
-    /** Hands off at the moment the in-app player has reached. */
-    private void handOffAtPosition() {
+    /** Moves the video to the YouTube app, at the moment it has reached here. */
+    private void moveToYouTube() {
         if (player == null) {
-            handOff(shownAlarm.startSeconds);
+            handOff(ring.alarm.startSeconds);
         } else {
-            player.position(at -> handOff(at >= 0 ? at : shownAlarm.startSeconds));
+            player.position(at -> handOff(at >= 0 ? at : ring.alarm.startSeconds));
         }
     }
 
     private void handOff(int seconds) {
-        RingService s = ours();
-        if (s == null || s.handedOff() || !s.canPlayVideo()) return;
-        if (player != null) player.pause();
-        if (s.handOff(seconds)) {
+        if (!ring.videoHere()) return; // moved already, or stopped or dropped a moment ago
+        if (ring.handOff(seconds)) {
+            stopPlayer();
             finish();
             return;
         }
+        if (player == null) startPlayer();
         note(R.string.status_no_youtube_app);
-        if (player == null) {
-            startPlayer(s);
-        } else {
-            player.play();
-        }
+        showContinueInYouTube(false);
     }
 
-    private void startPlayer(RingService service) {
+    private void startPlayer() {
         FrameLayout box = findViewById(R.id.ring_player);
         box.setVisibility(View.VISIBLE);
         box.setClipToOutline(true);
-        player = new VideoPlayer(box, shownAlarm, service.playerVolume(), this);
+        player = new VideoPlayer(box, ring.alarm, ring.playerVolume(), this);
         status.setText(R.string.status_loading);
     }
 
     @Override
     protected void onStart() {
         super.onStart();
-        RingService s = ours();
-        if (s == null) {
-            finish();
-            return;
-        }
-        handler.removeCallbacks(screenStayedOff);
-        s.onScreenShown();
+        handler.removeCallbacks(leftScreen);
+        ring.onScreenShown();
         if (player != null) player.play();
         handler.post(tick);
     }
@@ -279,29 +228,25 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
     protected void onStop() {
         super.onStop();
         handler.removeCallbacks(tick);
-        RingService s = ours();
-        // Still ringing (Stop and Snooze end the ring before the screen closes): whether the
-        // screen went to the background or was closed some other way, the tone takes over.
-        // Not when a second alarm replaced this one: its own screen is showing by now.
-        if (s == null) return;
-        if (!s.handedOff() && !getSystemService(PowerManager.class).isInteractive()) {
+        if (ring.over()) return; // the screen is closing, as it should
+        if (!ring.handedOff() && !getSystemService(PowerManager.class).isInteractive()) {
             // The screen went off, from the power button: like Back, it does not end the alarm.
             // The screen comes back on, and with it this screen and its video; the tone only if
             // it stays off.
             wakeScreen();
-            handler.postDelayed(screenStayedOff, SCREEN_BACK_MILLIS);
+            handler.postDelayed(leftScreen, SCREEN_BACK_MILLIS);
             return;
         }
-        leftScreen(s);
+        leftScreen();
     }
 
     /**
      * Left without stopping: the video stops (YouTube's rules: no play when not shown) and the
      * backup tone keeps ringing until Stop in the notification.
      */
-    private void leftScreen(RingService s) {
+    private void leftScreen() {
         if (player != null) player.pause();
-        s.onScreenHidden();
+        ring.onScreenHidden();
     }
 
     /** Turns the screen on; once this screen shows again, its keep-screen-on flag keeps it on. */
@@ -315,10 +260,9 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
-        if (unlockRegistered) unregisterReceiver(unlockReceiver);
-        RingService s = RingService.current();
-        if (s != null) s.clearListener(this);
+        if (forYouTube) unregisterReceiver(unlocked);
         stopPlayer();
+        if (ring != null) ring.onScreenClosed(this);
         super.onDestroy();
     }
 
@@ -347,18 +291,9 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
         player = null;
     }
 
-    @Override
-    protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        // Opened again (from the notification); a second alarm that replaced the first needs
-        // its own video and label.
-        if (RingService.ringing() && ours() == null) recreate();
-    }
-
     private void tick() {
         clock.setText(DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date()));
-        RingService s = ours();
-        if (player != null && s != null && !s.handedOff()) player.setVolume(s.playerVolume());
+        if (player != null) player.setVolume(ring.playerVolume());
         handler.postDelayed(tick, TICK_MILLIS);
     }
 
@@ -372,8 +307,7 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
 
     @Override
     public void onPlayerState(int state) {
-        RingService s = ours();
-        if (s != null) s.onPlayerState(state);
+        ring.onPlayerState(state);
         if (state == VideoPlayer.PLAYING) {
             status.setText(playingNote == 0 ? "" : getString(playingNote));
         } else if (state == VideoPlayer.BUFFERING) {
@@ -383,22 +317,19 @@ public class RingActivity extends Activity implements RingService.Listener, Vide
 
     @Override
     public void onPlayerError(PlayerError error) {
-        RingService s = ours();
-        if (s != null) s.onPlayerError(error);
+        ring.onPlayerError(error);
         status.setText(error.status(this));
     }
 
     @Override
     public void onPlayerReload() {
-        RingService s = ours();
-        if (s != null) s.report("loading the video again");
+        ring.onPlayerReload();
         status.setText(R.string.status_retrying);
     }
 
     @Override
     public void onPlayerDied() {
         stopPlayer();
-        RingService s = ours();
-        if (s != null) s.onPlayerDied();
+        ring.onPlayerDied();
     }
 }

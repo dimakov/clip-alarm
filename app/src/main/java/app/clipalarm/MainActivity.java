@@ -84,7 +84,7 @@ public class MainActivity extends Activity {
         super.onResume();
         // An alarm still ringing (its screen left, or no notification to reach it by when
         // notifications are off): back to its screen, where Stop and Snooze are.
-        if (RingService.ringing()) {
+        if (RingService.current() != null) {
             startActivity(new Intent(this, RingActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         }
         // Cheap, and repairs bookings lost to a force stop.
@@ -247,7 +247,7 @@ public class MainActivity extends Activity {
                 Ui.save(this, alarm);
                 break;
             case OPTION_TEST:
-                RingService.test(this, alarm);
+                RingService.ring(this, alarm, Ring.Kind.TEST);
                 break;
             case OPTION_DUPLICATE:
                 startActivity(new Intent(this, EditActivity.class).putExtra(EditActivity.EXTRA_COPY_OF, id));

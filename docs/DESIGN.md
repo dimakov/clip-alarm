@@ -41,9 +41,9 @@ Written 2026-12-12. Section 9 records what is built.
 
 ```
 AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foreground)
-   (exact, shown in status bar)    reschedules       │  wake lock, vibration,
-                                   repeats           │  volume, backup tone,
-                                                     │  ring limit
+   (exact, shown in status bar)    reschedules       │  wake lock, audio focus,
+                                   repeats           │  Ring: volume, backup tone,
+                                                     │  vibration, ring limit
                                                      ▼
                                  full-screen notification ──► RingActivity
                                                                (over the lock
@@ -63,12 +63,22 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
   screen, or shows the heads-up, only for a new notification, not for one that
   changes. *Test* does not take a real alarm's place: it opens that alarm's
   screen.
-- **The backup tone is the safety net.** The service starts it if the alarm
-  screen has not reported "video playing" within a few seconds (the heads-up
-  case), or if the video fails. When the video starts, the tone stops. The tone
-  uses the alarm audio stream, so it rings even with media muted. It is the one
-  chosen in Settings; if that cannot be played, or fails while it plays, the
-  phone's alarm sound, and then beeps the app makes itself.
+- **One ring, one object.** `Ring` is one ring of an alarm, from its start to
+  Stop, Snooze, the ring limit or the alarm that replaces it: it knows what
+  carries the ring (the alarm screen's player, the YouTube app or the tone) and
+  how loud. `RingService` holds it, with what outlasts a ring (the phone's media
+  volume to put back, YouTube to pause, the notification). `RingActivity` shows
+  it and tells it what the screen and its video do; a ring that is over takes no
+  more of that.
+- **The backup tone is the safety net.** One rule says when it sounds
+  (`ToneRule`, plain Java with tests): whenever no video is heard, 4 seconds
+  into a ring whose alarm screen does not show (the heads-up case), 40 seconds
+  after the screen shows or the video goes to the YouTube app, 20 seconds after
+  a video stopped playing, and at once when the video fails or the screen is
+  left. It sounds until a video plays. The tone uses the alarm audio stream, so
+  it rings even with media muted. It is the one chosen in Settings; if that
+  cannot be played, or fails while it plays, the phone's alarm sound, and then
+  beeps the app makes itself.
 - **Other apps pause for the ring.** The service takes the audio focus as the
   ring starts, before it touches the media volume, and gives it back once the
   phone's own volume is back: music or white noise is never heard at the
@@ -265,13 +275,13 @@ are no ads.
   hands the video to YouTube, and stopping the alarm takes the sum on the
   alarm screen (the notification opens it).
 - If no media is playing 40 seconds after the handoff (no network in the
-  YouTube app, say), or for 20 seconds at any later check, the backup tone
-  starts; it stops when media plays again.
+  YouTube app, say), or for 20 seconds later on, the backup tone starts; it
+  stops as soon as media plays again.
 - Without the YouTube app installed, the video plays in Clip Alarm and the
   alarm screen says so.
 - The YouTube app does not loop the video: when it ends, YouTube's autoplay
   moves on to another video, or, with autoplay off, playback stops and the
-  backup tone starts at the next check. Choose a video longer than the time
+  backup tone starts 20 seconds later. Choose a video longer than the time
   you usually take to stop the alarm.
 
 ## 5. Choosing the video

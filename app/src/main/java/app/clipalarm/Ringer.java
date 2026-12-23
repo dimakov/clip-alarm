@@ -38,7 +38,7 @@ final class Ringer {
 
         if (Schedule.ringsLate(booked, now)) {
             Log.i(Scheduler.TAG, "alarm " + alarm.id + " rings, " + (now - booked) + " ms after its time");
-            ring(context, alarm, false);
+            ring(context, alarm, Ring.Kind.DUE);
         } else {
             Log.i(Scheduler.TAG, "alarm " + alarm.id + " missed by " + (now - booked) + " ms");
             RingReport.missed(context, alarm, booked);
@@ -51,10 +51,10 @@ final class Ringer {
      */
     private static PowerManager.WakeLock starting;
 
-    private static void ring(Context context, Alarm alarm, boolean again) {
+    private static void ring(Context context, Alarm alarm, Ring.Kind kind) {
         holdAwake(context);
         try {
-            RingService.ring(context, alarm.id, again);
+            RingService.ring(context, alarm, kind);
         } catch (RuntimeException e) {
             // Android refused to start the ringing service (from an inexact delivery, say).
             Log.w(Scheduler.TAG, "alarm " + alarm.id + " could not start ringing", e);
@@ -85,9 +85,9 @@ final class Ringer {
     /** The guard of alarm {@code id}'s ring came due. */
     static void onGuard(Context context, int id) {
         Alarm alarm = AlarmStore.get(context, id);
-        if (alarm == null || RingService.ringing()) return;
+        if (alarm == null || RingService.current() != null) return;
         Log.w(Scheduler.TAG, "the app stopped while alarm " + id + " rang: ringing again");
-        ring(context, alarm, true);
+        ring(context, alarm, Ring.Kind.AGAIN);
     }
 
     private static PendingIntent guardIntent(Context context, int id) {
