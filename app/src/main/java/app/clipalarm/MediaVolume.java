@@ -115,11 +115,12 @@ final class MediaVolume {
     }
 
     /**
-     * Books the look again, if a volume is still to go back: a restart or a force stop took the
-     * booking away, or the app died in the ring that had set it.
+     * Books the look again, if a volume is still to go back and no ringing service is there to see
+     * to it: a restart or a force stop took the booking away, or the app died in the ring that had
+     * set it.
      */
     static void bookAgain(Context context) {
-        if (AlarmStore.prefs(context).contains(KEY_OWN) && !RingService.ringing()) bookRetry(context);
+        if (RingService.current() == null && AlarmStore.prefs(context).contains(KEY_OWN)) bookRetry(context);
     }
 
     /** The booked look: once the volume can be set, the service puts it back. */

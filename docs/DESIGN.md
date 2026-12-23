@@ -106,8 +106,8 @@ AlarmManager.setAlarmClock ──► AlarmReceiver ──► RingService (foregr
   player is the likeliest cause. That second ring has no guard: Android starts
   nothing for an app that crashes twice within a minute. A force stop cancels
   the app's alarms, the guard with them. When the app starts again it also
-  looks for a media volume that a cut-off ring left behind
-  (`MediaVolume.bookAgain`).
+  looks for a media volume that a cut-off ring left behind, unless the ringing
+  service is there to put it back itself (`MediaVolume.bookAgain`).
 - **After a reboot.** Alarms are stored in device-protected storage and the
   receivers are direct-boot aware, so an alarm still rings after an overnight
   update reboot, before the first unlock. The video player (WebView) cannot run
