@@ -67,7 +67,7 @@ final class VideoPlayer {
     private final ConnectivityManager connectivity;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable reload = this::reload;
-    private final Runnable readyCheck = this::checkReady;
+    private final Runnable notReady = this::notReady;
     private final ConnectivityManager.NetworkCallback network = new ConnectivityManager.NetworkCallback() {
         @Override
         public void onCapabilitiesChanged(Network n, NetworkCapabilities capabilities) {
@@ -80,8 +80,6 @@ final class VideoPlayer {
 
     private int volume;
     private boolean paused;
-    /** The player reported ready since the page last loaded. */
-    private boolean ready;
     /** The page could not reach YouTube: it is to load again. */
     private boolean unreachable;
     private boolean released;
@@ -176,7 +174,6 @@ final class VideoPlayer {
     }
 
     private void load() {
-        ready = false;
         unreachable = false;
         String page = page()
                 .replace("{{VIDEO_ID}}", alarm.videoId) // checked: [A-Za-z0-9_-]{11}
@@ -184,8 +181,8 @@ final class VideoPlayer {
                 .replace("{{VOLUME}}", Integer.toString(volume))
                 .replace("{{ORIGIN}}", ORIGIN);
         web.loadDataWithBaseURL(ORIGIN + "/", page, "text/html", "utf-8", null);
-        handler.removeCallbacks(readyCheck);
-        handler.postDelayed(readyCheck, READY_TIMEOUT_MILLIS);
+        handler.removeCallbacks(notReady);
+        handler.postDelayed(notReady, READY_TIMEOUT_MILLIS);
     }
 
     private void reload() {
@@ -195,8 +192,8 @@ final class VideoPlayer {
         listener.onPlayerReload();
     }
 
-    private void checkReady() {
-        if (ready) return;
+    /** The page loaded long ago, and its player has not reported ready. */
+    private void notReady() {
         Log.i(Scheduler.TAG, "player not ready");
         unreachable = true;
         reload();
@@ -205,7 +202,7 @@ final class VideoPlayer {
     private void failed(PlayerError error) {
         if (error.passing) {
             unreachable = true;
-            handler.removeCallbacks(readyCheck);
+            handler.removeCallbacks(notReady);
             handler.removeCallbacks(reload);
             handler.postDelayed(reload, RELOAD_MILLIS);
         }
@@ -263,7 +260,7 @@ final class VideoPlayer {
         public void onReady(int unused) {
             Log.i(Scheduler.TAG, "player ready");
             post(() -> {
-                ready = true;
+                handler.removeCallbacks(notReady);
                 call("setVol(" + volume + ")"); // the page has the one it was loaded with
                 if (paused) call("pauseVideo()"); // the page plays by itself once it is ready
             });

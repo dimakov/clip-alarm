@@ -122,10 +122,10 @@ public class BrowseActivity extends Activity {
             return true;
         });
         chips = findViewById(R.id.browse_chips);
-        quickSearch(R.id.chip_all, null);
-        quickSearch(R.id.chip_piano, PIANO);
-        quickSearch(R.id.chip_nature, NATURE);
-        quickSearch(R.id.chip_lofi, LOFI);
+        quickSearch(R.id.chip_all, YouTubeSearch.HOME);
+        quickSearch(R.id.chip_piano, YouTubeSearch.address(PIANO));
+        quickSearch(R.id.chip_nature, YouTubeSearch.address(NATURE));
+        quickSearch(R.id.chip_lofi, YouTubeSearch.address(LOFI));
         done.setVisibility(signIn ? View.VISIBLE : View.GONE);
         done.setOnClickListener(v -> finish());
 
@@ -162,11 +162,10 @@ public class BrowseActivity extends Activity {
         }
     }
 
-    /** A chip: YouTube's results for {@code words}, or its home page for null. */
-    private void quickSearch(int chip, String words) {
+    private void quickSearch(int chip, String address) {
         findViewById(chip).setOnClickListener(v -> {
             search.setText("");
-            open(words == null ? YouTubeSearch.HOME : YouTubeSearch.address(words));
+            open(address);
         });
     }
 

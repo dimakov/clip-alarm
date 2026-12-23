@@ -90,6 +90,12 @@ Changes not yet in a published APK are listed under *Unreleased*.
   that cannot happen. Checked on the Android 16 emulator: the tone, also with
   sound files that the phone cannot play, the slider by finger and by keyboard,
   and the chooser.
+- The player on the alarm screen no longer keeps a note that it is ready: being
+  ready calls off the check that would load it again. The quick searches of
+  *Browse YouTube* are plain addresses. Checked on the Android 16 emulator: a ring
+  in the app, without a connection, on one that never answers and on one so slow
+  that the player was not ready after 30 seconds (each time the video played once
+  the connection was good again), and all four chips.
 
 ## 14 — v0.14 (2026-12-23)
 
