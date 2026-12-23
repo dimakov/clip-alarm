@@ -10,6 +10,18 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+## 14 — v0.14 (2026-12-23)
+
+`releases/clip-alarm-014-v0.14.apk`, SHA-256
+`e60427f707a1aaba4cbccc58e88f503d174079d0f16af47e9aa130dc78c3e925`.
+Minified with R8, signed with the local debug key. Checked on the Android 16
+emulator: installed over release 13 with an alarm snoozed, and not opened
+since, it kept both alarms booked; the snoozed one lit up the sleeping phone,
+which had a PIN, and played its video, and Stop put the media volume back
+from 14 to 5 and left no notification. With the video player's process
+crashed in mid-ring, the backup tone rang on until Stop. Not checked:
+headphones, which the emulator cannot connect, and Android 17.
+
 - With the three navigation buttons, Android laid a pale veil behind them, so the
   bar along the bottom (*Add alarm*; *Cancel*, *Test*, *Save*; *Use this clip*)
   ended in a strip of another color, and on Android 11 to 14 the page's pattern
