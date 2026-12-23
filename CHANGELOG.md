@@ -10,6 +10,12 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- With the three navigation buttons, Android laid a pale veil behind them, so the
+  bar along the bottom (*Add alarm*; *Cancel*, *Test*, *Save*; *Use this clip*)
+  ended in a strip of another color, and on Android 11 to 14 the page's pattern
+  showed there. The bar's color now runs to the edge of the screen, as designed,
+  and the alarm screen's does too. Checked on the Android 14 and 16 emulators,
+  light and dark and with the keyboard open, and on 14 with the phone on its side.
 - An alarm without a video, or with media silenced, that rings again after the
   app died gives that as the reason for its backup tone, not a video player that
   stopped working. Checked on the Android 14 emulator.

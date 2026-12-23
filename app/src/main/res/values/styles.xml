@@ -23,6 +23,9 @@
         <item name="android:textColorHint">@color/on_surface_variant</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <!-- No veil of Android's behind the three navigation buttons: they stand on a plain color
+             of the app's, or on its pale pattern. -->
+        <item name="android:enforceNavigationBarContrast">false</item>
         <item name="android:windowLightStatusBar">@bool/light_bars</item>
         <item name="android:windowLightNavigationBar">@bool/light_bars</item>
         <item name="android:buttonStyle">@style/Button</item>
@@ -62,6 +65,7 @@
         <item name="android:buttonStyle">@style/Button</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
     </style>

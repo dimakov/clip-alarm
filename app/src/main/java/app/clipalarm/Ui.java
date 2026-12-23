@@ -6,6 +6,7 @@ import android.graphics.Canvas;
 import android.graphics.Insets;
 import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ImageSpan;
@@ -40,21 +41,19 @@ final class Ui {
     /**
      * Edge to edge for a screen with a bar along its bottom (Add alarm, Save): the page, with
      * its pattern, runs under the status bar, and the bar's own color under the navigation bar
-     * (or the keyboard), where the bar's buttons sit above.
+     * (or the keyboard), where the bar's buttons sit above. Not on Android 10, which keeps the
+     * screen between its own bars.
      */
-    @SuppressWarnings("deprecation") // the system-window insets are Android 10's only kind
     static void bottomBar(Activity activity, View bar) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return;
+        activity.getWindow().setDecorFitsSystemWindows(false); // Android 15 and later have it so anyway
         View page = ((ViewGroup) activity.findViewById(android.R.id.content)).getChildAt(0);
         int barBottom = bar.getPaddingBottom();
         page.setOnApplyWindowInsetsListener((v, insets) -> {
-            Insets edges = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R
-                    ? insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime())
-                    : insets.getSystemWindowInsets();
+            Insets edges = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
             v.setPadding(edges.left, edges.top, edges.right, 0);
             bar.setPadding(bar.getPaddingLeft(), bar.getPaddingTop(), bar.getPaddingRight(), barBottom + edges.bottom);
-            return android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R
-                    ? WindowInsets.CONSUMED
-                    : insets.consumeSystemWindowInsets();
+            return WindowInsets.CONSUMED;
         });
     }
 

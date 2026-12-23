@@ -306,7 +306,8 @@ from the window's corner and still while the content scrolls, under a 12%
 wash of the page's color. The screens run edge to edge: the pattern goes on
 under the status bar, and the bar along the bottom (*Add alarm*; *Cancel*,
 *Test*, *Save*; *Use this clip*) keeps its own color down under the
-navigation bar, or sits on the keyboard when one is open. Headers are
+navigation bar, without Android's veil behind the three buttons, or sits on
+the keyboard when one is open. (Android 10 keeps the screens between its bars.) Headers are
 transparent. Cards and groups of settings are 65% of their color over the
 pattern blurred by 2dp, as the mockups' backdrop blur has it, with a 1dp edge
 in the outline color at 40% (45% in dark mode, `card_border`): the tone
