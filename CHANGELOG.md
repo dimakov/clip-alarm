@@ -10,6 +10,10 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+- Fix: on Android 13 to 15, Back closed the alarm screen, which stopped the
+  video and brought the backup tone, and left *Browse YouTube* altogether
+  instead of going back a page. Android ignored the app's own handling of Back
+  there without a word in the manifest. Checked on the Android 14 emulator.
 - Fix: on Android 11 to 14, a Do Not Disturb schedule with settings of its own
   that silence media made a video alarm silent. The app looked at the general
   Do Not Disturb settings, saw media let through, and played the video unheard.

@@ -25,14 +25,18 @@
         <package android:name="com.google.android.youtube" />
     </queries>
 
+    <!-- enableOnBackInvokedCallback: RingActivity and BrowseActivity handle Back; Android 13 to 15
+         call them only with this, 16 and later always. -->
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
+        android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/AppTheme"
-        tools:ignore="DataExtractionRules">
+        tools:ignore="DataExtractionRules"
+        tools:targetApi="33">
 
         <activity
             android:name=".MainActivity"
