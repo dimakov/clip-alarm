@@ -227,6 +227,9 @@ control over the volume.
   plays until you stop it from the notification. The power button does not
   count as leaving: like Back, it does not end the alarm, and the screen
   turns straight back on (a short screen wake lock), so the video goes on.
+  YouTube ignores "play" in a page that does not show, and Android starts the
+  alarm screen a moment (0.1 s) before its page counts as visible. So the page
+  remembers that the video is to play, and says it again once it shows.
   Dark mode, text size, language or rotation changing in mid-ring leave the
   alarm screen and its video as they are (`configChanges`); what Android
   rebuilds the screen for all the same counts as leaving it and coming back.

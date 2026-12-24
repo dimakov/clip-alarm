@@ -97,6 +97,14 @@ Changes not yet in a published APK are listed under *Unreleased*.
   in the app, without a connection, on one that never answers and on one so slow
   that the player was not ready after 30 seconds (each time the video played once
   the connection was good again), and all four chips.
+- Fix: the video could stay frozen after the alarm screen was left and opened
+  again. The backup tone then rang on to the end, or, after a quick look away,
+  nothing sounded for up to 20 seconds. The app asked YouTube to play a moment
+  (0.1 s) before the page counted as visible, and YouTube ignores that; the page
+  now asks again as soon as it shows. Release 14 does it too: frozen in all 7
+  tries on the Android 14 emulator and in 1 of 3 on Android 16. Now the video
+  played on in all 11, after 0.3 to 6 seconds on the home screen and after the
+  power button.
 
 ## 14 — v0.14 (2026-12-23)
 

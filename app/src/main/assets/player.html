@@ -19,6 +19,9 @@
   var VOLUME = {{VOLUME}};
   var player = null;
   var ready = false;
+  // Whether the app wants the video to play. YouTube ignores that in a page that does not show, and
+  // the alarm screen, opened again, asks a moment before its page does: so play waits for the page.
+  var wanted = true;
   // YouTube changes the volume by itself: it first plays at the one it remembers from last time
   // (often 100) and takes a new one only a moment later, and unmuting raises a volume under 5 to 5
   // (its own floor). So the video starts muted, and from ready on the page holds YouTube at the
@@ -46,7 +49,7 @@
           ready = true;
           e.target.mute();
           e.target.setVolume(VOLUME);
-          e.target.playVideo();
+          play();
           report('onReady', 0);
           var since = Date.now();
           holdVolume(since);
@@ -92,8 +95,10 @@
 
   // The ramp's volume now; holdVolume applies it (from ready on, so a late player starts at it).
   function setVol(v) { VOLUME = v; }
-  function pauseVideo() { if (ready) player.pauseVideo(); }
-  function playVideo() { if (ready) player.playVideo(); }
+  function pauseVideo() { wanted = false; if (ready) player.pauseVideo(); }
+  function playVideo() { wanted = true; play(); }
+  function play() { if (ready && wanted && document.visibilityState === 'visible') player.playVideo(); }
+  document.addEventListener('visibilitychange', play);
   function position() { return ready ? player.getCurrentTime() : -1; }
 </script>
 <!-- No network: the script fails to load and the app plays the backup tone (error -2). -->
