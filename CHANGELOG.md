@@ -10,6 +10,20 @@ Changes not yet in a published APK are listed under *Unreleased*.
 
 ## Unreleased
 
+## 15 — v0.15 (2026-12-24)
+
+`releases/clip-alarm-015-v0.15.apk`, SHA-256
+`2ec65b609dede8d87cf2493a2ca1c3d72d44dcab77d7c2c676f9b5e014ef89ad`.
+Minified with R8, signed with the local debug key. Checked on the Android 16
+emulator: installed over release 14 with an alarm snoozed, and not opened
+since, it kept both alarms booked; the snoozed one lit up the sleeping phone,
+which had a PIN, and played its video, and Stop put the media volume back
+from 14 to 5 and left no notification. The alarm screen left for the home
+screen and opened again, three times: the video played on each time. With the
+video player's process crashed in mid-ring, the backup tone rang on until
+Stop. Not checked: headphones, which the emulator cannot connect, and
+Android 17.
+
 - Fix: music or white noise that another app was playing when an alarm rang was
   heard at the alarm's volume until the video began (14 seconds on the emulator),
   and again for a moment after Stop. Other apps now pause as the alarm starts,
