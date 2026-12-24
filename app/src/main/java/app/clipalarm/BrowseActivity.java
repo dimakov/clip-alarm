@@ -25,8 +25,8 @@ import android.window.OnBackInvokedDispatcher;
 
 /**
  * YouTube's mobile site inside the app. Two uses: pick a video (the *Use this clip* button
- * takes the one on screen), and sign in ({@link YouTubeAccount}). Above the page, for picking: a search box that
- * also takes a pasted link, and quick searches (Piano, Nature, Lo-Fi) as chips.
+ * takes the one on screen), and sign in ({@link YouTubeAccount}). Above the page, for picking: a
+ * search box that also takes a pasted link, and quick searches (Piano, Nature, Lo-Fi) as chips.
  */
 public class BrowseActivity extends Activity {
     static final String EXTRA_SIGN_IN = "app.clipalarm.extra.SIGN_IN";
@@ -156,10 +156,8 @@ public class BrowseActivity extends Activity {
     /** *Use this clip* works only while a video is open; its check mark dims with its text. */
     private void setUsable(boolean usable) {
         use.setEnabled(usable);
-        if (useIcon != null) {
-            useIcon.setTint(use.getCurrentTextColor());
-            use.invalidate();
-        }
+        useIcon.setTint(use.getCurrentTextColor());
+        use.invalidate();
     }
 
     private void quickSearch(int chip, String address) {

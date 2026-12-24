@@ -92,9 +92,7 @@ final class Ui {
      * the text alone. Returns the icon, for a caller that re-tints it as the button changes.
      */
     static Drawable icon(Button button, int drawable, int color) {
-        Drawable d = button.getContext().getDrawable(drawable);
-        if (d == null) return null;
-        d = d.mutate();
+        Drawable d = button.getContext().getDrawable(drawable).mutate();
         int size = Math.round(button.getTextSize() * 9 / 7f); // 18dp beside 14sp text
         d.setBounds(0, 0, size, size);
         d.setTint(color != 0 ? button.getContext().getColor(color) : button.getCurrentTextColor());

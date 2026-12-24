@@ -105,6 +105,10 @@ Changes not yet in a published APK are listed under *Unreleased*.
   tries on the Android 14 emulator and in 1 of 3 on Android 16. Now the video
   played on in all 11, after 0.3 to 6 seconds on the home screen and after the
   power button.
+- A button's icon is one of the app's own and always there, so the code no longer
+  asks whether it is. Checked on the Android 16 emulator: the icons of the alarm
+  list, the editor, *Browse YouTube* (its check mark dims until a video is open)
+  and the alarm screen, and the sign-in page, which has no such button.
 
 ## 14 — v0.14 (2026-12-23)
 
